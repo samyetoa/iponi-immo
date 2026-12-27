@@ -1,0 +1,316 @@
+@import 'tailwindcss';
+
+@import 'tw-animate-css';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    --font-sans:
+        'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
+        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+        'Noto Color Emoji';
+
+    --radius-lg: var(--radius);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-sm: calc(var(--radius) - 4px);
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+    --color-chart-5: var(--chart-5);
+
+    --color-sidebar: var(--sidebar);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-ring: var(--sidebar-ring);
+}
+
+:root {
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.145 0 0);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.145 0 0);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.145 0 0);
+    --primary: oklch(0.205 0 0);
+    --primary-foreground: oklch(0.985 0 0);
+    --secondary: oklch(0.97 0 0);
+    --secondary-foreground: oklch(0.205 0 0);
+    --muted: oklch(0.97 0 0);
+    --muted-foreground: oklch(0.556 0 0);
+    --accent: oklch(0.97 0 0);
+    --accent-foreground: oklch(0.205 0 0);
+    --destructive: oklch(0.577 0.245 27.325);
+    --destructive-foreground: oklch(0.577 0.245 27.325);
+    --border: oklch(0.922 0 0);
+    --input: oklch(0.922 0 0);
+    --ring: oklch(0.87 0 0);
+    --chart-1: oklch(0.646 0.222 41.116);
+    --chart-2: oklch(0.6 0.118 184.704);
+    --chart-3: oklch(0.398 0.07 227.392);
+    --chart-4: oklch(0.828 0.189 84.429);
+    --chart-5: oklch(0.769 0.188 70.08);
+    --radius: 0.625rem;
+    --sidebar: oklch(0.985 0 0);
+    --sidebar-foreground: oklch(0.145 0 0);
+    --sidebar-primary: oklch(0.205 0 0);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.97 0 0);
+    --sidebar-accent-foreground: oklch(0.205 0 0);
+    --sidebar-border: oklch(0.922 0 0);
+    --sidebar-ring: oklch(0.87 0 0);
+}
+
+.dark {
+    --background: #1d1d30;
+    --foreground: oklch(0.985 0 0);
+    --card: #1d1d30;
+    --card-foreground: oklch(0.985 0 0);
+    --popover: #23233a;
+    --popover-foreground: oklch(0.985 0 0);
+    --primary: oklch(0.985 0 0);
+    --primary-foreground: oklch(0.205 0 0);
+    --secondary: #2b2b42;
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: #2b2b42;
+    --muted-foreground: oklch(0.708 0 0);
+    --accent: #2b2b42;
+    --accent-foreground: oklch(0.985 0 0);
+    --destructive: oklch(0.396 0.141 25.723);
+    --destructive-foreground: oklch(0.637 0.237 25.331);
+    --border: #2b2b42;
+    --input: #2b2b42;
+    --ring: oklch(0.439 0 0);
+    --chart-1: oklch(0.488 0.243 264.376);
+    --chart-2: oklch(0.696 0.17 162.48);
+    --chart-3: oklch(0.769 0.188 70.08);
+    --chart-4: oklch(0.627 0.265 303.9);
+    --chart-5: oklch(0.645 0.246 16.439);
+    --sidebar: #23233a;
+    --sidebar-foreground: oklch(0.985 0 0);
+    --sidebar-primary: oklch(0.985 0 0);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: #2b2b42;
+    --sidebar-accent-foreground: oklch(0.985 0 0);
+    --sidebar-border: #2b2b42;
+    --sidebar-ring: oklch(0.439 0 0);
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+
+    body {
+        @apply bg-background text-foreground;
+    }
+}
+
+/* ───────────────────────── BoutikFlow · Apple-style premium theme (light) · ColorOS-style type ───────────────────────── */
+@theme {
+    --color-bf-canvas: #f5f5f7;
+    --color-bf-surface: #ffffff;
+    --color-bf-accent: #0071e3;
+    --color-bf-accent-hover: #0077ed;
+}
+
+html.bf-apple {
+    color-scheme: light;
+    background-color: #f5f5f7 !important;
+
+    /* Apple greys replace the slate scale */
+    --color-slate-50: #fbfbfd;
+    --color-slate-100: #f5f5f7;
+    --color-slate-200: #e8e8ed;
+    --color-slate-300: #d2d2d7;
+    --color-slate-400: #aeaeb2;
+    --color-slate-500: #6e6e73;
+    --color-slate-600: #515154;
+    --color-slate-700: #3a3a3c;
+    --color-slate-800: #2c2c2e;
+    --color-slate-900: #1d1d1f;
+
+    /* System status colours: soft tinted fills + readable text */
+    --color-emerald-50: rgba(52, 199, 89, 0.12);
+    --color-emerald-100: rgba(52, 199, 89, 0.18);
+    --color-emerald-200: rgba(52, 199, 89, 0.3);
+    --color-emerald-600: #248a3d;
+    --color-emerald-700: #248a3d;
+    --color-emerald-800: #1d6f31;
+    --color-amber-50: rgba(255, 149, 0, 0.12);
+    --color-amber-100: rgba(255, 149, 0, 0.18);
+    --color-amber-200: rgba(255, 149, 0, 0.3);
+    --color-amber-300: rgba(255, 149, 0, 0.4);
+    --color-amber-600: #b25000;
+    --color-amber-700: #b25000;
+    --color-amber-800: #8a3f00;
+    --color-rose-50: rgba(255, 59, 48, 0.1);
+    --color-rose-100: rgba(255, 59, 48, 0.16);
+    --color-rose-200: rgba(255, 59, 48, 0.28);
+    --color-rose-300: rgba(255, 59, 48, 0.4);
+    --color-rose-600: #d70015;
+    --color-rose-700: #d70015;
+    --color-rose-900: #a30011;
+    --color-indigo-50: rgba(88, 86, 214, 0.1);
+    --color-indigo-100: rgba(88, 86, 214, 0.16);
+    --color-indigo-200: rgba(88, 86, 214, 0.28);
+    --color-indigo-600: #4745c4;
+    --color-indigo-700: #3634a3;
+    --color-blue-50: rgba(0, 113, 227, 0.09);
+    --color-blue-100: rgba(0, 113, 227, 0.15);
+    --color-blue-200: rgba(0, 113, 227, 0.25);
+    --color-blue-600: #0066cc;
+    --color-blue-700: #0062cc;
+    --color-blue-800: #004f9f;
+    --color-sky-50: rgba(50, 173, 230, 0.12);
+    --color-sky-200: rgba(50, 173, 230, 0.3);
+    --color-sky-700: #0a6c9e;
+}
+
+html.bf-apple body {
+    background: #f5f5f7;
+    /* ColorOS-style type: OPPO Sans when installed, otherwise Manrope (closest free match) */
+    font-family:
+        'OPPO Sans', 'OPPO Sans 4.0', 'Manrope', system-ui, -apple-system,
+        'Segoe UI', sans-serif !important;
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: -0.005em;
+}
+
+html.bf-apple ::selection {
+    background: rgba(0, 113, 227, 0.25);
+}
+
+html.bf-apple ::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.18);
+    border-radius: 10px;
+}
+
+/* BoutikFlow custom checkbox (bulk selection) */
+.bf-check {
+    appearance: none;
+    -webkit-appearance: none;
+    margin: 0;
+    display: inline-grid;
+    place-content: center;
+    vertical-align: middle;
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    border-radius: 6px;
+    border: 1.5px solid #c7c7cc;
+    background: #fff;
+    cursor: pointer;
+    transition:
+        background-color 150ms,
+        border-color 150ms,
+        box-shadow 150ms;
+}
+.bf-check::before {
+    content: '';
+    width: 10px;
+    height: 10px;
+    background: #fff;
+    transform: scale(0);
+    transition: transform 150ms ease;
+    clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+}
+.bf-check:hover {
+    border-color: var(--color-bf-accent);
+}
+.bf-check:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgb(0 113 227/0.25);
+}
+.bf-check:checked,
+.bf-check:indeterminate {
+    background: var(--color-bf-accent);
+    border-color: var(--color-bf-accent);
+}
+.bf-check:checked::before {
+    transform: scale(1);
+}
+.bf-check:indeterminate::before {
+    transform: scale(1);
+    clip-path: inset(40% 10% 40% 10% round 2px);
+}
+.bf-check:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+/* Sidebar scrollbar: 2px, no arrows, only visible while hovering (Chrome / Edge / Safari) */
+.bf-scroll::-webkit-scrollbar {
+    width: 2px;
+    height: 2px;
+}
+.bf-scroll::-webkit-scrollbar-track {
+    background: transparent;
+}
+.bf-scroll::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+}
+html.bf-apple .bf-scroll::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 999px;
+}
+html.bf-apple .bf-scroll:hover::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+}
+html.bf-apple .bf-scroll::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+/* Firefox has no custom width, so use its thin scrollbar */
+@supports not selector(::-webkit-scrollbar) {
+    .bf-scroll {
+        scrollbar-width: thin;
+        scrollbar-color: transparent transparent;
+    }
+    .bf-scroll:hover {
+        scrollbar-color: #d1d5db transparent;
+    }
+}
+
+/* Lock the page scroll while any teleported modal / drawer / lightbox is open. */
+body:has(> .fixed.inset-0),
+body:has(> aside.fixed) {
+    overflow: hidden;
+}

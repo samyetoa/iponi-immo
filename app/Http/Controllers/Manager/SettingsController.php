@@ -1,0 +1,193 @@
+<?php
+
+namespace App\Http\Controllers\Manager;
+
+use App\Http\Controllers\BoutikFlowController;
+use App\Models\MessageLog;
+use App\Models\MessagingProvider;
+use App\Models\Setting;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Inertia\Response;
+
+class SettingsController extends BoutikFlowController
+{
+    /** Default values; anything saved in the settings table overrides them. */
+    public const DEFAULTS = [
+        'app' => ['company' => 'BoutikFlow Property Management', 'currency' => 'FCFA', 'grace' => 5, 'penalty' => 2, 'commission' => 0, 'timezone' => 'Africa/Douala', 'dateFormat' => 'DD/MM/YYYY'],
+        'notifications' => ['emailReminders' => true, 'smsReminders' => false, 'remindEveryDays' => 14],
+        'pdf' => ['templates' => ['invoice' => 'classic', 'receipt' => 'classic', 'report' => 'classic', 'occupancy' => 'classic', 'collection' => 'classic', 'subscription' => 'classic', 'commission' => 'classic'], 'paper' => 'A4', 'orientation' => 'portrait', 'accent' => '#0071E3', 'showLogo' => true, 'showSignature' => true, 'footer' => 'Thank you for your payment.', 'invoicePrefix' => 'INV', 'receiptPrefix' => 'REC'],
+    ];
+
+    public function index(Request $request): Response
+    {
+        abort_unless($request->user()->isAdministrator(), 403);
+
+        return $this->page('manager/Settings', 'settings', props: [
+            'appSettings' => [
+                'app' => $this->stored('app'),
+                'notifications' => $this->stored('notifications'),
+                'pdf' => $this->stored('pdf'),
+                'providers' => ['sms' => $this->providerData(MessagingProvider::SMS), 'email' => $this->providerData(MessagingProvider::EMAIL)],
+            ],
+            'usage' => $this->usage(),
+            'samples' => $this->samples(),
+        ]);
+    }
+
+    public function update(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()->isAdministrator(), 403);
+
+        $section = $request->validate(['section' => ['required', 'in:app,notifications,pdf,providers']])['section'];
+
+        $rules = match ($section) {
+            'app' => [
+                'company' => ['required', 'string', 'max:120'],
+                'currency' => ['required', 'in:FCFA,USD,EUR'],
+                'grace' => ['required', 'integer', 'min:0', 'max:60'],
+                'penalty' => ['required', 'numeric', 'min:0', 'max:100'],
+                'commission' => ['required', 'numeric', 'min:0', 'max:100'],
+                'timezone' => ['required', 'timezone:all'],
+                'dateFormat' => ['required', 'in:DD/MM/YYYY,MM/DD/YYYY,YYYY-MM-DD'],
+            ],
+            'notifications' => [
+                'emailReminders' => ['required', 'boolean'],
+                'smsReminders' => ['required', 'boolean'],
+                'remindEveryDays' => ['required', 'integer', 'min:1', 'max:90'],
+            ],
+            'pdf' => [
+                'templates.invoice' => ['required', 'in:classic,modern,minimal'],
+                'templates.receipt' => ['required', 'in:classic,modern,minimal'],
+                'templates.report' => ['required', 'in:classic,modern,minimal'],
+                'templates.subscription' => ['required', 'in:classic,modern,minimal'],
+                'templates.commission' => ['required', 'in:classic,modern,minimal'],
+                'templates.occupancy' => ['required', 'in:classic,modern,minimal'],
+                'templates.collection' => ['required', 'in:classic,modern,minimal'],
+                'paper' => ['required', 'in:A4,A5,Letter'],
+                'orientation' => ['required', 'in:portrait,landscape'],
+                'accent' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/'],
+                'showLogo' => ['required', 'boolean'],
+                'showSignature' => ['required', 'boolean'],
+                'footer' => ['nullable', 'string', 'max:200'],
+                'invoicePrefix' => ['required', 'alpha_num', 'max:8'],
+                'receiptPrefix' => ['required', 'alpha_num', 'max:8'],
+            ],
+            'providers' => [
+                'sms.driver' => ['required', 'in:log,twilio,orange,mtn,africastalking'],
+                'sms.sender' => ['required', 'string', 'max:40'],
+                'sms.enabled' => ['required', 'boolean'],
+                'sms.monthlyLimit' => ['required', 'integer', 'min:0', 'max:10000000'],
+                'email.driver' => ['required', 'in:resend'],
+                'email.sender' => ['required', 'email', 'max:120'],
+                'email.enabled' => ['required', 'boolean'],
+                'email.monthlyLimit' => ['required', 'integer', 'min:0', 'max:10000000'],
+            ],
+        };
+
+        $data = $request->validate($rules);
+
+        if ($section === 'providers') {
+            foreach ([MessagingProvider::SMS, MessagingProvider::EMAIL] as $kind) {
+                $row = $data[$kind];
+                // The settings page edits the default provider of each channel; switching driver moves to (or creates) that one.
+                $provider = MessagingProvider::firstOrNew(['channel' => $kind, 'driver' => $row['driver']]);
+                $provider->fill([
+                    'sender' => $row['sender'], 'enabled' => $row['enabled'], 'monthly_limit' => $row['monthlyLimit'], 'is_default' => true,
+                ]);
+                $provider->save();
+                MessagingProvider::where('channel', $kind)->whereKeyNot($provider->id)->update(['is_default' => false]);
+            }
+        } else {
+            Setting::put($section, array_diff_key($data, ['section' => 1]));
+        }
+
+        return back();
+    }
+
+    /** @return array<string, mixed> */
+    private function samples(): array
+    {
+        $inv = \App\Models\Invoice::with(['items', 'lease.tenant', 'lease.shop.zone'])->latest('id')->first();
+        $rec = \App\Models\Receipt::latest('id')->first();
+        $lease = $inv?->lease ?? \App\Models\Lease::with(['tenant', 'shop.zone'])->latest('id')->first();
+        $fmt = fn ($d) => $d?->format('d/m/Y');
+
+        return [
+            'invoice' => $inv ? [
+                'number' => $inv->invoice_number, 'tenant' => $inv->lease?->tenant?->business_name, 'shop' => $inv->lease?->shop?->code,
+                'period' => $inv->period_label, 'date' => $fmt($inv->due_date),
+                'rows' => $inv->items->map(fn ($i) => ['label' => $i->description, 'amount' => (int) $i->amount])->values(),
+                'total' => (int) $inv->amount_due,
+            ] : null,
+            'receipt' => $rec ? [
+                'number' => $rec->receipt_number, 'tenant' => $rec->tenant_business_name, 'shop' => $rec->shop_code,
+                'period' => $rec->period_label, 'date' => $fmt($rec->paid_at),
+                'rows' => [['label' => $rec->period_label.' - '.$rec->invoice_number, 'amount' => (int) $rec->amount_paid]],
+                'total' => (int) $rec->amount_paid,
+            ] : null,
+            'subscription' => $lease ? [
+                'number' => 'Shop '.$lease->shop?->code, 'tenant' => $lease->tenant?->business_name, 'landlord' => $lease->shop?->zone?->name,
+                'rent' => (int) $lease->monthly_rent, 'deposit' => (int) $lease->security_deposit,
+                'start' => $fmt($lease->start_date), 'end' => $fmt($lease->end_date),
+            ] : null,
+            'commission' => ($com = \App\Models\CommissionPayment::latest('id')->first()) ? [
+                'number' => $com->reference, 'tenant' => $com->payer?->name, 'period' => $com->month, 'date' => $fmt($com->paid_at),
+                'rows' => [['label' => 'Commission '.$com->month, 'amount' => (int) $com->amount]],
+                'total' => (int) $com->amount,
+            ] : null,
+        ];
+    }
+
+    private function stored(string $key): array
+    {
+        return array_replace_recursive(self::DEFAULTS[$key], (array) Setting::get($key, []));
+    }
+
+    /** @return array<string, mixed> */
+    private function providerData(string $channel): array
+    {
+        $p = MessagingProvider::default($channel);
+
+        return [
+            'driver' => $p->driver ?? 'log', 'sender' => $p->sender ?? '', 'enabled' => $p->enabled ?? false,
+            'monthlyLimit' => $p->monthly_limit ?? 0
+        ];
+    }
+
+    /**
+     * Messages sent per channel over the last 6 months, from the message logs, plus the latest messages.
+     *
+     * @return array<string, mixed>
+     */
+    private function usage(): array
+    {
+        $months = collect(range(5, 0))->map(fn (int $i) => Carbon::now()->startOfMonth()->subMonths($i));
+
+        // Every logged attempt is counted, by outcome; the monthly limit only counts what was sent.
+        $rows = MessageLog::where('sent_at', '>=', $months->first())->get(['channel', 'status', 'sent_at']);
+
+        $series = fn (string $channel, ?string $status = null) => $months->map(fn (Carbon $m) => $rows
+            ->filter(fn (MessageLog $r) => $r->channel === $channel && ($status === null || $r->status === $status) && $r->sent_at->format('Y-m') === $m->format('Y-m'))
+            ->count())->all();
+
+        $channel = fn (string $c) => [
+            'series' => $series($c, MessageLog::SENT),
+            'failed' => $series($c, MessageLog::FAILED),
+            'blocked' => $series($c, MessageLog::BLOCKED),
+        ];
+        $sms = $channel(MessagingProvider::SMS);
+        $email = $channel(MessagingProvider::EMAIL);
+
+        return [
+            'months' => $months->map(fn (Carbon $m) => $m->format('Y-m'))->all(),
+            'sms' => $sms + ['thisMonth' => end($sms['series']), 'total' => array_sum($sms['series']), 'totalFailed' => array_sum($sms['failed']) + array_sum($sms['blocked'])],
+            'email' => $email + ['thisMonth' => end($email['series']), 'total' => array_sum($email['series']), 'totalFailed' => array_sum($email['failed']) + array_sum($email['blocked'])],
+            'recent' => MessageLog::latest('sent_at')->latest('id')->limit(100)->get()->map(fn (MessageLog $m) => [
+                'id' => $m->id, 'channel' => $m->channel, 'recipient' => $m->recipient, 'subject' => $m->subject,
+                'status' => $m->status, 'error' => $m->error, 'at' => $m->sent_at->toIso8601String(),
+            ])->all(),
+        ];
+    }
+}
