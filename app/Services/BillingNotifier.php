@@ -1,0 +1,402 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\ReminderChannel;
+use App\Enums\ReminderLevel;
+use App\Models\Invoice;
+use App\Models\Receipt;
+use App\Models\Reminder;
+use App\Models\Tenant;
+use App\Models\MessagingProvider;
+use App\Models\Setting;
+use App\Models\User;
+use App\Notifications\BillingEvent;
+use App\Mail\BillingEmail;
+use App\Mail\PaymentRecorded;
+use Illuminate\Support\Facades\Mail;
+use App\Services\Sms\SmsSender;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Throwable;
+
+/**
+ * Tells tenants about what they owe, by SMS.
+ *
+ * - When an invoice is issued, its tenant gets one SMS (notifyInvoice / notifyPending).
+ * - Then, while they still owe money, they get a reminder every REMIND_EVERY_DAYS days counted from the last SMS
+ *   sent to them, until the next invoice is issued: that invoice's SMS starts the count again.
+ *
+ * A tenant with several unpaid invoices, whatever the subscription, gets one SMS with the sum of everything owed,
+ * not one per invoice. A failed SMS is not recorded, so the next run tries again.
+ */
+class BillingNotifier
+{
+    public const REMIND_EVERY_DAYS = 14;
+
+    private readonly MessagingGate $gate;
+
+    public function __construct(private readonly SmsSender $sms, ?MessagingGate $gate = null)
+    {
+        $this->gate = $gate ?? new MessagingGate;
+    }
+
+    /**
+     * Send the SMS of every invoice issued and not announced yet.
+     *
+     * @return int SMS sent
+     */
+    public function notifyPending(?CarbonInterface $today = null): int
+    {
+        $today = $this->day($today);
+        $sent = 0;
+
+        Invoice::whereNull('notified_at')->where('created_at', '<', $today->copy()->addDay())
+            ->with('lease.shop', 'lease.tenant.user')->orderBy('id')
+            ->each(function (Invoice $invoice) use ($today, &$sent) {
+                $sent += (int) $this->notifyInvoice($invoice, $today);
+            });
+
+        return $sent;
+    }
+
+    /** Text the tenant that this invoice was issued, with the total they owe if it is more than this invoice. */
+    public function notifyInvoice(Invoice $invoice, ?CarbonInterface $today = null): bool
+    {
+        $today = $this->day($today);
+        $invoice->loadMissing('lease.shop', 'lease.tenant.user');
+        $tenant = $invoice->lease->tenant;
+        $debts = $this->debts($tenant, $today);
+
+        // Paid before anyone was told (or nothing to collect): nothing to announce.
+        if ($invoice->balance() === 0) {
+            $invoice->update(['notified_at' => $today]);
+
+            return false;
+        }
+
+        $this->inApp($tenant->user, 'invoice', __('New invoice :number', ['number' => $invoice->invoice_number]),
+            __('Shop :shop · :amount FCFA · due :due', ['shop' => $invoice->lease->shop->code, 'amount' => $this->money($invoice->balance()), 'due' => $invoice->due_date->format('d/m/Y')]),
+            'orange', 'invoice-'.$invoice->id);
+
+        $message = __('BoutikFlow: invoice :number for shop :shop (:period), :amount FCFA, due :due.', [
+            'number' => $invoice->invoice_number, 'shop' => $invoice->lease->shop->code, 'period' => $invoice->period_label,
+            'amount' => $this->money($invoice->balance()), 'due' => $invoice->due_date->format('d/m/Y'),
+        ]);
+        if ($debts->count() > 1) {
+            $message .= ' '.__('Total unpaid: :total FCFA (:count invoices).', ['total' => $this->money($this->owed($debts)), 'count' => $debts->count()]);
+        }
+
+        if (! $this->send($tenant, $message)) {
+            return false;
+        }
+
+        $this->emailTenant($tenant, new BillingEmail(
+            __('Your invoice :number from BoutikFlow', ['number' => $invoice->invoice_number]), 'emails.invoice-issued',
+            [
+                'name' => $tenant->contact_name ?: $tenant->business_name, 'invoice' => $invoice->invoice_number,
+                'shop' => $invoice->lease->shop->code, 'period' => $invoice->period_label, 'amount' => $this->money($invoice->balance()).' FCFA',
+                'due' => $invoice->due_date->format('d/m/Y'), 'total' => $this->money($this->owed($debts)).' FCFA',
+            ],
+        ));
+
+        $invoice->update(['notified_at' => $today]);
+
+        return true;
+    }
+
+    /**
+     * Confirm a payment to the tenant: what was received, what is left on that invoice, and the total they still
+     * owe on all their invoices (nothing to pay when it is zero). Never fails the payment: a gateway error is reported.
+     */
+    public function notifyPayment(Receipt $receipt): bool
+    {
+        $receipt->loadMissing('payment.tenant.user', 'invoice');
+        $tenant = $receipt->payment->tenant;
+        $owed = $this->owed($this->debts($tenant, $this->day(null)));
+
+        $this->inApp($tenant->user, 'payment', __('Payment received · :receipt', ['receipt' => $receipt->receipt_number]),
+            __(':amount FCFA · invoice :invoice', ['amount' => $this->money($receipt->amount_paid), 'invoice' => $receipt->invoice_number]),
+            'green', 'receipt-'.$receipt->id);
+
+        $message = __('BoutikFlow: we received your payment of :amount FCFA on :date for invoice :invoice (shop :shop). Receipt :receipt.', [
+            'amount' => $this->money($receipt->amount_paid), 'date' => $receipt->paid_at->format('d/m/Y'),
+            'invoice' => $receipt->invoice_number, 'shop' => $receipt->shop_code, 'receipt' => $receipt->receipt_number,
+        ]);
+        $message .= ' '.($receipt->remaining_balance > 0
+            ? __('Left to pay on this invoice: :left FCFA.', ['left' => $this->money($receipt->remaining_balance)])
+            : __('This invoice is fully paid.'));
+        $message .= ' '.($owed > 0
+            ? __('Total still unpaid: :total FCFA.', ['total' => $this->money($owed)])
+            : __('Thank you, you have nothing left to pay.'));
+
+        return $this->send($tenant, $message);
+    }
+
+    /**
+     * Email the payment: a confirmation to the tenant and a notice to every administrator. While
+     * PAYMENT_MAIL_TEST_TO is set (services.payment_mail_test_to), both go to that address instead.
+     * Never fails the payment: errors are reported.
+     */
+    public function emailPayment(Receipt $receipt, ?string $recordedBy = null): void
+    {
+        $receipt->loadMissing('payment.tenant.user');
+        $tenant = $receipt->payment->tenant;
+        $owed = $this->owed($this->debts($tenant, $this->day(null)));
+        $test = config('services.payment_mail_test_to');
+
+        $tenantTo = $test ?: $tenant->user?->email;
+        $adminTo = $test ? [$test] : User::whereHas('role', fn ($q) => $q->where('name', 'Administrator'))->where('active', true)->pluck('email')->all();
+
+        // The bell: every administrator, and whoever manages the shop's zone (an administrator can manage one too).
+        $receipt->loadMissing('invoice.lease.shop.zone');
+        $zoneManagerId = $receipt->invoice?->lease?->shop?->zone?->manager_id;
+        User::where('active', true)
+            ->where(fn ($q) => $q->whereHas('role', fn ($r) => $r->where('name', 'Administrator'))->orWhere('id', $zoneManagerId))
+            ->get()->reject(fn (User $u) => $u->isTenant())->each(
+                fn (User $staff) => $this->inApp($staff, 'payment', __('Payment recorded · :tenant', ['tenant' => $receipt->tenant_business_name]),
+                    __(':amount FCFA · invoice :invoice · :receipt', ['amount' => $this->money($receipt->amount_paid), 'invoice' => $receipt->invoice_number, 'receipt' => $receipt->receipt_number]),
+                    'green', 'admin-receipt-'.$receipt->id),
+            );
+
+        $tenantMail = new PaymentRecorded($receipt, false, $owed);
+        $adminMail = new PaymentRecorded($receipt, true, $owed, $recordedBy);
+
+        foreach ([[$tenantTo ? [$tenantTo] : [], $tenantMail], [$adminTo, $adminMail]] as [$recipients, $mail]) {
+            foreach ($recipients as $to) {
+                try {
+                    $this->gate->send(MessagingProvider::EMAIL, $to, $mail->envelope()->subject, fn () => Mail::to($to)->send(clone $mail));
+                } catch (Throwable $e) {
+                    report($e);
+                }
+            }
+        }
+    }
+
+    /** Email the tenant the details of the subscription just recorded, with its first invoice. */
+    public function emailLease(Invoice $invoice): void
+    {
+        $invoice->loadMissing('lease.shop.zone', 'lease.tenant.user');
+        $lease = $invoice->lease;
+        $shop = $lease->shop;
+        $tenant = $lease->tenant;
+        $months = max(1, (int) round($invoice->period_start->diffInMonths($invoice->period_end->copy()->addDay())));
+        $invoice->loadMissing('items');
+        $caution = $invoice->cautionAmount();
+
+        $this->inApp($tenant->user, 'lease', __('Subscription registered · shop :shop', ['shop' => $shop->code]),
+            __('Rent :rent FCFA per month · from :start to :end', ['rent' => $this->money($lease->monthly_rent), 'start' => $lease->start_date->format('d/m/Y'), 'end' => $lease->end_date->format('d/m/Y')]),
+            'green', 'lease-'.$lease->id);
+
+        $this->emailTenant($tenant, new BillingEmail(
+            __('Your subscription for shop :shop is registered', ['shop' => $shop->code]), 'emails.lease-confirmation',
+            [
+                'name' => $tenant->contact_name ?: $tenant->business_name, 'shop' => $shop->code, 'zone' => $shop->zone->name,
+                'area' => $shop->area_sqm, 'rent' => $this->money($lease->monthly_rent).' FCFA',
+                'cycle' => strtolower(is_object($lease->billing_cycle) ? $lease->billing_cycle->value : (string) $lease->billing_cycle),
+                'start' => $lease->start_date->format('d/m/Y'), 'end' => $lease->end_date->format('d/m/Y'),
+                'deposit' => $this->money($lease->security_deposit).' FCFA', 'caution' => $caution, 'cautionAmount' => $this->money($caution).' FCFA',
+                'cautionMonths' => $lease->monthly_rent > 0 ? round($caution / $lease->monthly_rent, 1) + 0 : 0,
+                'rentAmount' => $this->money($invoice->amount_due - $caution).' FCFA', 'upfront' => $this->money($invoice->amount_due).' FCFA',
+                'months' => $months, 'invoice' => $invoice->invoice_number, 'due' => $invoice->due_date->format('d/m/Y'),
+            ],
+            fn () => app(InvoicePdf::class)->render($invoice), $invoice->invoice_number.'.pdf',
+        ));
+    }
+
+    /** Text the tenant the key details of the subscription just recorded (the email carries the full details). */
+    public function notifyLease(Invoice $invoice): bool
+    {
+        $invoice->loadMissing('lease.shop', 'lease.tenant.user');
+        $lease = $invoice->lease;
+
+        return $this->send($lease->tenant, __('BoutikFlow: your subscription for shop :shop is registered. Rent :rent FCFA per month, from :start to :end, deposit :deposit FCFA. First invoice :invoice: :amount FCFA, due :due.', [
+            'shop' => $lease->shop->code, 'rent' => $this->money($lease->monthly_rent),
+            'start' => $lease->start_date->format('d/m/Y'), 'end' => $lease->end_date->format('d/m/Y'),
+            'deposit' => $this->money($lease->security_deposit), 'invoice' => $invoice->invoice_number,
+            'amount' => $this->money($invoice->amount_due), 'due' => $invoice->due_date->format('d/m/Y'),
+        ]));
+    }
+
+    /**
+     * Remind every tenant who owes money and was last texted REMIND_EVERY_DAYS days ago or more. One SMS and one
+     * entry in the reminders log (on their oldest unpaid invoice) per tenant, for the sum of all their debts.
+     *
+     * @return int SMS sent
+     */
+    public function sendReminders(?CarbonInterface $today = null): int
+    {
+        $today = $this->day($today);
+        $sent = 0;
+
+        $unpaid = Invoice::whereColumn('amount_paid', '<', 'amount_due')->where('created_at', '<', $today->copy()->addDay())
+            ->with('lease.shop', 'lease.tenant.user')->orderBy('due_date')->orderBy('id')->get()
+            ->groupBy(fn (Invoice $i) => $i->lease->tenant_id);
+
+        foreach ($unpaid as $tenantId => $debts) {
+            // An invoice still waiting for its own SMS goes first (notifyPending), the reminder count starts after it.
+            $last = $this->lastSms((int) $tenantId);
+            if ($last === null || $last->copy()->addDays(self::REMIND_EVERY_DAYS)->gt($today)) {
+                continue;
+            }
+
+            $tenant = $debts->first()->lease->tenant;
+            $oldest = $debts->first();
+            $late = max(0, (int) $oldest->due_date->diffInDays($today, false));
+            $level = match (true) {
+                $late >= 15 => ReminderLevel::FinalNotice,
+                $late >= 7 => ReminderLevel::Firm,
+                default => ReminderLevel::Friendly,
+            };
+            $total = $this->owed($debts);
+            $shops = $debts->map(fn (Invoice $i) => $i->lease->shop->code)->unique()->values()->implode(', ');
+            $message = $this->reminderMessage($level, $tenant, $debts->count(), $total, $late, $oldest, $shops);
+
+            if (! $this->send($tenant, $message)) {
+                continue;
+            }
+
+            $this->inApp($tenant->user, 'reminder', match ($level) {
+                ReminderLevel::Friendly => __('Payment reminder'),
+                ReminderLevel::Firm => __('Payment overdue'),
+                ReminderLevel::FinalNotice => __('Final notice'),
+            }, __(':total FCFA unpaid on :count invoice(s) · shop :shops', ['total' => $this->money($total), 'count' => $debts->count(), 'shops' => $shops]),
+                $level === ReminderLevel::Friendly ? 'orange' : 'red');
+
+            if ((Setting::get('notifications', [])['emailReminders'] ?? true)) {
+                $this->emailTenant($tenant, new BillingEmail(
+                    match ($level) {
+                        ReminderLevel::Friendly => __('A friendly reminder about your BoutikFlow invoice'),
+                        ReminderLevel::Firm => __('Action needed: your payment is overdue'),
+                        ReminderLevel::FinalNotice => __('Final notice: immediate payment required'),
+                    },
+                    'emails.payment-reminder',
+                    [
+                        'level' => match ($level) {
+                            ReminderLevel::Friendly => 'friendly', ReminderLevel::Firm => 'firm', ReminderLevel::FinalNotice => 'final',
+                        },
+                        'name' => $tenant->contact_name ?: $tenant->business_name, 'count' => $debts->count(), 'days' => $late,
+                        'total' => $this->money($total).' FCFA', 'invoice' => $oldest->invoice_number,
+                        'due' => $oldest->due_date->format('d/m/Y'), 'shops' => $shops,
+                    ],
+                ));
+            }
+
+            Reminder::create([
+                'invoice_id' => $oldest->id, 'invoice_number' => $oldest->invoice_number, 'shop_code' => mb_substr($shops, 0, 255),
+                'tenant_name' => $tenant->business_name, 'channel' => ReminderChannel::Sms, 'level' => $level,
+                'message' => $message, 'amount' => $total, 'sent_at' => $today, 'sent_by' => null,
+            ]);
+            $sent++;
+        }
+
+        return $sent;
+    }
+
+    private function reminderMessage(ReminderLevel $level, Tenant $tenant, int $count, int $total, int $late, Invoice $oldest, string $shops): string
+    {
+        $data = [
+            'tenant' => $tenant->business_name, 'count' => $count, 'total' => $this->money($total), 'days' => $late,
+            'invoice' => $oldest->invoice_number, 'shops' => $shops, 'due' => $oldest->due_date->format('d/m/Y'),
+        ];
+
+        return match ($level) {
+            ReminderLevel::Friendly => __('Hello :tenant, a reminder from BoutikFlow: you owe :total FCFA on :count unpaid invoice(s) (shop :shops). Oldest: :invoice, due :due. Thank you!', $data),
+            ReminderLevel::Firm => __('Dear :tenant, :count invoice(s) for shop :shops are unpaid: :total FCFA in total, the oldest :days days overdue (:invoice). Please pay as soon as possible.', $data),
+            ReminderLevel::FinalNotice => __('FINAL NOTICE - :tenant: :total FCFA is unpaid on :count invoice(s) for shop :shops, the oldest :days days overdue (:invoice). Pay immediately to avoid further action on your lease.', $data),
+        };
+    }
+
+    /**
+     * Every issued invoice of the tenant, on any subscription, that still has a balance, oldest due date first.
+     *
+     * @return Collection<int, Invoice>
+     */
+    private function debts(Tenant $tenant, CarbonInterface $today): Collection
+    {
+        return Invoice::whereHas('lease', fn ($q) => $q->where('tenant_id', $tenant->id))
+            ->whereColumn('amount_paid', '<', 'amount_due')->where('created_at', '<', $today->copy()->addDay())
+            ->orderBy('due_date')->orderBy('id')->get();
+    }
+
+    /** @param  Collection<int, Invoice>  $invoices */
+    private function owed(Collection $invoices): int
+    {
+        return (int) $invoices->sum(fn (Invoice $i) => $i->balance());
+    }
+
+    /** The last day an SMS about invoices was sent to the tenant: an invoice announcement or a reminder. */
+    private function lastSms(int $tenantId): ?CarbonInterface
+    {
+        $invoice = DB::table('invoices')->join('leases', 'leases.id', '=', 'invoices.lease_id')
+            ->where('leases.tenant_id', $tenantId)->max('invoices.notified_at');
+        $reminder = DB::table('reminders')->join('invoices', 'invoices.id', '=', 'reminders.invoice_id')
+            ->join('leases', 'leases.id', '=', 'invoices.lease_id')->where('leases.tenant_id', $tenantId)->max('reminders.sent_at');
+
+        $last = collect([$invoice, $reminder])->filter()->map(fn ($d) => Carbon::parse($d)->startOfDay())->max();
+
+        return $last;
+    }
+
+    /** Put an event in the user's bell. With $ref, the same event is recorded only once. Never fails the caller. */
+    private function inApp(?User $user, string $kind, string $title, string $detail, string $tone, ?string $ref = null): void
+    {
+        if (! $user) {
+            return;
+        }
+
+        try {
+            if ($ref !== null && $user->notifications()->where('data', 'like', '%"ref":"'.$ref.'"%')->exists()) {
+                return;
+            }
+            $user->notify(new BillingEvent($kind, $title, $detail, $tone, $ref));
+        } catch (Throwable $e) {
+            report($e);
+        }
+    }
+
+    /** Email the tenant (or the test address while PAYMENT_MAIL_TEST_TO is set). Never fails the caller. */
+    private function emailTenant(Tenant $tenant, BillingEmail $mail): void
+    {
+        $to = config('services.payment_mail_test_to') ?: $tenant->user?->email;
+        if (! $to) {
+            return;
+        }
+
+        try {
+            $this->gate->send(MessagingProvider::EMAIL, $to, $mail->envelope()->subject, fn () => Mail::to($to)->send($mail));
+        } catch (Throwable $e) {
+            report($e);
+        }
+    }
+
+    private function send(Tenant $tenant, string $message): bool
+    {
+        $phone = $tenant->user?->phone;
+        if (! $phone) {
+            return false;
+        }
+
+        try {
+            $this->sms->send($phone, $message);
+        } catch (Throwable $e) {
+            report($e);
+
+            return false;
+        }
+
+        return true;
+    }
+
+    private function money(int $amount): string
+    {
+        return number_format($amount, 0, ',', ' ');
+    }
+
+    private function day(?CarbonInterface $date): CarbonInterface
+    {
+        return ($date ?? now())->copy()->startOfDay();
+    }
+}

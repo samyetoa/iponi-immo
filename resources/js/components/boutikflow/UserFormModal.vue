@@ -1,0 +1,122 @@
+<script setup lang="ts">
+import { router } from '@inertiajs/vue3';
+import { BadgeCheck, KeyRound, LoaderCircle, Mail, Phone, ShieldCheck, UserRound, Wand2 } from '@lucide/vue';
+import { reactive, ref, watch } from 'vue';
+import SlideOver from './SlideOver.vue';
+import { btnPrimary, inputCls, labelCls } from './shared';
+import type { AppUser, RoleRow } from './usersData';
+import { useBoutikFlowStore } from './useBoutikFlowStore';
+
+const props = defineProps<{ open: boolean; user: AppUser | null; roles: RoleRow[]; selfId?: string }>();
+const emit = defineEmits<{ close: [] }>();
+const { pushToast } = useBoutikFlowStore();
+
+const blank = () => ({ name: '', title: '', email: '', phone: '', role: '', password: '', active: true });
+const form = reactive(blank());
+const errors = ref<Record<string, string>>({});
+const saving = ref(false);
+const showPassword = ref(false);
+
+watch(
+    () => [props.open, props.user],
+    () => {
+        if (!props.open) return;
+        errors.value = {};
+        showPassword.value = false;
+        Object.assign(form, props.user
+            ? { name: props.user.name, title: props.user.title, email: props.user.email, phone: props.user.phone, role: props.user.role, password: '', active: props.user.active }
+            : { ...blank(), role: props.roles[0]?.name ?? '' });
+    },
+    { immediate: true },
+);
+
+const generate = () => {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+    form.password = Array.from(crypto.getRandomValues(new Uint32Array(10)), (n) => chars[n % chars.length]).join('');
+    showPassword.value = true;
+};
+
+const submit = () => {
+    saving.value = true;
+    const body = { ...form, title: form.title || null };
+    const opts = {
+        preserveScroll: true,
+        onSuccess: () => {
+            pushToast(props.user ? 'User updated' : 'User created', form.name, 'emerald');
+            emit('close');
+        },
+        onError: (e: Record<string, string>) => {
+            errors.value = e;
+            pushToast('Could not save', Object.values(e)[0] ?? 'Check the highlighted fields', 'amber');
+        },
+        onFinish: () => (saving.value = false),
+    };
+    if (props.user) router.patch(`/configuration/users/${props.user.id}`, body as never, opts);
+    else router.post('/configuration/users', body as never, opts);
+};
+
+const ico = 'pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400';
+</script>
+
+<template>
+    <SlideOver
+        :open="open"
+        :title="user ? $t('Edit user') : $t('Create user')"
+        :subtitle="user ? $t('Update the details, role and access of this team member.') : $t('Add a team member and choose what they can do.')"
+        @close="emit('close')"
+    >
+        <form id="user-form" class="space-y-5" @submit.prevent="submit">
+            <div>
+                <label :class="labelCls">{{ $t('Full name') }}</label>
+                <div class="relative"><UserRound :class="ico" /><input v-model="form.name" :class="inputCls" class="!pl-9" required /></div>
+                <p v-if="errors.name" class="mt-1 text-xs text-rose-600">{{ errors.name }}</p>
+            </div>
+            <div>
+                <label :class="labelCls">{{ $t('Job title') }}</label>
+                <div class="relative"><BadgeCheck :class="ico" /><input v-model="form.title" :class="inputCls" class="!pl-9" :placeholder="$t('Optional')" /></div>
+            </div>
+            <div class="grid gap-5 sm:grid-cols-2">
+                <div>
+                    <label :class="labelCls">{{ $t('Email') }}</label>
+                    <div class="relative"><Mail :class="ico" /><input v-model="form.email" type="email" :class="inputCls" class="!pl-9" required /></div>
+                    <p v-if="errors.email" class="mt-1 text-xs text-rose-600">{{ errors.email }}</p>
+                </div>
+                <div>
+                    <label :class="labelCls">{{ $t('Phone') }}</label>
+                    <div class="relative"><Phone :class="ico" /><input v-model="form.phone" :class="inputCls" class="!pl-9" required /></div>
+                    <p v-if="errors.phone" class="mt-1 text-xs text-rose-600">{{ errors.phone }}</p>
+                </div>
+            </div>
+            <div>
+                <label :class="labelCls">{{ $t('Role') }}</label>
+                <div class="relative">
+                    <ShieldCheck :class="ico" />
+                    <select v-model="form.role" :class="inputCls" class="!pl-9" required :disabled="!!user && user.id === selfId">
+                        <option v-for="r in roles" :key="r.name" :value="r.name">{{ r.name }}</option>
+                    </select>
+                </div>
+                <p v-if="errors.role" class="mt-1 text-xs text-rose-600">{{ errors.role }}</p>
+                <p v-else-if="roles.find((r) => r.name === form.role)?.desc" class="mt-1 text-xs text-slate-400">{{ roles.find((r) => r.name === form.role)?.desc }}</p>
+            </div>
+            <div>
+                <label :class="labelCls">{{ user ? $t('New password') : $t('Password') }}</label>
+                <div class="flex gap-2">
+                    <div class="relative flex-1"><KeyRound :class="ico" /><input v-model="form.password" :type="showPassword ? 'text' : 'password'" minlength="8" :required="!user" autocomplete="new-password" :class="inputCls" class="!pl-9" :placeholder="user ? $t('Leave empty to keep the current one') : ''" /></div>
+                    <button type="button" class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-slate-100 px-3 text-[12.5px] font-medium text-slate-700 transition hover:bg-slate-200" @click="generate"><Wand2 class="h-4 w-4" />{{ $t('Generate') }}</button>
+                </div>
+                <p v-if="errors.password" class="mt-1 text-xs text-rose-600">{{ errors.password }}</p>
+            </div>
+            <label class="flex items-center justify-between gap-4 rounded-xl border border-slate-200 p-3.5">
+                <span><span class="block text-[13px] font-medium text-slate-900">{{ $t('Active account') }}</span><span class="block text-[12px] text-slate-500">{{ $t('Inactive users cannot sign in.') }}</span></span>
+                <input v-model="form.active" type="checkbox" class="h-4 w-4 accent-bf-accent" :disabled="!!user && user.id === selfId" />
+            </label>
+            <p v-if="errors.active" class="text-xs text-rose-600">{{ errors.active }}</p>
+        </form>
+        <template #footer>
+            <button type="submit" form="user-form" :disabled="saving" :class="btnPrimary" class="w-full !rounded-xl disabled:opacity-45">
+                <LoaderCircle v-if="saving" class="h-4 w-4 animate-spin" />
+                {{ user ? $t('Save changes') : $t('Create user') }}
+            </button>
+        </template>
+    </SlideOver>
+</template>

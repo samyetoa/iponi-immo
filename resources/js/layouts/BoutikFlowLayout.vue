@@ -1,0 +1,207 @@
+<script setup lang="ts">
+import { Head, router, usePage } from '@inertiajs/vue3';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import MobileApp from '@/components/boutikflow/mobile/MobileApp.vue';
+import AddShopModal from '@/components/boutikflow/AddShopModal.vue';
+import PaymentDrawer from '@/components/boutikflow/PaymentDrawer.vue';
+import ReceiptModal from '@/components/boutikflow/ReceiptModal.vue';
+import RentShopDrawer from '@/components/boutikflow/RentShopDrawer.vue';
+import {
+    hydrateCatalog,
+    type CatalogProps,
+} from '@/components/boutikflow/hydrateCatalog';
+import { urlFor } from '@/components/boutikflow/routing';
+import ShopDrawer from '@/components/boutikflow/ShopDrawer.vue';
+import SideBar from '@/components/boutikflow/SideBar.vue';
+import ToastStack from '@/components/boutikflow/ToastStack.vue';
+import TopNavBar from '@/components/boutikflow/TopNavBar.vue';
+import type {
+    ManagerTab,
+    TenantTab,
+    UserRole,
+} from '@/components/boutikflow/types';
+import { useBoutikFlowStore } from '@/components/boutikflow/useBoutikFlowStore';
+
+type BoutikFlowProps = {
+    role: UserRole;
+    tab: string;
+    filter?: string | null;
+    tenantId?: string;
+    shopId?: string;
+    receiptId?: string;
+    invoiceId?: string;
+};
+
+const page = usePage<BoutikFlowProps>();
+const {
+    role,
+    managerTab,
+    tenantTab,
+    navFilter,
+    tenantDetailId,
+    activeShopDrawerId,
+    activeReceiptId,
+    activePaymentInvoiceId,
+    runAutoBilling,
+    leasesToBill,
+} = useBoutikFlowStore();
+
+// Automatic invoicing: bill every subscription that has no invoice for the current period, now and whenever one appears (new lease, new period).
+watch(
+    () => (role.value === 'manager' ? leasesToBill().length : 0),
+    (n) => {
+        if (n) runAutoBilling();
+    },
+    { immediate: true },
+);
+
+// The server (route + controller) is the source of truth for where we are:
+// copy it into the store so every existing component keeps working unchanged.
+function syncFromPage() {
+    const p = page.props;
+    role.value = p.role;
+    if (p.role === 'manager') managerTab.value = p.tab as ManagerTab;
+    else tenantTab.value = p.tab as TenantTab;
+    // Detail views (tenant page, shop drawer, receipt, payment) are driven by the URL too
+    tenantDetailId.value = p.tenantId ?? null;
+    activeShopDrawerId.value = p.shopId ?? null;
+    activeReceiptId.value = p.receiptId ?? null;
+    activePaymentInvoiceId.value = p.invoiceId ?? null;
+    const filter = p.filter ?? null;
+    if (filter !== (navFilter.value?.value ?? null)) {
+        navFilter.value = filter
+            ? { tab: p.tab, value: filter, n: Date.now() }
+            : null;
+    }
+}
+syncFromPage();
+watch(() => page.url, syncFromPage);
+
+// Every page carries its own database data (the tenant portal: the signed-in tenant's); load it into the store before the screens render,
+// and again whenever the server sends fresh data.
+function hydrateTenantPortal() {
+    const p = page.props as unknown as Partial<CatalogProps>;
+    if (p.dbZones && p.dbShops)
+        hydrateCatalog(p as CatalogProps);
+}
+hydrateTenantPortal();
+watch(() => page.props, hydrateTenantPortal);
+
+// ...and the other way round: components change `managerTab` / `tenantTab` / `role`
+// (sidebar, top bar, KPI cards); turn that into a real Inertia visit.
+watch(
+    [
+        role,
+        managerTab,
+        tenantTab,
+        navFilter,
+        tenantDetailId,
+        activeShopDrawerId,
+        activeReceiptId,
+        activePaymentInvoiceId,
+    ],
+    () => {
+        const tab =
+            role.value === 'manager' ? managerTab.value : tenantTab.value;
+        const filter =
+            navFilter.value?.tab === tab ? navFilter.value.value : null;
+        const target = urlFor(role.value, tab, filter, {
+            tenant: tenantDetailId.value,
+            shop: activeShopDrawerId.value,
+            receipt: activeReceiptId.value,
+            invoice: activePaymentInvoiceId.value,
+        });
+        if (target === page.url) return;
+        router.visit(target, { preserveScroll: true });
+    },
+);
+
+// ── Phone UI ──
+// Phones (<768px) get the native-style mobile app. On desktop, open any page with ?mobile=1 to preview it
+// inside a phone frame (?mobile=0 forces the desktop layout). The override only lives in this tab's sessionStorage:
+// it is never persisted across sessions, so a responsive viewer / real phone always gets the phone UI by width.
+// The server can't know the screen size, so SSR + hydration render an empty shell; the right UI mounts on the client.
+// (Otherwise phones briefly saw the desktop layout before switching.)
+const ready = ref(false);
+const width = ref(typeof window === 'undefined' ? 1280 : window.innerWidth);
+const forced = ref<string | null>(null);
+function setMobile(v: '0' | '1') {
+    try {
+        sessionStorage.setItem('bf-mobile', v);
+    } catch {
+        /* storage unavailable */
+    }
+    forced.value = v;
+}
+const onResize = () => (width.value = window.innerWidth);
+const mobileMode = computed<false | 'full' | 'frame'>(() => {
+    if (forced.value === '1') return width.value >= 640 ? 'frame' : 'full';
+    if (forced.value === '0' && width.value >= 768) return false;
+    return width.value < 768 ? 'full' : false;
+});
+
+// Apple-style premium theme (tokens live in resources/css/app.css)
+onMounted(() => {
+    document.documentElement.classList.add('bf-apple');
+    const q = new URLSearchParams(window.location.search).get('mobile');
+    try {
+        localStorage.removeItem('bf-mobile'); // legacy sticky value that pinned the desktop UI on phones
+        if (q === '0' || q === '1') sessionStorage.setItem('bf-mobile', q);
+        forced.value = sessionStorage.getItem('bf-mobile');
+    } catch {
+        forced.value = q === '0' || q === '1' ? q : null;
+    }
+    window.addEventListener('resize', onResize);
+    onResize();
+    ready.value = true;
+});
+onBeforeUnmount(() => {
+    document.documentElement.classList.remove('bf-apple');
+    window.removeEventListener('resize', onResize);
+});
+</script>
+
+<template>
+    <Head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+            rel="preconnect"
+            href="https://fonts.gstatic.com"
+            crossorigin="anonymous"
+        />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
+            rel="stylesheet"
+        />
+    </Head>
+
+    <div v-if="!ready" class="min-h-screen bg-bf-canvas" />
+
+    <template v-else-if="mobileMode">
+        <MobileApp :frame="mobileMode === 'frame'" />
+        <button
+            v-if="mobileMode === 'frame'"
+            class="fixed top-4 right-4 z-[100] rounded-full bg-black px-4 py-2 text-sm font-semibold text-white shadow-lg"
+            @click="setMobile('0')"
+        >
+            Exit phone preview
+        </button>
+    </template>
+
+    <div v-else class="min-h-screen bg-bf-canvas text-slate-900">
+        <SideBar />
+        <div class="pl-64">
+            <TopNavBar />
+            <main class="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8">
+                <slot />
+            </main>
+        </div>
+
+        <ShopDrawer />
+        <PaymentDrawer v-if="role === 'manager'" />
+        <RentShopDrawer />
+        <AddShopModal />
+        <ReceiptModal />
+        <ToastStack />
+    </div>
+</template>

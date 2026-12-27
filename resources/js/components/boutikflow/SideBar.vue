@@ -1,0 +1,445 @@
+<script setup lang="ts">
+import {
+    Activity,
+    FileChartColumn,
+    Building2,
+    CalendarDays,
+    ChevronDown,
+    FileText,
+    KeyRound,
+    LayoutDashboard,
+    Percent,
+    Power,
+    Receipt,
+    Settings,
+    Store,
+    UserRound,
+    Wallet,
+    AlertTriangle,
+} from '@lucide/vue';
+import { trans } from 'laravel-vue-i18n';
+import { computed, reactive } from 'vue';
+import type { Component } from 'vue';
+import type { ManagerTab, TenantTab } from './types';
+import { signOut } from './signOut';
+import { useBoutikFlowStore } from './useBoutikFlowStore';
+
+const {
+    role,
+    managerTab,
+    tenantTab,
+    navFilter,
+    tenantBalanceOwed,
+    currentTenant,
+    isAddShopModalOpen,
+    openRentShopModal,
+} = useBoutikFlowStore();
+
+type Tag = { text: string; color: string };
+type NavLink = {
+    label: string;
+    tab?: string;
+    filter?: string;
+    action?: () => void;
+    icon?: Component;
+    badge?: number;
+    tag?: Tag;
+};
+type NavGroup = { label: string; icon: Component; children: NavLink[] };
+type NavSection = { title?: string; links: (NavLink | NavGroup)[] };
+
+const isGroup = (l: NavLink | NavGroup): l is NavGroup => 'children' in l;
+
+// Flat links shown above the sections (like Dashboard / Messages / Calendar)
+const topLinks = computed<NavLink[]>(() =>
+    role.value === 'manager'
+        ? [
+              { label: 'Dashboard', tab: 'overview', icon: LayoutDashboard },
+              { label: 'Agenda', tab: 'agenda', icon: CalendarDays },
+              ...(isZoneManager.value
+                  ? []
+                  : [{ label: 'Activity Log', tab: 'activity', icon: Activity }]),
+          ]
+        : [{ label: 'My Dashboard', tab: 'dashboard', icon: LayoutDashboard }],
+);
+
+import { actingUser, isAdmin, isZoneManager } from './access';
+const sections = computed<NavSection[]>(() =>
+    role.value === 'manager'
+        ? [
+              {
+                  title: 'Operations',
+                  links: [
+                      {
+                          label: 'Spaces',
+                          icon: Store,
+                          children: [
+                              {
+                                  label: 'Manage Spaces',
+                                  tab: 'shops',
+                                  filter: 'All',
+                              },
+                              ...(isZoneManager.value
+                                  ? []
+                                  : [
+                                        {
+                                            label: 'Create Space',
+                                            action: () =>
+                                                (isAddShopModalOpen.value = true),
+                                            tag: { text: 'New', color: 'bg-bf-accent' },
+                                        },
+                                    ]),
+                              {
+                                  label: 'Tenants',
+                                  tab: 'tenants',
+                                  filter: 'All',
+                              },
+                              ...(isZoneManager.value
+                                  ? []
+                                  : [
+                                        { label: 'Zones', tab: 'zones' },
+                                        { label: 'Shop Operations', tab: 'operations' },
+                                        { label: 'Shop Issues', tab: 'issues' },
+                                    ]),
+                          ],
+                      },
+                      {
+                          label: 'Subscriptions',
+                          icon: KeyRound,
+                          children: [
+                              { label: 'Manage Subscriptions', tab: 'leases' },
+                              {
+                                  label: 'Rent a Shop',
+                                  action: () => openRentShopModal(),
+                                  tag: { text: 'Lease', color: 'bg-[#5856D6]' },
+                              },
+                          ],
+                      },
+                      {
+                          label: 'Billing',
+                          icon: Wallet,
+                          children: [
+                              {
+                                  label: 'Invoices',
+                                  tab: 'billing',
+                                  filter: 'All',
+                              },
+                              { label: 'Payments', tab: 'receipts' },
+                              { label: 'Reminders', tab: 'reminders' },
+                          ],
+                      },
+                      ...(isAdmin.value
+                          ? [
+                                {
+                                    label: 'Commissions',
+                                    icon: Percent,
+                                    tab: 'commissions' as const,
+                                },
+                            ]
+                          : []),
+                  ],
+              },
+              {
+                  title: isZoneManager.value ? 'Settings' : 'Reports & Settings',
+                  links: [
+                      ...(isZoneManager.value ? [] : [{
+                          label: 'Reports',
+                          icon: FileChartColumn,
+                          children: [
+                              {
+                                  label: 'Rent Collection',
+                                  tab: 'rep-collection',
+                              },
+                              {
+                                  label: 'Collections by Collector',
+                                  tab: 'collections',
+                              },
+                              { label: 'Arrears Ageing', tab: 'rep-aging' },
+                              {
+                                  label: 'Tenant Statements',
+                                  tab: 'rep-statement',
+                              },
+                              ...(isAdmin.value
+                                  ? [
+                                        {
+                                            label: 'Commission Report',
+                                            tab: 'rep-commission',
+                                        },
+                                    ]
+                                  : []),
+                              { label: 'Stats', tab: 'stats' },
+                          ],
+                      }]),
+                      {
+                          label: 'Configuration',
+                          icon: Settings,
+                          children: [
+                              ...(isZoneManager.value
+                                  ? []
+                                  : [{ label: 'General Settings', tab: 'settings' }]),
+                              { label: 'My Profile', tab: 'profile' },
+                              ...(isAdmin.value
+                                  ? [
+                                        {
+                                            label: 'Users & User Roles',
+                                            tab: 'roles',
+                                        },
+                                        {
+                                            label: 'Commission Rates',
+                                            tab: 'commission-rates',
+                                        },
+                                    ]
+                                  : []),
+                          ],
+                      },
+                  ],
+              },
+          ]
+        : [
+              {
+                  title: 'My Space',
+                  links: [
+                      {
+                          label: 'My Subscribed Shops',
+                          icon: Store,
+                          children: [
+                              { label: 'Shop Cards & Leases', tab: 'my-shops' },
+                              {
+                                  label: 'My Subscriptions',
+                                  tab: 'subscriptions',
+                              },
+                          ],
+                      },
+                      {
+                          label: 'Issues',
+                          icon: AlertTriangle,
+                          children: [
+                              { label: 'Issues on my shops', tab: 'issues' },
+                          ],
+                      },
+                      {
+                          label: 'Billing',
+                          icon: FileText,
+                          children: [
+                              {
+                                  label: 'Invoices & Bills',
+                                  tab: 'invoices',
+                                  badge: tenantBalanceOwed.value > 0 ? 1 : 0,
+                              },
+                              { label: 'Payment Receipts', tab: 'receipts' },
+                          ],
+                      },
+                  ],
+              },
+              {
+                  title: 'Account',
+                  links: [
+                      {
+                          label: 'My Profile',
+                          icon: UserRound,
+                          children: [
+                              { label: 'Business & contact', tab: 'profile' },
+                          ],
+                      },
+                  ],
+              },
+          ],
+);
+
+const currentTab = computed(() =>
+    role.value === 'manager' ? managerTab.value : tenantTab.value,
+);
+
+const isActive = (l: NavLink) => {
+    if (l.action || !l.tab || currentTab.value !== l.tab) return false;
+    if (!l.filter) return true;
+    const f = navFilter.value?.tab === l.tab ? navFilter.value.value : null;
+    return f ? f === l.filter : l.filter === 'All' || l.filter === 'collection';
+};
+
+const go = (l: NavLink) => {
+    if (l.action) return l.action();
+    if (!l.tab) return;
+    if (role.value === 'manager') managerTab.value = l.tab as ManagerTab;
+    else tenantTab.value = l.tab as TenantTab;
+    navFilter.value = l.filter
+        ? { tab: l.tab, value: l.filter, n: Date.now() }
+        : null;
+};
+
+const openGroups = reactive<Record<string, boolean>>({});
+const isOpen = (g: NavGroup) =>
+    openGroups[g.label] ?? g.children.some(isActive);
+const toggle = (g: NavGroup) => (openGroups[g.label] = !isOpen(g));
+
+const linkBase =
+    'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors';
+const on = 'bg-blue-50 text-bf-accent shadow-sm';
+const off = 'text-slate-600 hover:bg-slate-100 hover:text-slate-900';
+</script>
+
+<template>
+    <aside
+        class="fixed inset-y-0 left-0 z-30 flex w-64 flex-col overflow-hidden border-r border-slate-200 bg-bf-surface/70 backdrop-blur-2xl backdrop-saturate-150"
+    >
+        <!-- Brand -->
+        <div class="flex shrink-0 items-center gap-2.5 px-4 pt-4 pb-4">
+            <div
+                class="flex h-9 w-9 items-center justify-center rounded-xl bg-bf-accent text-white shadow-md shadow-blue-900/20"
+            >
+                <Building2 class="h-5 w-5" />
+            </div>
+            <div class="flex flex-col leading-tight">
+                <span
+                    class="text-base font-bold tracking-tight text-slate-900"
+                    >{{ $t('BoutikFlow') }}</span
+                >
+                <span class="text-xs font-medium text-slate-500">{{
+                    trans('Property Management')
+                }}</span>
+            </div>
+        </div>
+
+        <!-- Nav -->
+        <nav class="bf-scroll flex-1 overflow-y-auto px-2.5">
+            <button
+                v-for="l in topLinks"
+                :key="l.label"
+                type="button"
+                :class="[linkBase, 'mb-1', isActive(l) ? on : off]"
+                @click="go(l)"
+            >
+                <component :is="l.icon" class="h-5 w-5 shrink-0" />
+                <span class="flex-1 truncate text-left">{{
+                    trans(l.label)
+                }}</span>
+            </button>
+
+            <section
+                v-for="(s, i) in sections"
+                :key="s.title ?? i"
+                class="mt-4 mb-4"
+            >
+                <p
+                    v-if="s.title"
+                    class="px-2 pt-1 pb-1 text-[11px] font-bold tracking-wider text-slate-400 uppercase"
+                >
+                    {{ trans(s.title) }}
+                </p>
+                <div class="flex flex-col gap-px">
+                    <template v-for="l in s.links" :key="l.label">
+                        <div v-if="isGroup(l)">
+                            <button
+                                type="button"
+                                :class="[
+                                    linkBase,
+                                    isOpen(l) ? 'text-slate-900' : off,
+                                ]"
+                                @click="toggle(l)"
+                            >
+                                <component
+                                    :is="l.icon"
+                                    class="h-5 w-5 shrink-0"
+                                />
+                                <span class="flex-1 truncate text-left">{{
+                                    trans(l.label)
+                                }}</span>
+                                <ChevronDown
+                                    class="h-4 w-4 shrink-0 transition-transform"
+                                    :class="isOpen(l) && 'rotate-180'"
+                                />
+                            </button>
+                            <div
+                                v-show="isOpen(l)"
+                                class="ml-3.5 flex flex-col gap-y-1.5 border-l border-slate-200 py-1.5 pl-2.5"
+                            >
+                                <button
+                                    v-for="c in l.children"
+                                    :key="c.label"
+                                    type="button"
+                                    class="flex items-center rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors"
+                                    :class="isActive(c) ? on : off"
+                                    @click="go(c)"
+                                >
+                                    <span class="flex-1 truncate text-left">{{
+                                        trans(c.label)
+                                    }}</span>
+                                    <span
+                                        v-if="c.badge"
+                                        class="flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-[#FF3B30] px-1 text-[10px] leading-none font-semibold text-white tabular-nums"
+                                        >{{ c.badge }}</span
+                                    >
+                                    <span
+                                        v-if="c.tag"
+                                        class="shrink-0 rounded-full px-1.5 py-0.5 text-[9px] leading-none font-black text-white"
+                                        :class="c.tag.color"
+                                        >{{ trans(c.tag.text) }}</span
+                                    >
+                                </button>
+                            </div>
+                        </div>
+                        <button
+                            v-else
+                            type="button"
+                            :class="[linkBase, isActive(l) ? on : off]"
+                            @click="go(l)"
+                        >
+                            <component
+                                :is="l.icon"
+                                v-if="l.icon"
+                                class="h-5 w-5 shrink-0"
+                            />
+                            <span class="flex-1 truncate text-left">{{
+                                trans(l.label)
+                            }}</span>
+                        </button>
+                    </template>
+                </div>
+            </section>
+        </nav>
+
+        <!-- Footer: profile -->
+        <div class="shrink-0 border-t border-slate-200 px-2.5 pt-2 pb-3">
+            <div class="flex items-center gap-2">
+                <div
+                    class="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2"
+                >
+                    <div
+                        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-bf-accent to-[#5856D6] text-xs font-bold text-white"
+                    >
+                        {{
+                            role === 'manager'
+                                ? $t('ME')
+                                : currentTenant.avatarInitials
+                        }}
+                    </div>
+                    <div class="flex min-w-0 flex-col leading-tight">
+                        <span
+                            class="truncate text-sm font-medium text-slate-900"
+                            >{{
+                                role === 'manager'
+                                    ? actingUser.name
+                                    : currentTenant.contactName
+                            }}</span
+                        >
+                        <span class="truncate text-xs text-slate-500">{{
+                            role === 'manager'
+                                ? actingUser.role
+                                : currentTenant.businessName
+                        }}</span>
+                    </div>
+                    <button
+                        type="button"
+                        :title="$t('Sign out')"
+                        :aria-label="$t('Sign out')"
+                        data-test="logout-button"
+                        class="ml-auto grid h-7 w-7 shrink-0 place-items-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+                        @click="signOut"
+                    >
+                        <Power class="h-4 w-4" />
+                    </button>
+                </div>
+            </div>
+        </div>
+    </aside>
+</template>
