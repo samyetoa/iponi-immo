@@ -149,6 +149,61 @@ class UserController extends BoutikFlowController
     }
 
     /**
+     * Activate or deactivate one or more accounts (requires "Manage users"). Only the active flag changes,
+     * so it works for accounts with missing details too. Your own account cannot be deactivated.
+     */
+    public function setActive(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()?->hasPermission('Manage users'), 403);
+
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:500'],
+            'ids.*' => ['integer'],
+            'active' => ['required', 'boolean'],
+        ]);
+
+        $ids = collect($data['ids'])->map(fn ($id) => (int) $id);
+        if (! $data['active'] && $ids->contains($request->user()->id)) {
+            return back()->withErrors(['active' => __('You cannot deactivate your own account.')]);
+        }
+
+        User::whereIn('id', $ids)->get()->each(function (User $user) use ($data) {
+            if ($user->active !== (bool) $data['active']) {
+                $user->update(['active' => (bool) $data['active']]);
+                app(ActivityLogService::class)->record($data['active'] ? 'user.activated' : 'user.deactivated',
+                    ($data['active'] ? 'Activated' : 'Deactivated')." user {$user->name}", $user);
+            }
+        });
+
+        return back();
+    }
+
+    /**
+     * Change only a user's role, from the role menu of the users list (requires "Manage users").
+     * Tenants keep the Tenant role, and you cannot change your own role.
+     */
+    public function setRole(Request $request, User $user): RedirectResponse
+    {
+        abort_unless($request->user()?->hasPermission('Manage users'), 403);
+
+        $data = $request->validate([
+            'role' => ['required', Rule::exists('roles', 'name')->whereNot('name', 'Tenant')],
+        ]);
+
+        if ($user->isTenant()) {
+            return back()->withErrors(['role' => __('A tenant account cannot be given a staff role.')]);
+        }
+        if ($user->is($request->user()) && $data['role'] !== ($user->role->name ?? null)) {
+            return back()->withErrors(['role' => __('You cannot change your own role.')]);
+        }
+
+        $user->update(['role_id' => Role::where('name', $data['role'])->value('id')]);
+        app(ActivityLogService::class)->record('user.role', "Changed {$user->name}'s role to {$data['role']}", $user, ['role' => $data['role']]);
+
+        return back();
+    }
+
+    /**
      * Shape a user for the Users / Profile screens.
      *
      * @return array<string, mixed>

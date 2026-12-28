@@ -75,16 +75,30 @@ watch([q, () => usrF.role, () => usrF.status, tab], () => {
     expanded.value = null;
 });
 
+// Saved on the server; the role shows at once and goes back if the server refuses.
 const setRole = (u: U, role: string) => {
+    const before = u.role;
     u.role = role;
-    pushToast(`${u.name} is now ${role}`, undefined, 'emerald');
+    router.post(
+        `/configuration/users/${u.id}/role`,
+        { role },
+        {
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: () => pushToast(`${u.name} is now ${role}`, undefined, 'emerald'),
+            onError: (e) => {
+                u.role = before;
+                pushToast('Could not save', Object.values(e)[0] ?? 'Something went wrong', 'amber');
+            },
+        },
+    );
 };
 const setActive = (u: U, active: boolean) => {
     const before = u.active;
     u.active = active;
-    router.patch(
-        `/configuration/users/${u.id}`,
-        { name: u.name, title: u.title, email: u.email, phone: u.phone, active },
+    router.post(
+        '/configuration/users/active',
+        { ids: [Number(u.id)], active },
         {
             preserveScroll: true,
             onSuccess: () =>

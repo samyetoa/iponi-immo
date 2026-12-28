@@ -13,7 +13,7 @@ import {
     ShieldCheck,
     UserPlus,
 } from '@lucide/vue';
-import { usePage } from '@inertiajs/vue3';
+import { router, usePage } from '@inertiajs/vue3';
 import { computed, reactive, ref, watch } from 'vue';
 import AvatarInitialsComponent from './AvatarInitialsComponent.vue';
 import PaginationComponent from './PaginationComponent.vue';
@@ -135,18 +135,33 @@ const toggleAll = () => {
     selected.value = isAll.value ? new Set() : new Set(allIds.value);
 };
 
-const setRole = (u: U, role: string) => {
-    u.role = role;
-    pushToast(`${u.name} is now ${role}`, undefined, 'emerald');
-};
+// Saved on the server; the switch flips at once and flips back if the server refuses.
 const setActive = (ids: string[], active: boolean) => {
-    activeList.value.filter((u) => ids.includes(u.id)).forEach((u) => (u.active = active));
-    pushToast(
-        active ? 'Users activated' : 'Users deactivated',
-        undefined,
-        'emerald',
+    const targets = activeList.value.filter((u) => ids.includes(u.id));
+    const before = new Map(targets.map((u) => [u.id, u.active]));
+    targets.forEach((u) => (u.active = active));
+    router.post(
+        '/configuration/users/active',
+        { ids: ids.map(Number), active },
+        {
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: () => {
+                pushToast(
+                    active
+                        ? ids.length > 1 ? 'Users activated' : 'User activated'
+                        : ids.length > 1 ? 'Users deactivated' : 'User deactivated',
+                    undefined,
+                    'emerald',
+                );
+                selected.value = new Set();
+            },
+            onError: (e) => {
+                targets.forEach((u) => (u.active = before.get(u.id) ?? u.active));
+                pushToast('Could not save', Object.values(e)[0] ?? 'Something went wrong', 'amber');
+            },
+        },
     );
-    selected.value = new Set();
 };
 const exportCsv = () => {
     const csv = [

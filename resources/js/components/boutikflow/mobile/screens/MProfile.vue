@@ -255,9 +255,9 @@ const savePw = () => {
 const toggleActive = () => {
     const u = user.value;
     const active = !u.active;
-    router.patch(
-        `/configuration/users/${u.id}`,
-        { name: u.name, title: u.title, email: u.email, phone: u.phone, active },
+    router.post(
+        '/configuration/users/active',
+        { ids: [Number(u.id)], active },
         {
             preserveScroll: true,
             onSuccess: () => {

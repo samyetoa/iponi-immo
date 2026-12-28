@@ -97,6 +97,37 @@ class UsersPageTest extends TestCase
         $this->assertStringContainsString('Secret#2026', $sms->sent[0][1]);
     }
 
+    public function test_the_active_switch_is_saved_even_for_an_account_without_a_phone(): void
+    {
+        $this->seed(DemoUsersSeeder::class);
+        $admin = User::where('email', 'admin@boutikflow.cm')->firstOrFail();
+        $staff = User::where('email', 'chantal@boutikflow.cm')->firstOrFail();
+        $staff->update(['active' => false, 'phone' => null]);
+
+        $this->actingAs($admin)->post('/configuration/users/active', ['ids' => [$staff->id], 'active' => true])->assertSessionHasNoErrors();
+        $this->assertTrue($staff->fresh()->active);
+
+        $this->actingAs($admin)->post('/configuration/users/active', ['ids' => [$staff->id], 'active' => false])->assertSessionHasNoErrors();
+        $this->assertFalse($staff->fresh()->active);
+
+        // Not your own account.
+        $this->actingAs($admin)->post('/configuration/users/active', ['ids' => [$admin->id], 'active' => false])->assertSessionHasErrors('active');
+        $this->assertTrue($admin->fresh()->active);
+    }
+
+    public function test_a_role_picked_from_the_list_is_saved(): void
+    {
+        $this->seed(DemoUsersSeeder::class);
+        $admin = User::where('email', 'admin@boutikflow.cm')->firstOrFail();
+        $staff = User::where('email', 'chantal@boutikflow.cm')->firstOrFail();
+
+        $this->actingAs($admin)->post("/configuration/users/{$staff->id}/role", ['role' => 'Accountant'])->assertSessionHasNoErrors();
+        $this->assertSame('Accountant', $staff->fresh()->role->name);
+
+        $this->actingAs($admin)->post("/configuration/users/{$admin->id}/role", ['role' => 'Accountant'])->assertSessionHasErrors('role');
+        $this->assertSame('Administrator', $admin->fresh()->role->name);
+    }
+
     public function test_a_user_is_texted_their_new_password_only_when_it_changes(): void
     {
         $this->seed(DemoUsersSeeder::class);

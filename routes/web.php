@@ -81,7 +81,9 @@ Route::middleware(['auth'])->group(function () {
         Route::patch('configuration/profile', [Manager\ProfileController::class, 'update'])->name('configuration.profile.update');
         Route::put('configuration/profile/password', [Manager\ProfileController::class, 'updatePassword'])->name('configuration.profile.password');
         Route::post('configuration/users', [Manager\UserController::class, 'store'])->name('configuration.users.store');
+        Route::post('configuration/users/active', [Manager\UserController::class, 'setActive'])->name('configuration.users.active');
         Route::patch('configuration/users/{user}', [Manager\UserController::class, 'update'])->name('configuration.users.update');
+        Route::post('configuration/users/{user}/role', [Manager\UserController::class, 'setRole'])->name('configuration.users.role');
         Route::get('configuration/users', [Manager\UserController::class, 'index'])->name('configuration.users');
         Route::get('configuration/commission-rates', [Manager\CommissionBeneficiaryController::class, 'index'])->name('configuration.commission-rates');
         Route::post('configuration/commission-rates', [Manager\CommissionBeneficiaryController::class, 'store'])->name('configuration.commission-rates.store');
