@@ -37,17 +37,24 @@ class UserController extends BoutikFlowController
             ])->all()
             : [];
 
-        $users = $canManage
-            ? User::with('role')->orderBy('id')->get()->map(fn (User $user) => self::present($user))->all()
-            : [];
+        $allUsers = $canManage
+            ? User::with(['role', 'tenant'])->orderBy('id')->get()
+            : collect();
+        // Tenants are customers, not staff: kept out of the Users list, in their own tab.
+        // isTenant() (role name, or a linked tenant record) is the source of truth, not the
+        // presented role label, so an un-roled account still linked to a tenant isn't missed.
+        $users = $allUsers->reject(fn (User $u) => $u->isTenant())->map(fn (User $u) => self::present($u))->values()->all();
+        $tenantUsers = $allUsers->filter(fn (User $u) => $u->isTenant())->map(fn (User $u) => self::present($u))->values()->all();
+        $all = $allUsers->map(fn (User $user) => self::present($user));
 
         return $this->page('manager/Users', 'roles', props: [
             'canManageUsers' => $canManage,
             'perms' => $perms,
             'roles' => $roles,
             'users' => $users,
-            'commission' => $canManage && $request->user()->isAdministrator() ? app(CommissionController::class)->statementFor(collect($users)->pluck('id')->all()) : (object) [],
-            'activity' => $canManage ? self::activityFor(collect($users)->pluck('id')->all()) : (object) [],
+            'tenantUsers' => $tenantUsers,
+            'commission' => $canManage && $request->user()->isAdministrator() ? app(CommissionController::class)->statementFor($all->pluck('id')->all()) : (object) [],
+            'activity' => $canManage ? self::activityFor($all->pluck('id')->all()) : (object) [],
         ]);
     }
 

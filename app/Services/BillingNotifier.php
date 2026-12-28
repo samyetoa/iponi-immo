@@ -17,8 +17,10 @@ use App\Mail\PaymentRecorded;
 use Illuminate\Support\Facades\Mail;
 use App\Services\Sms\SmsSender;
 use Carbon\CarbonInterface;
+use Closure;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -77,30 +79,38 @@ class BillingNotifier
             return false;
         }
 
-        $this->inApp($tenant->user, 'invoice', __('New invoice :number', ['number' => $invoice->invoice_number]),
-            __('Shop :shop · :amount FCFA · due :due', ['shop' => $invoice->lease->shop->code, 'amount' => $this->money($invoice->balance()), 'due' => $invoice->due_date->format('d/m/Y')]),
-            'orange', 'invoice-'.$invoice->id);
+        $sent = $this->inTenantLocale($tenant, function () use ($invoice, $tenant, $debts) {
+            $this->inApp($tenant->user, 'invoice', __('New invoice :number', ['number' => $invoice->invoice_number]),
+                __('Shop :shop · :amount FCFA · due :due', ['shop' => $invoice->lease->shop->code, 'amount' => $this->money($invoice->balance()), 'due' => $invoice->due_date->format('d/m/Y')]),
+                'orange', 'invoice-'.$invoice->id);
 
-        $message = __('BoutikFlow: invoice :number for shop :shop (:period), :amount FCFA, due :due.', [
-            'number' => $invoice->invoice_number, 'shop' => $invoice->lease->shop->code, 'period' => $invoice->period_label,
-            'amount' => $this->money($invoice->balance()), 'due' => $invoice->due_date->format('d/m/Y'),
-        ]);
-        if ($debts->count() > 1) {
-            $message .= ' '.__('Total unpaid: :total FCFA (:count invoices).', ['total' => $this->money($this->owed($debts)), 'count' => $debts->count()]);
-        }
+            $message = __('BoutikFlow: invoice :number for shop :shop (:period), :amount FCFA, due :due.', [
+                'number' => $invoice->invoice_number, 'shop' => $invoice->lease->shop->code, 'period' => $invoice->period_label,
+                'amount' => $this->money($invoice->balance()), 'due' => $invoice->due_date->format('d/m/Y'),
+            ]);
+            if ($debts->count() > 1) {
+                $message .= ' '.__('Total unpaid: :total FCFA (:count invoices).', ['total' => $this->money($this->owed($debts)), 'count' => $debts->count()]);
+            }
 
-        if (! $this->send($tenant, $message)) {
+            if (! $this->send($tenant, $message)) {
+                return false;
+            }
+
+            $this->emailTenant($tenant, new BillingEmail(
+                __('Your invoice :number from BoutikFlow', ['number' => $invoice->invoice_number]), 'emails.invoice-issued',
+                [
+                    'name' => $tenant->contact_name ?: $tenant->business_name, 'invoice' => $invoice->invoice_number,
+                    'shop' => $invoice->lease->shop->code, 'period' => $invoice->period_label, 'amount' => $this->money($invoice->balance()).' FCFA',
+                    'due' => $invoice->due_date->format('d/m/Y'), 'total' => $this->money($this->owed($debts)).' FCFA',
+                ],
+            ));
+
+            return true;
+        });
+
+        if (! $sent) {
             return false;
         }
-
-        $this->emailTenant($tenant, new BillingEmail(
-            __('Your invoice :number from BoutikFlow', ['number' => $invoice->invoice_number]), 'emails.invoice-issued',
-            [
-                'name' => $tenant->contact_name ?: $tenant->business_name, 'invoice' => $invoice->invoice_number,
-                'shop' => $invoice->lease->shop->code, 'period' => $invoice->period_label, 'amount' => $this->money($invoice->balance()).' FCFA',
-                'due' => $invoice->due_date->format('d/m/Y'), 'total' => $this->money($this->owed($debts)).' FCFA',
-            ],
-        ));
 
         $invoice->update(['notified_at' => $today]);
 
@@ -117,22 +127,24 @@ class BillingNotifier
         $tenant = $receipt->payment->tenant;
         $owed = $this->owed($this->debts($tenant, $this->day(null)));
 
-        $this->inApp($tenant->user, 'payment', __('Payment received · :receipt', ['receipt' => $receipt->receipt_number]),
-            __(':amount FCFA · invoice :invoice', ['amount' => $this->money($receipt->amount_paid), 'invoice' => $receipt->invoice_number]),
-            'green', 'receipt-'.$receipt->id);
+        return $this->inTenantLocale($tenant, function () use ($receipt, $tenant, $owed) {
+            $this->inApp($tenant->user, 'payment', __('Payment received · :receipt', ['receipt' => $receipt->receipt_number]),
+                __(':amount FCFA · invoice :invoice', ['amount' => $this->money($receipt->amount_paid), 'invoice' => $receipt->invoice_number]),
+                'green', 'receipt-'.$receipt->id);
 
-        $message = __('BoutikFlow: we received your payment of :amount FCFA on :date for invoice :invoice (shop :shop). Receipt :receipt.', [
-            'amount' => $this->money($receipt->amount_paid), 'date' => $receipt->paid_at->format('d/m/Y'),
-            'invoice' => $receipt->invoice_number, 'shop' => $receipt->shop_code, 'receipt' => $receipt->receipt_number,
-        ]);
-        $message .= ' '.($receipt->remaining_balance > 0
-            ? __('Left to pay on this invoice: :left FCFA.', ['left' => $this->money($receipt->remaining_balance)])
-            : __('This invoice is fully paid.'));
-        $message .= ' '.($owed > 0
-            ? __('Total still unpaid: :total FCFA.', ['total' => $this->money($owed)])
-            : __('Thank you, you have nothing left to pay.'));
+            $message = __('BoutikFlow: we received your payment of :amount FCFA on :date for invoice :invoice (shop :shop). Receipt :receipt.', [
+                'amount' => $this->money($receipt->amount_paid), 'date' => $receipt->paid_at->format('d/m/Y'),
+                'invoice' => $receipt->invoice_number, 'shop' => $receipt->shop_code, 'receipt' => $receipt->receipt_number,
+            ]);
+            $message .= ' '.($receipt->remaining_balance > 0
+                ? __('Left to pay on this invoice: :left FCFA.', ['left' => $this->money($receipt->remaining_balance)])
+                : __('This invoice is fully paid.'));
+            $message .= ' '.($owed > 0
+                ? __('Total still unpaid: :total FCFA.', ['total' => $this->money($owed)])
+                : __('Thank you, you have nothing left to pay.'));
 
-        return $this->send($tenant, $message);
+            return $this->send($tenant, $message);
+        });
     }
 
     /**
@@ -164,13 +176,21 @@ class BillingNotifier
         $tenantMail = new PaymentRecorded($receipt, false, $owed);
         $adminMail = new PaymentRecorded($receipt, true, $owed, $recordedBy);
 
-        foreach ([[$tenantTo ? [$tenantTo] : [], $tenantMail], [$adminTo, $adminMail]] as [$recipients, $mail]) {
-            foreach ($recipients as $to) {
+        if ($tenantTo) {
+            $this->inTenantLocale($tenant, function () use ($tenantTo, $tenantMail) {
                 try {
-                    $this->gate->send(MessagingProvider::EMAIL, $to, $mail->envelope()->subject, fn () => Mail::to($to)->send(clone $mail));
+                    $this->gate->send(MessagingProvider::EMAIL, $tenantTo, $tenantMail->envelope()->subject, fn () => Mail::to($tenantTo)->send(clone $tenantMail));
                 } catch (Throwable $e) {
                     report($e);
                 }
+            });
+        }
+
+        foreach ($adminTo as $to) {
+            try {
+                $this->gate->send(MessagingProvider::EMAIL, $to, $adminMail->envelope()->subject, fn () => Mail::to($to)->send(clone $adminMail));
+            } catch (Throwable $e) {
+                report($e);
             }
         }
     }
@@ -186,24 +206,26 @@ class BillingNotifier
         $invoice->loadMissing('items');
         $caution = $invoice->cautionAmount();
 
-        $this->inApp($tenant->user, 'lease', __('Subscription registered · shop :shop', ['shop' => $shop->code]),
-            __('Rent :rent FCFA per month · from :start to :end', ['rent' => $this->money($lease->monthly_rent), 'start' => $lease->start_date->format('d/m/Y'), 'end' => $lease->end_date->format('d/m/Y')]),
-            'green', 'lease-'.$lease->id);
+        $this->inTenantLocale($tenant, function () use ($invoice, $lease, $shop, $tenant, $months, $caution) {
+            $this->inApp($tenant->user, 'lease', __('Subscription registered · shop :shop', ['shop' => $shop->code]),
+                __('Rent :rent FCFA per month · from :start to :end', ['rent' => $this->money($lease->monthly_rent), 'start' => $lease->start_date->format('d/m/Y'), 'end' => $lease->end_date->format('d/m/Y')]),
+                'green', 'lease-'.$lease->id);
 
-        $this->emailTenant($tenant, new BillingEmail(
-            __('Your subscription for shop :shop is registered', ['shop' => $shop->code]), 'emails.lease-confirmation',
-            [
-                'name' => $tenant->contact_name ?: $tenant->business_name, 'shop' => $shop->code, 'zone' => $shop->zone->name,
-                'area' => $shop->area_sqm, 'rent' => $this->money($lease->monthly_rent).' FCFA',
-                'cycle' => strtolower(is_object($lease->billing_cycle) ? $lease->billing_cycle->value : (string) $lease->billing_cycle),
-                'start' => $lease->start_date->format('d/m/Y'), 'end' => $lease->end_date->format('d/m/Y'),
-                'deposit' => $this->money($lease->security_deposit).' FCFA', 'caution' => $caution, 'cautionAmount' => $this->money($caution).' FCFA',
-                'cautionMonths' => $lease->monthly_rent > 0 ? round($caution / $lease->monthly_rent, 1) + 0 : 0,
-                'rentAmount' => $this->money($invoice->amount_due - $caution).' FCFA', 'upfront' => $this->money($invoice->amount_due).' FCFA',
-                'months' => $months, 'invoice' => $invoice->invoice_number, 'due' => $invoice->due_date->format('d/m/Y'),
-            ],
-            fn () => app(InvoicePdf::class)->render($invoice), $invoice->invoice_number.'.pdf',
-        ));
+            $this->emailTenant($tenant, new BillingEmail(
+                __('Your subscription for shop :shop is registered', ['shop' => $shop->code]), 'emails.lease-confirmation',
+                [
+                    'name' => $tenant->contact_name ?: $tenant->business_name, 'shop' => $shop->code, 'zone' => $shop->zone->name,
+                    'area' => $shop->area_sqm, 'rent' => $this->money($lease->monthly_rent).' FCFA',
+                    'cycle' => strtolower(is_object($lease->billing_cycle) ? $lease->billing_cycle->value : (string) $lease->billing_cycle),
+                    'start' => $lease->start_date->format('d/m/Y'), 'end' => $lease->end_date->format('d/m/Y'),
+                    'deposit' => $this->money($lease->security_deposit).' FCFA', 'caution' => $caution, 'cautionAmount' => $this->money($caution).' FCFA',
+                    'cautionMonths' => $lease->monthly_rent > 0 ? round($caution / $lease->monthly_rent, 1) + 0 : 0,
+                    'rentAmount' => $this->money($invoice->amount_due - $caution).' FCFA', 'upfront' => $this->money($invoice->amount_due).' FCFA',
+                    'months' => $months, 'invoice' => $invoice->invoice_number, 'due' => $invoice->due_date->format('d/m/Y'),
+                ],
+                fn () => app(InvoicePdf::class)->render($invoice), $invoice->invoice_number.'.pdf',
+            ));
+        });
     }
 
     /** Text the tenant the key details of the subscription just recorded (the email carries the full details). */
@@ -211,13 +233,14 @@ class BillingNotifier
     {
         $invoice->loadMissing('lease.shop', 'lease.tenant.user');
         $lease = $invoice->lease;
+        $tenant = $lease->tenant;
 
-        return $this->send($lease->tenant, __('BoutikFlow: your subscription for shop :shop is registered. Rent :rent FCFA per month, from :start to :end, deposit :deposit FCFA. First invoice :invoice: :amount FCFA, due :due.', [
+        return $this->inTenantLocale($tenant, fn () => $this->send($tenant, __('BoutikFlow: your subscription for shop :shop is registered. Rent :rent FCFA per month, from :start to :end, deposit :deposit FCFA. First invoice :invoice: :amount FCFA, due :due.', [
             'shop' => $lease->shop->code, 'rent' => $this->money($lease->monthly_rent),
             'start' => $lease->start_date->format('d/m/Y'), 'end' => $lease->end_date->format('d/m/Y'),
             'deposit' => $this->money($lease->security_deposit), 'invoice' => $invoice->invoice_number,
             'amount' => $this->money($invoice->amount_due), 'due' => $invoice->due_date->format('d/m/Y'),
-        ]));
+        ])));
     }
 
     /**
@@ -243,53 +266,59 @@ class BillingNotifier
             }
 
             $tenant = $debts->first()->lease->tenant;
-            $oldest = $debts->first();
-            $late = max(0, (int) $oldest->due_date->diffInDays($today, false));
-            $level = match (true) {
-                $late >= 15 => ReminderLevel::FinalNotice,
-                $late >= 7 => ReminderLevel::Firm,
-                default => ReminderLevel::Friendly,
-            };
-            $total = $this->owed($debts);
-            $shops = $debts->map(fn (Invoice $i) => $i->lease->shop->code)->unique()->values()->implode(', ');
-            $message = $this->reminderMessage($level, $tenant, $debts->count(), $total, $late, $oldest, $shops);
+            $previousLocale = App::getLocale();
+            App::setLocale($tenant->language ?: config('app.locale'));
+            try {
+                $oldest = $debts->first();
+                $late = max(0, (int) $oldest->due_date->diffInDays($today, false));
+                $level = match (true) {
+                    $late >= 15 => ReminderLevel::FinalNotice,
+                    $late >= 7 => ReminderLevel::Firm,
+                    default => ReminderLevel::Friendly,
+                };
+                $total = $this->owed($debts);
+                $shops = $debts->map(fn (Invoice $i) => $i->lease->shop->code)->unique()->values()->implode(', ');
+                $message = $this->reminderMessage($level, $tenant, $debts->count(), $total, $late, $oldest, $shops);
 
-            if (! $this->send($tenant, $message)) {
-                continue;
-            }
+                if (! $this->send($tenant, $message)) {
+                    continue;
+                }
 
-            $this->inApp($tenant->user, 'reminder', match ($level) {
-                ReminderLevel::Friendly => __('Payment reminder'),
-                ReminderLevel::Firm => __('Payment overdue'),
-                ReminderLevel::FinalNotice => __('Final notice'),
-            }, __(':total FCFA unpaid on :count invoice(s) · shop :shops', ['total' => $this->money($total), 'count' => $debts->count(), 'shops' => $shops]),
-                $level === ReminderLevel::Friendly ? 'orange' : 'red');
+                $this->inApp($tenant->user, 'reminder', match ($level) {
+                    ReminderLevel::Friendly => __('Payment reminder'),
+                    ReminderLevel::Firm => __('Payment overdue'),
+                    ReminderLevel::FinalNotice => __('Final notice'),
+                }, __(':total FCFA unpaid on :count invoice(s) · shop :shops', ['total' => $this->money($total), 'count' => $debts->count(), 'shops' => $shops]),
+                    $level === ReminderLevel::Friendly ? 'orange' : 'red');
 
-            if ((Setting::get('notifications', [])['emailReminders'] ?? true)) {
-                $this->emailTenant($tenant, new BillingEmail(
-                    match ($level) {
-                        ReminderLevel::Friendly => __('A friendly reminder about your BoutikFlow invoice'),
-                        ReminderLevel::Firm => __('Action needed: your payment is overdue'),
-                        ReminderLevel::FinalNotice => __('Final notice: immediate payment required'),
-                    },
-                    'emails.payment-reminder',
-                    [
-                        'level' => match ($level) {
-                            ReminderLevel::Friendly => 'friendly', ReminderLevel::Firm => 'firm', ReminderLevel::FinalNotice => 'final',
+                if ((Setting::get('notifications', [])['emailReminders'] ?? true)) {
+                    $this->emailTenant($tenant, new BillingEmail(
+                        match ($level) {
+                            ReminderLevel::Friendly => __('A friendly reminder about your BoutikFlow invoice'),
+                            ReminderLevel::Firm => __('Action needed: your payment is overdue'),
+                            ReminderLevel::FinalNotice => __('Final notice: immediate payment required'),
                         },
-                        'name' => $tenant->contact_name ?: $tenant->business_name, 'count' => $debts->count(), 'days' => $late,
-                        'total' => $this->money($total).' FCFA', 'invoice' => $oldest->invoice_number,
-                        'due' => $oldest->due_date->format('d/m/Y'), 'shops' => $shops,
-                    ],
-                ));
-            }
+                        'emails.payment-reminder',
+                        [
+                            'level' => match ($level) {
+                                ReminderLevel::Friendly => 'friendly', ReminderLevel::Firm => 'firm', ReminderLevel::FinalNotice => 'final',
+                            },
+                            'name' => $tenant->contact_name ?: $tenant->business_name, 'count' => $debts->count(), 'days' => $late,
+                            'total' => $this->money($total).' FCFA', 'invoice' => $oldest->invoice_number,
+                            'due' => $oldest->due_date->format('d/m/Y'), 'shops' => $shops,
+                        ],
+                    ));
+                }
 
-            Reminder::create([
-                'invoice_id' => $oldest->id, 'invoice_number' => $oldest->invoice_number, 'shop_code' => mb_substr($shops, 0, 255),
-                'tenant_name' => $tenant->business_name, 'channel' => ReminderChannel::Sms, 'level' => $level,
-                'message' => $message, 'amount' => $total, 'sent_at' => $today, 'sent_by' => null,
-            ]);
-            $sent++;
+                Reminder::create([
+                    'invoice_id' => $oldest->id, 'invoice_number' => $oldest->invoice_number, 'shop_code' => mb_substr($shops, 0, 255),
+                    'tenant_name' => $tenant->business_name, 'channel' => ReminderChannel::Sms, 'level' => $level,
+                    'message' => $message, 'amount' => $total, 'sent_at' => $today, 'sent_by' => null,
+                ]);
+                $sent++;
+            } finally {
+                App::setLocale($previousLocale);
+            }
         }
 
         return $sent;
@@ -388,6 +417,18 @@ class BillingNotifier
         }
 
         return true;
+    }
+
+    /** Runs $fn with the app locale set to the tenant's notification language, then restores it. */
+    private function inTenantLocale(Tenant $tenant, Closure $fn): mixed
+    {
+        $previous = App::getLocale();
+        App::setLocale($tenant->language ?: config('app.locale'));
+        try {
+            return $fn();
+        } finally {
+            App::setLocale($previous);
+        }
     }
 
     private function money(int $amount): string

@@ -1285,5 +1285,15 @@
     "No collector (online)": "Sans collecteur (en ligne)",
     "Whole year": "Toute l'année",
     "This customer is not a tenant of your zones.": "Ce client n'est pas un locataire de vos zones.",
-    "A tenant account cannot be given a staff role.": "Un compte locataire ne peut pas recevoir un rôle du personnel."
+    "A tenant account cannot be given a staff role.": "Un compte locataire ne peut pas recevoir un rôle du personnel.",
+    "Notification language": "Langue de notification",
+    "English": "Anglais",
+    "French": "Français",
+    "Notify in English": "Notifier en anglais",
+    "Notify in French": "Notifier en français",
+    "Tenant accounts": "Comptes locataires",
+    "The login accounts of your tenants. Manage their business details from the Tenants page.": "Les comptes de connexion de vos locataires. Gérez leurs informations commerciales depuis la page Locataires.",
+    "Tenants exported": "Locataires exportés",
+    "Users exported": "Utilisateurs exportés",
+    "Click a row to manage a user’s role and access.": "Cliquez sur une ligne pour gérer le rôle et les accès d'un utilisateur."
 }

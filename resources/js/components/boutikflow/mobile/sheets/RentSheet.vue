@@ -22,6 +22,7 @@ const form = reactive({
     contactName: '',
     phone: '',
     email: '',
+    language: 'en' as 'en' | 'fr',
     activity: '',
     cycle: 'Monthly' as BillingCycle,
     startDate: TODAY,
@@ -106,6 +107,7 @@ function submit() {
                       phone: form.phone,
                       email: form.email,
                       category: 'Retail',
+                      language: form.language,
                   },
             monthlyRent: p.rent,
             billingCycle: form.cycle,
@@ -388,6 +390,19 @@ const label = 'mb-1.5 block text-[13px] font-medium text-[#44474e]';
                         :class="field"
                         class="col-span-2"
                     />
+                    <select
+                        v-model="form.language"
+                        :aria-label="$t('Notification language')"
+                        :class="field"
+                        class="col-span-2"
+                    >
+                        <option value="en">
+                            {{ $t('Notify in English') }}
+                        </option>
+                        <option value="fr">
+                            {{ $t('Notify in French') }}
+                        </option>
+                    </select>
                 </div>
             </section>
 

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Store } from '@lucide/vue';
 import { onBeforeUnmount, onMounted } from 'vue';
 import { chromeOverride } from '@/components/boutikflow/mobile/theme';
 
@@ -25,13 +24,6 @@ onBeforeUnmount(() => (chromeOverride.value = previous));
         <div
             class="relative z-10 flex w-full max-w-[380px] flex-col items-center"
         >
-            <!-- App icon -->
-            <div
-                class="grid size-[52px] place-items-center rounded-[15px] bg-gradient-to-br from-[#3d9bff] to-[#0058b9] text-white shadow-[0_10px_30px_rgba(0,113,227,0.45),inset_0_1px_0_rgba(255,255,255,0.35)]"
-            >
-                <Store class="size-6" :stroke-width="2.1" />
-            </div>
-
             <slot />
         </div>
     </div>

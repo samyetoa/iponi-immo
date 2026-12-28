@@ -114,17 +114,18 @@ class LeaseRentTest extends TestCase
     public function test_a_new_tenant_account_is_created(): void
     {
         $this->actingAs($this->admin)->post('/subscriptions', $this->payload([
-            'tenantId' => 'ten-new-shop-abc', 'newTenant' => ['businessName' => 'New Shop', 'contactName' => 'Ada Lo', 'phone' => '+237600000001', 'email' => 'ada@newshop.cm', 'category' => 'Retail'],
+            'tenantId' => 'ten-new-shop-abc', 'newTenant' => ['businessName' => 'New Shop', 'contactName' => 'Ada Lo', 'phone' => '+237600000001', 'email' => 'ada@newshop.cm', 'category' => 'Retail', 'language' => 'fr'],
         ]))->assertSessionHasNoErrors();
 
         $tenant = Tenant::where('slug', 'ten-new-shop-abc')->firstOrFail();
         $this->assertSame('Tenant', $tenant->user->role->name);
+        $this->assertSame('fr', $tenant->language);
         $this->assertSame('NS', $tenant->avatar_initials);
         $this->assertSame('+237600000001', $tenant->user->phone);
         $this->assertFalse(Hash::check('x', $tenant->user->password));
 
         $this->actingAs($this->admin)->post('/subscriptions', $this->payload([
-            'shopId' => 'shop-a09', 'tenantId' => 'ten-no-phone', 'newTenant' => ['businessName' => 'No Phone', 'contactName' => 'Bo', 'email' => 'bo@x.cm'],
+            'shopId' => 'shop-a09', 'tenantId' => 'ten-no-phone', 'newTenant' => ['businessName' => 'No Phone', 'contactName' => 'Bo', 'email' => 'bo@x.cm', 'language' => 'en'],
         ]))->assertSessionHasErrors('newTenant.phone');
     }
 

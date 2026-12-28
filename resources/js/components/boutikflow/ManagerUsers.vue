@@ -32,6 +32,7 @@ import { useBoutikFlowStore } from './useBoutikFlowStore';
 
 const props = defineProps<{
     users: U[];
+    tenantUsers: U[];
     roles: RoleRow[];
     perms: string[];
     canManageUsers: boolean;
@@ -42,12 +43,14 @@ const { pushToast } = useBoutikFlowStore();
 
 // Local working copies of the database rows (edits stay in the page until saving is wired to the server).
 const users = reactive<U[]>([]);
+const tenantUsers = reactive<U[]>([]);
 const roles = reactive<RoleRow[]>([]);
 const ROLE_COLOR = reactive<Record<string, string>>({});
 watch(
-    () => [props.users, props.roles],
+    () => [props.users, props.tenantUsers, props.roles],
     () => {
         users.splice(0, users.length, ...props.users.map((u) => ({ ...u })));
+        tenantUsers.splice(0, tenantUsers.length, ...props.tenantUsers.map((u) => ({ ...u })));
         roles.splice(
             0,
             roles.length,
@@ -72,7 +75,7 @@ const perms = computed(() => props.perms);
 const staffRoles = computed(() => roles.filter((r) => r.name !== 'Tenant'));
 const countOf = (role: string) => users.filter((u) => u.role === role).length;
 
-type Tab = 'users' | 'roles';
+type Tab = 'users' | 'tenants' | 'roles';
 const tab = ref<Tab>('users');
 const q = ref('');
 const page = ref(1);
@@ -84,11 +87,14 @@ const activeFilterCount = computed(
     () => [roleF.value, statusF.value].filter(Boolean).length,
 );
 
+// The Users tab and the Tenants tab each list their own accounts: never mixed in one table.
+const activeList = computed(() => (tab.value === 'tenants' ? tenantUsers : users));
+
 const filtered = computed(() => {
     const s = q.value.trim().toLowerCase();
-    return users.filter(
+    return activeList.value.filter(
         (u) =>
-            (!roleF.value || u.role === roleF.value) &&
+            (tab.value === 'tenants' || !roleF.value || u.role === roleF.value) &&
             (!statusF.value || (statusF.value === 'Active') === u.active) &&
             (!s || `${u.name} ${u.email} ${u.role}`.toLowerCase().includes(s)),
     );
@@ -134,7 +140,7 @@ const setRole = (u: U, role: string) => {
     pushToast(`${u.name} is now ${role}`, undefined, 'emerald');
 };
 const setActive = (ids: string[], active: boolean) => {
-    users.filter((u) => ids.includes(u.id)).forEach((u) => (u.active = active));
+    activeList.value.filter((u) => ids.includes(u.id)).forEach((u) => (u.active = active));
     pushToast(
         active ? 'Users activated' : 'Users deactivated',
         undefined,
@@ -158,9 +164,10 @@ const exportCsv = () => {
         .join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-    a.download = 'boutikflow-users.csv';
+    const name = tab.value === 'tenants' ? 'boutikflow-tenants.csv' : 'boutikflow-users.csv';
+    a.download = name;
     a.click();
-    pushToast('Users exported', 'boutikflow-users.csv', 'indigo');
+    pushToast(tab.value === 'tenants' ? 'Tenants exported' : 'Users exported', name, 'indigo');
 };
 // Opened straight on a user's page when linked as /configuration/users?user=ID.
 const inertiaPage = usePage();
@@ -172,7 +179,10 @@ watch(() => inertiaPage.url, () => {
     if (id) detailId.value = id;
 });
 const detailUser = computed(
-    () => users.find((u) => u.id === detailId.value) ?? null,
+    () =>
+        users.find((u) => u.id === detailId.value) ??
+        tenantUsers.find((u) => u.id === detailId.value) ??
+        null,
 );
 const roleOn = (u: U) => roles.find((r) => r.name === u.role)?.on ?? [];
 const editing = ref<U | null>(null);
@@ -247,6 +257,7 @@ const fmt = (d: string) =>
                         <Download class="h-4 w-4" />{{ $t('Export') }}
                     </button>
                     <button
+                        v-if="tab !== 'tenants'"
                         :class="btnPrimary"
                         class="!rounded-xl"
                         @click="openCreate"
@@ -283,18 +294,22 @@ const fmt = (d: string) =>
                         {{
                             tab === 'users'
                                 ? $t('Team members')
-                                : $t('Roles & permissions')
+                                : tab === 'tenants'
+                                  ? $t('Tenant accounts')
+                                  : $t('Roles & permissions')
                         }}
                     </h2>
                     <p class="mt-1 text-[12.5px] text-slate-500">
                         {{
                             tab === 'users'
-                                ? 'Click a row to manage a user’s role and access.'
-                                : $t('Choose what each role is allowed to do.')
+                                ? $t('Click a row to manage a user’s role and access.')
+                                : tab === 'tenants'
+                                  ? $t('The login accounts of your tenants. Manage their business details from the Tenants page.')
+                                  : $t('Choose what each role is allowed to do.')
                         }}
                     </p>
                 </div>
-                <div v-if="tab === 'users'" class="relative w-full sm:w-80">
+                <div v-if="tab !== 'roles'" class="relative w-full sm:w-80">
                     <Search
                         class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
                     />
@@ -314,6 +329,7 @@ const fmt = (d: string) =>
                     <button
                         v-for="t in [
                             ['users', 'Users', users.length],
+                            ['tenants', 'Tenants', tenantUsers.length],
                             ['roles', 'Roles & permissions', staffRoles.length],
                         ] as const"
                         :key="t[0]"
@@ -335,7 +351,7 @@ const fmt = (d: string) =>
                             class="absolute inset-x-3 -bottom-px h-0.5 rounded-full bg-bf-accent"
                         />
                     </button>
-                    <template v-if="tab === 'users'">
+                    <template v-if="tab === 'users' || tab === 'tenants'">
                         <button
                             type="button"
                             class="ml-auto flex h-8 items-center gap-1.5 px-1 text-[12.5px] font-medium whitespace-nowrap transition"
@@ -360,8 +376,8 @@ const fmt = (d: string) =>
                     </template>
                 </div>
 
-                <!-- USERS -->
-                <template v-if="tab === 'users'">
+                <!-- USERS / TENANTS -->
+                <template v-if="tab === 'users' || tab === 'tenants'">
                     <Transition name="bf-fade">
                         <div
                             v-if="showFilters"
@@ -370,7 +386,7 @@ const fmt = (d: string) =>
                             <div
                                 class="flex flex-wrap items-end gap-x-5 gap-y-4"
                             >
-                                <div class="w-56">
+                                <div v-if="tab === 'users'" class="w-56">
                                     <label
                                         class="mb-1 block text-[11px] font-medium text-slate-500"
                                         >{{ $t('Role') }}</label
@@ -587,6 +603,7 @@ const fmt = (d: string) =>
                                                 class="flex items-center justify-end gap-2"
                                             >
                                                 <button
+                                                    v-if="tab === 'users'"
                                                     class="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-bf-accent"
                                                     :aria-label="`Edit ${u.name}`"
                                                     :title="$t('Edit user')"
@@ -881,7 +898,7 @@ const fmt = (d: string) =>
                                         colspan="7"
                                         class="p-10 text-center text-slate-500"
                                     >
-                                        {{ $t('No users match your filters.') }}
+                                        {{ tab === 'tenants' ? $t('No tenants match your filters.') : $t('No users match your filters.') }}
                                     </td>
                                 </tr>
                             </tbody>
@@ -1010,7 +1027,7 @@ const fmt = (d: string) =>
             <Teleport to="body">
                 <Transition name="bf-fade">
                     <div
-                        v-if="selected.size && tab === 'users'"
+                        v-if="selected.size && (tab === 'users' || tab === 'tenants')"
                         class="pointer-events-none fixed inset-x-0 bottom-8 z-40 flex justify-center px-5"
                     >
                         <div

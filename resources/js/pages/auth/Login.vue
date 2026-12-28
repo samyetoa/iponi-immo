@@ -3,18 +3,15 @@ import { Form, Head, usePage } from '@inertiajs/vue3';
 import { AlertCircle, CheckCircle2, Eye, EyeOff } from '@lucide/vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import AuthDarkShell from '@/components/auth/AuthDarkShell.vue';
-import TextLink from '@/components/TextLink.vue';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Spinner } from '@/components/ui/spinner';
 import AuthBareLayout from '@/layouts/auth/AuthBareLayout.vue';
 import { store } from '@/routes/login';
-import { request } from '@/routes/password';
 
 defineOptions({ layout: AuthBareLayout });
 
 const props = defineProps<{
     status?: string;
-    canResetPassword: boolean;
     captchaSiteKey?: string | null;
 }>();
 
@@ -63,17 +60,17 @@ watch(errorCount, (n) => n && resetCaptcha());
     <AuthDarkShell>
         <!-- Headline -->
         <h1
-            class="mt-6 text-center text-[40px] leading-[1.04] font-extrabold tracking-[-0.035em]"
+            class="mt-6 text-center text-[40px] leading-[1.04] font-extrabold tracking-[-0.035em] sm:mt-0 sm:text-[30px]"
         >
             <span class="block">{{ $t('Welcome') }}</span>
             <span class="block">{{ $t('to') }} {{ appName }}</span>
         </h1>
 
-        <!-- Line-art doodles -->
+        <!-- Line-art doodles (mobile only; too tall to fit short desktop viewports) -->
         <svg
             aria-hidden="true"
             viewBox="0 0 360 170"
-            class="doodles my-3 w-[105%] max-w-none text-white"
+            class="doodles my-3 hidden w-[105%] max-w-none text-white max-sm:block"
             fill="none"
             stroke="currentColor"
             stroke-width="5"
@@ -93,7 +90,7 @@ watch(errorCount, (n) => n && resetCaptcha());
         </svg>
 
         <!-- Tagline -->
-        <p class="text-center text-[16px] leading-[1.7] text-white/90">
+        <p class="mt-2 text-center text-[16px] leading-[1.7] text-white/90 sm:mt-3 sm:text-[14px] sm:leading-snug">
             {{ $t('Made for managers.') }}<br />
             {{ $t('Designed for tenants.') }}
         </p>
@@ -111,7 +108,7 @@ watch(errorCount, (n) => n && resetCaptcha());
             v-bind="store.form()"
             :reset-on-success="['password']"
             v-slot="{ errors, processing }"
-            class="mt-6 flex w-full flex-col gap-3"
+            class="mt-6 flex w-full flex-col gap-3 sm:mt-4 sm:gap-2.5"
         >
             <!-- Phone -->
             <div>
@@ -195,7 +192,7 @@ watch(errorCount, (n) => n && resetCaptcha());
                 </p>
             </div>
 
-            <div class="mt-1 flex items-center justify-between gap-3 px-2">
+            <div class="mt-1 flex items-center px-2">
                 <label
                     for="remember"
                     class="group inline-flex cursor-pointer items-center gap-2.5 select-none"
@@ -210,15 +207,6 @@ watch(errorCount, (n) => n && resetCaptcha());
                         {{ $t('Remember me') }}
                     </span>
                 </label>
-
-                <TextLink
-                    v-if="canResetPassword"
-                    :href="request()"
-                    :tabindex="5"
-                    class="text-[13.5px] font-medium text-white/75 underline decoration-white/30 underline-offset-4 transition-colors hover:text-white hover:decoration-white"
-                >
-                    {{ $t('Forgot your password?') }}
-                </TextLink>
             </div>
 
             <button

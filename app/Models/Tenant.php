@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
-#[Fillable(['slug', 'user_id', 'business_name', 'contact_name', 'category', 'joined_date', 'avatar_initials', 'accent_color'])]
+#[Fillable(['slug', 'user_id', 'business_name', 'contact_name', 'category', 'language', 'joined_date', 'avatar_initials', 'accent_color'])]
 class Tenant extends Model
 {
     /**

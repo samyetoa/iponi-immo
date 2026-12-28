@@ -6,6 +6,7 @@ use App\Enums\BillingCycle;
 use App\Enums\InvoiceStatus;
 use App\Enums\ShopStatus;
 use App\Http\Controllers\BoutikFlowController;
+use App\Http\Middleware\SetLocale;
 use App\Models\Invoice;
 use App\Models\Lease;
 use App\Models\Role;
@@ -69,6 +70,7 @@ class LeaseController extends BoutikFlowController
             'newTenant.phone' => ['required_with:newTenant', 'string', 'max:20', Rule::unique('users', 'phone')],
             'newTenant.email' => ['sometimes', 'nullable', 'email', 'max:150', Rule::unique('users', 'email')],
             'newTenant.category' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'newTenant.language' => ['required_with:newTenant', Rule::in(SetLocale::SUPPORTED)],
             'activity' => ['required', 'string', 'max:150'],
             'monthlyRent' => ['required', 'integer', 'min:1', 'max:1000000000'],
             'billingCycle' => ['required', Rule::enum(BillingCycle::class)],
@@ -244,7 +246,7 @@ class LeaseController extends BoutikFlowController
 
         return Tenant::create([
             'slug' => $slug, 'user_id' => $user->id, 'business_name' => $business, 'contact_name' => $data['contactName'],
-            'category' => ($data['category'] ?? null) ?: 'Retail', 'joined_date' => $joined,
+            'category' => ($data['category'] ?? null) ?: 'Retail', 'language' => $data['language'], 'joined_date' => $joined,
             'avatar_initials' => $initials ?: 'BT', 'accent_color' => '#0071E3',
         ]);
     }

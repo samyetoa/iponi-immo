@@ -7,6 +7,7 @@ import type { ActivityEntry, AppUser, RoleRow } from '@/components/boutikflow/us
 // Users, roles and permissions come from the database (UserController).
 defineProps<{
     users: AppUser[];
+    tenantUsers: AppUser[];
     roles: RoleRow[];
     perms: string[];
     canManageUsers: boolean;
@@ -19,6 +20,7 @@ defineProps<{
     <Head :title="$t('Users & User Roles')" />
     <ManagerUsers
         :users="users"
+        :tenant-users="tenantUsers"
         :roles="roles"
         :perms="perms"
         :can-manage-users="canManageUsers"

@@ -17,6 +17,8 @@ return new class extends Migration
             $table->string('business_name');
             $table->string('contact_name');
             $table->string('category')->nullable();
+            // Notifications (SMS, email, in-app) to this tenant are sent in this language.
+            $table->string('language', 2)->default('en');
             $table->date('joined_date');
             $table->string('avatar_initials', 2)->nullable();
             $table->string('accent_color', 9)->default('#0071E3');

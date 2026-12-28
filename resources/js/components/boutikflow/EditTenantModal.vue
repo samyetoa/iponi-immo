@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
-import { Building2, LoaderCircle, Mail, Phone, Tag, UserRound } from '@lucide/vue';
+import { Building2, Languages, LoaderCircle, Mail, Phone, Tag, UserRound } from '@lucide/vue';
 import { computed, reactive, ref, watch } from 'vue';
 import SlideOver from './SlideOver.vue';
 import { btnPrimary, inputCls, labelCls } from './shared';
@@ -14,14 +14,14 @@ const tenant = computed(() => state.tenants.find((x) => x.id === props.tenantId)
 const categories = computed(() => [...new Set(state.tenants.map((t) => t.category).filter(Boolean))].sort());
 const shopCount = computed(() => state.leases.filter((l) => l.tenantId === props.tenantId).length);
 
-const form = reactive({ businessName: '', contactName: '', phone: '', email: '', category: '' });
+const form = reactive({ businessName: '', contactName: '', phone: '', email: '', category: '', language: 'en' as 'en' | 'fr' });
 const errors = ref<Record<string, string>>({});
 const saving = ref(false);
 watch(
     tenant,
     (t) => {
         errors.value = {};
-        if (t) Object.assign(form, { businessName: t.businessName, contactName: t.contactName, phone: t.phone, email: t.email, category: t.category });
+        if (t) Object.assign(form, { businessName: t.businessName, contactName: t.contactName, phone: t.phone, email: t.email, category: t.category, language: t.language });
     },
     { immediate: true },
 );
@@ -79,6 +79,17 @@ const ico = 'pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/
                     <div class="relative"><Mail :class="ico" /><input v-model="form.email" type="email" :class="inputCls" class="!pl-9" :placeholder="$t('Email')" /></div>
                     <p v-if="errors.email" class="mt-1 text-xs text-rose-600">{{ errors.email }}</p>
                 </div>
+            </div>
+            <div>
+                <label :class="labelCls">{{ $t('Notification language') }}</label>
+                <div class="relative">
+                    <Languages :class="ico" />
+                    <select v-model="form.language" required :class="inputCls" class="!pl-9">
+                        <option value="en">{{ $t('English') }}</option>
+                        <option value="fr">{{ $t('French') }}</option>
+                    </select>
+                </div>
+                <p v-if="errors.language" class="mt-1 text-xs text-rose-600">{{ errors.language }}</p>
             </div>
             <p class="rounded-xl bg-slate-50 p-3 text-[12px] text-slate-500">{{ $t('The contact person, phone and email are also used by the tenant to sign in to the portal.') }}</p>
         </form>

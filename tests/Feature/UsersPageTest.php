@@ -21,12 +21,14 @@ class UsersPageTest extends TestCase
             fn (Assert $page) => $page
                 ->component('manager/Users')
                 ->where('canManageUsers', true)
-                ->has('users', 5)
+                ->has('users', 3)
                 ->where('users.0.name', 'Marc-Antoine Ekoto')
                 ->where('users.0.role', 'Administrator')
                 ->where('users.0.email', 'admin@boutikflow.cm')
                 ->where('users.0.active', true)
-                ->where('users.3.role', 'Tenant')
+                // Tenants are customers, not staff: kept out of the Users list, in their own tenantUsers list.
+                ->has('tenantUsers', 2)
+                ->where('tenantUsers.0.role', 'Tenant')
                 ->where('perms', ['Manage shops', 'Manage leases', 'Record payments', 'View reports', 'Manage users'])
                 ->has('roles', 5)
                 ->where('roles.0.name', 'Administrator')
@@ -48,7 +50,7 @@ class UsersPageTest extends TestCase
         $manager->update(['role_id' => \App\Models\Role::where('name', 'Accountant')->value('id')]);
 
         $this->actingAs($manager->fresh())->get('/configuration/users')->assertInertia(
-            fn (Assert $page) => $page->where('canManageUsers', false)->where('users', [])->where('roles', []),
+            fn (Assert $page) => $page->where('canManageUsers', false)->where('users', [])->where('tenantUsers', [])->where('roles', []),
         );
     }
 

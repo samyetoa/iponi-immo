@@ -232,6 +232,7 @@ class Catalog
             'phone' => $t->user->phone ?? '',
             'email' => $t->user->email,
             'category' => $t->category ?? '',
+            'language' => $t->language,
             'joinedDate' => $t->joined_date->toDateString(),
             'avatarInitials' => $t->avatar_initials ?? '',
             'accentColor' => $t->accent_color,

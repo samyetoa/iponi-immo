@@ -59,6 +59,8 @@ export interface Tenant {
     phone: string;
     email: string;
     category: string;
+    /** Language notifications (SMS, email, in-app) are sent to this tenant in. */
+    language: 'en' | 'fr';
     joinedDate: string;
     avatarInitials: string;
     accentColor: string;

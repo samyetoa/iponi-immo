@@ -396,7 +396,7 @@ export function useBoutikFlowStore() {
 
     // Tenant Portal computed data (Maison Élégance)
     // Never null: a blank placeholder keeps the portal rendering while the signed-in tenant loads.
-    const NO_TENANT: Tenant = { id: '', businessName: '', contactName: '', phone: '', email: '', category: '', joinedDate: '', avatarInitials: '', accentColor: '#0071E3' };
+    const NO_TENANT: Tenant = { id: '', businessName: '', contactName: '', phone: '', email: '', category: '', language: 'en', joinedDate: '', avatarInitials: '', accentColor: '#0071E3' };
     const currentTenant = computed(() => getTenantById(activeTenantId.value) ?? NO_TENANT);
 
     const tenantShops = computed(() =>
@@ -824,6 +824,8 @@ export function useBoutikFlowStore() {
             phone: string;
             email: string;
             category: string;
+            /** Language notifications (SMS, email, in-app) are sent to this tenant in. */
+            language: 'en' | 'fr';
         };
         monthlyRent: number;
         billingCycle: BillingCycle;
@@ -863,6 +865,7 @@ export function useBoutikFlowStore() {
                 phone: payload.newTenant.phone.trim() || '+237 699 00 11 22',
                 email: payload.newTenant.email.trim() || 'contact@boutique.cm',
                 category: payload.newTenant.category.trim() || 'Retail',
+                language: payload.newTenant.language,
                 joinedDate: payload.startDate,
                 avatarInitials: initials || 'BT',
                 accentColor: '#0071E3',
@@ -919,6 +922,7 @@ export function useBoutikFlowStore() {
                               phone: nt.phone.trim(),
                               email: nt.email.trim() || null,
                               category: nt.category,
+                              language: nt.language,
                           }
                         : null,
             });

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Manager;
 
 use App\Http\Controllers\BoutikFlowController;
+use App\Http\Middleware\SetLocale;
 use App\Models\Tenant;
 use App\Services\StringSanitizationService;
 use App\Support\Catalog;
@@ -52,6 +53,7 @@ class TenantController extends BoutikFlowController
             'businessName' => ['required', 'string', 'max:120'],
             'contactName' => ['required', 'string', 'max:120'],
             'category' => ['required', 'string', 'max:80'],
+            'language' => ['required', Rule::in(SetLocale::SUPPORTED)],
             'phone' => ['required', 'string', 'regex:/^\+?[0-9 ().-]{8,20}$/'],
             'email' => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')->ignore($userId)],
         ], [], ['businessName' => 'business name', 'contactName' => 'contact person']);
@@ -62,7 +64,7 @@ class TenantController extends BoutikFlowController
         }
 
         DB::transaction(function () use ($tenant, $data, $phone) {
-            $tenant->update(['business_name' => $data['businessName'], 'contact_name' => $data['contactName'], 'category' => $data['category']]);
+            $tenant->update(['business_name' => $data['businessName'], 'contact_name' => $data['contactName'], 'category' => $data['category'], 'language' => $data['language']]);
             $tenant->user?->update(array_filter([
                 'name' => $data['contactName'], 'phone' => $phone, 'email' => $data['email'] ?? null,
             ], fn ($v) => $v !== null));
