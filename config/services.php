@@ -20,6 +20,13 @@ return [
         'fixed_code' => env('LOGIN_CODE_FIXED'),
     ],
 
+    // Used when SMS_DRIVER=telnyx. TELNYX_FROM: a Telnyx number (+1...) or an alphanumeric sender ID.
+    'telnyx' => [
+        'key' => env('TELNYX_API_KEY'),
+        'from' => env('TELNYX_FROM'),
+        'messaging_profile_id' => env('TELNYX_MESSAGING_PROFILE_ID'),
+    ],
+
     // Cloudflare Turnstile CAPTCHA on the login form. Leave the secret empty to switch it off (local dev, tests).
     'turnstile' => [
         'site_key' => env('TURNSTILE_SITE_KEY'),

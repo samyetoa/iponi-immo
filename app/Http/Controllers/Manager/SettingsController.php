@@ -3,8 +3,12 @@
 namespace App\Http\Controllers\Manager;
 
 use App\Http\Controllers\BoutikFlowController;
+use App\Models\CommissionPayment;
+use App\Models\Invoice;
+use App\Models\Lease;
 use App\Models\MessageLog;
 use App\Models\MessagingProvider;
+use App\Models\Receipt;
 use App\Models\Setting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -75,7 +79,7 @@ class SettingsController extends BoutikFlowController
                 'receiptPrefix' => ['required', 'alpha_num', 'max:8'],
             ],
             'providers' => [
-                'sms.driver' => ['required', 'in:log,twilio,orange,mtn,africastalking'],
+                'sms.driver' => ['required', 'in:log,telnyx,twilio,orange,mtn,africastalking'],
                 'sms.sender' => ['required', 'string', 'max:40'],
                 'sms.enabled' => ['required', 'boolean'],
                 'sms.monthlyLimit' => ['required', 'integer', 'min:0', 'max:10000000'],
@@ -109,9 +113,9 @@ class SettingsController extends BoutikFlowController
     /** @return array<string, mixed> */
     private function samples(): array
     {
-        $inv = \App\Models\Invoice::with(['items', 'lease.tenant', 'lease.shop.zone'])->latest('id')->first();
-        $rec = \App\Models\Receipt::latest('id')->first();
-        $lease = $inv?->lease ?? \App\Models\Lease::with(['tenant', 'shop.zone'])->latest('id')->first();
+        $inv = Invoice::with(['items', 'lease.tenant', 'lease.shop.zone'])->latest('id')->first();
+        $rec = Receipt::latest('id')->first();
+        $lease = $inv?->lease ?? Lease::with(['tenant', 'shop.zone'])->latest('id')->first();
         $fmt = fn ($d) => $d?->format('d/m/Y');
 
         return [
@@ -132,7 +136,7 @@ class SettingsController extends BoutikFlowController
                 'rent' => (int) $lease->monthly_rent, 'deposit' => (int) $lease->security_deposit,
                 'start' => $fmt($lease->start_date), 'end' => $fmt($lease->end_date),
             ] : null,
-            'commission' => ($com = \App\Models\CommissionPayment::latest('id')->first()) ? [
+            'commission' => ($com = CommissionPayment::latest('id')->first()) ? [
                 'number' => $com->reference, 'tenant' => $com->payer?->name, 'period' => $com->month, 'date' => $fmt($com->paid_at),
                 'rows' => [['label' => 'Commission '.$com->month, 'amount' => (int) $com->amount]],
                 'total' => (int) $com->amount,
@@ -152,7 +156,7 @@ class SettingsController extends BoutikFlowController
 
         return [
             'driver' => $p->driver ?? 'log', 'sender' => $p->sender ?? '', 'enabled' => $p->enabled ?? false,
-            'monthlyLimit' => $p->monthly_limit ?? 0
+            'monthlyLimit' => $p->monthly_limit ?? 0,
         ];
     }
 

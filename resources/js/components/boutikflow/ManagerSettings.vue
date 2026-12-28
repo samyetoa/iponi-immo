@@ -103,7 +103,7 @@ const save = (section: string, data: Record<string, unknown>) => {
     });
 };
 
-const SMS_DRIVERS = [['log', 'Log only (development)'], ['twilio', 'Twilio'], ['orange', 'Orange SMS'], ['mtn', 'MTN SMS'], ['africastalking', "Africa's Talking"]];
+const SMS_DRIVERS = [['log', 'Log only (development)'], ['telnyx', 'Telnyx'], ['twilio', 'Twilio'], ['orange', 'Orange SMS'], ['mtn', 'MTN SMS'], ['africastalking', "Africa's Talking"]];
 const EMAIL_DRIVERS = [['resend', 'Resend']];
 
 const channels = computed(() => [

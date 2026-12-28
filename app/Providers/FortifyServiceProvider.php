@@ -6,12 +6,13 @@ use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\SendPhoneLoginCode;
 use App\Actions\Fortify\VerifyCaptcha;
 use App\Services\Captcha;
-use App\Services\Sms\LogSmsSender;
 use App\Services\MessagingGate;
+use App\Services\PhoneLoginCode;
+use App\Services\Sms\LogSmsSender;
 use App\Services\Sms\SmsSender;
+use App\Services\Sms\TelnyxSmsSender;
 use App\Services\Sms\TrackedSmsSender;
 use Illuminate\Cache\RateLimiting\Limit;
-use App\Services\PhoneLoginCode;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -30,6 +31,11 @@ class FortifyServiceProvider extends ServiceProvider
     {
         $this->app->bind(SmsSender::class, fn ($app) => new TrackedSmsSender(
             match (config('services.sms.driver')) {
+                'telnyx' => new TelnyxSmsSender(
+                    (string) config('services.telnyx.key'),
+                    (string) config('services.telnyx.from'),
+                    config('services.telnyx.messaging_profile_id'),
+                ),
                 default => new LogSmsSender,
             },
             $app->make(MessagingGate::class),
