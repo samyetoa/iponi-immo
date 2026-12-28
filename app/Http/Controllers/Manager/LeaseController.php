@@ -158,7 +158,7 @@ class LeaseController extends BoutikFlowController
         if ($temporaryPassword !== null) {
             $phone = $lease->tenant->user->phone;
             try {
-                $sms->send($phone, __('Welcome to BoutikFlow. Sign in with this phone number and the password :password, then change it.', ['password' => $temporaryPassword]));
+                $sms->send($phone, __('Welcome to Iponi Immo. Sign in with this phone number and the password :password, then change it.', ['password' => $temporaryPassword]));
             } catch (\Throwable $e) {
                 report($e);
             }

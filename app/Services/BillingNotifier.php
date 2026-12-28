@@ -84,7 +84,7 @@ class BillingNotifier
                 __('Shop :shop · :amount FCFA · due :due', ['shop' => $invoice->lease->shop->code, 'amount' => $this->money($invoice->balance()), 'due' => $invoice->due_date->format('d/m/Y')]),
                 'orange', 'invoice-'.$invoice->id);
 
-            $message = __('BoutikFlow: invoice :number for shop :shop (:period), :amount FCFA, due :due.', [
+            $message = __('Iponi Immo: invoice :number for shop :shop (:period), :amount FCFA, due :due.', [
                 'number' => $invoice->invoice_number, 'shop' => $invoice->lease->shop->code, 'period' => $invoice->period_label,
                 'amount' => $this->money($invoice->balance()), 'due' => $invoice->due_date->format('d/m/Y'),
             ]);
@@ -132,7 +132,7 @@ class BillingNotifier
                 __(':amount FCFA · invoice :invoice', ['amount' => $this->money($receipt->amount_paid), 'invoice' => $receipt->invoice_number]),
                 'green', 'receipt-'.$receipt->id);
 
-            $message = __('BoutikFlow: we received your payment of :amount FCFA on :date for invoice :invoice (shop :shop). Receipt :receipt.', [
+            $message = __('Iponi Immo: we received your payment of :amount FCFA on :date for invoice :invoice (shop :shop). Receipt :receipt.', [
                 'amount' => $this->money($receipt->amount_paid), 'date' => $receipt->paid_at->format('d/m/Y'),
                 'invoice' => $receipt->invoice_number, 'shop' => $receipt->shop_code, 'receipt' => $receipt->receipt_number,
             ]);
@@ -235,7 +235,7 @@ class BillingNotifier
         $lease = $invoice->lease;
         $tenant = $lease->tenant;
 
-        return $this->inTenantLocale($tenant, fn () => $this->send($tenant, __('BoutikFlow: your subscription for shop :shop is registered. Rent :rent FCFA per month, from :start to :end, deposit :deposit FCFA. First invoice :invoice: :amount FCFA, due :due.', [
+        return $this->inTenantLocale($tenant, fn () => $this->send($tenant, __('Iponi Immo: your subscription for shop :shop is registered. Rent :rent FCFA per month, from :start to :end, deposit :deposit FCFA. First invoice :invoice: :amount FCFA, due :due.', [
             'shop' => $lease->shop->code, 'rent' => $this->money($lease->monthly_rent),
             'start' => $lease->start_date->format('d/m/Y'), 'end' => $lease->end_date->format('d/m/Y'),
             'deposit' => $this->money($lease->security_deposit), 'invoice' => $invoice->invoice_number,
@@ -332,7 +332,7 @@ class BillingNotifier
         ];
 
         return match ($level) {
-            ReminderLevel::Friendly => __('Hello :tenant, a reminder from BoutikFlow: you owe :total FCFA on :count unpaid invoice(s) (shop :shops). Oldest: :invoice, due :due. Thank you!', $data),
+            ReminderLevel::Friendly => __('Hello :tenant, a reminder from Iponi Immo: you owe :total FCFA on :count unpaid invoice(s) (shop :shops). Oldest: :invoice, due :due. Thank you!', $data),
             ReminderLevel::Firm => __('Dear :tenant, :count invoice(s) for shop :shops are unpaid: :total FCFA in total, the oldest :days days overdue (:invoice). Please pay as soon as possible.', $data),
             ReminderLevel::FinalNotice => __('FINAL NOTICE - :tenant: :total FCFA is unpaid on :count invoice(s) for shop :shops, the oldest :days days overdue (:invoice). Pay immediately to avoid further action on your lease.', $data),
         };
