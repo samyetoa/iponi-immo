@@ -75,10 +75,6 @@ class FortifyServiceProvider extends ServiceProvider
             'captchaSiteKey' => app(Captcha::class)->siteKey(),
         ]));
 
-        Fortify::verifyEmailView(fn (Request $request) => Inertia::render('auth/VerifyEmail', [
-            'status' => $request->session()->get('status'),
-        ]));
-
         Fortify::registerView(fn () => Inertia::render('auth/Register', [
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
         ]));

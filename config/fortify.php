@@ -144,7 +144,7 @@ return [
     */
 
     'features' => [
-        Features::emailVerification(),
+        // No email verification: users sign in with their phone number and an SMS code.
         Features::twoFactorAuthentication([
             'confirm' => true,
             'confirmPassword' => true,

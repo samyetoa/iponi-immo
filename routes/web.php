@@ -2,8 +2,10 @@
 
 use App\Http\Controllers\Auth\PhoneCodeController;
 use App\Http\Controllers\Manager;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Tenant\PortalController;
 use App\Http\Middleware\SetLocale;
+use App\Support\DocumentPdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -23,11 +25,11 @@ Route::middleware('guest')->group(function () {
     Route::post('login/code/resend', [PhoneCodeController::class, 'resend'])->middleware('throttle:phone-code')->name('login.code.resend');
 });
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth'])->group(function () {
     // What the browser needs to draw PDFs in the template chosen in Settings (managers and tenants).
-    Route::get('pdf/settings', fn () => response()->json(\App\Support\DocumentPdf::settings()))->name('pdf.settings');
-    Route::post('notifications/read-all', [\App\Http\Controllers\NotificationController::class, 'readAll'])->name('notifications.read-all');
-    Route::post('notifications/{id}/read', [\App\Http\Controllers\NotificationController::class, 'read'])->name('notifications.read');
+    Route::get('pdf/settings', fn () => response()->json(DocumentPdf::settings()))->name('pdf.settings');
+    Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::post('notifications/{id}/read', [NotificationController::class, 'read'])->name('notifications.read');
     // Manager workspace
     Route::middleware('portal:manager')->group(function () {
         Route::get('dashboard', [Manager\DashboardController::class, 'index'])->name('dashboard');
@@ -37,7 +39,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('shops/occupancy/pdf', [Manager\ShopController::class, 'occupancyPdf'])->name('shops.occupancy.pdf');
         Route::post('shops', [Manager\ShopController::class, 'store'])->name('shops.store');
         Route::post('shops/{shop:code}/end-lease', [Manager\LeaseController::class, 'end'])->name('leases.end');
-        Route::patch('shops/{shop:code}',[Manager\ShopController::class, 'update'])->name('shops.update');
+        Route::patch('shops/{shop:code}', [Manager\ShopController::class, 'update'])->name('shops.update');
         Route::post('zones', [Manager\ZoneController::class, 'store'])->name('zones.store');
         Route::patch('zones/{zone:slug}', [Manager\ZoneController::class, 'update'])->name('zones.update');
         Route::delete('zones/{zone:slug}', [Manager\ZoneController::class, 'destroy'])->name('zones.destroy');
