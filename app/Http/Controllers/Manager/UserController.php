@@ -98,7 +98,7 @@ class UserController extends BoutikFlowController
     /**
      * Update a user's details and active flag (requires "Manage users").
      */
-    public function update(Request $request, User $user): RedirectResponse
+    public function update(Request $request, User $user, SmsSender $sms): RedirectResponse
     {
         abort_unless($request->user()?->hasPermission('Manage users'), 403);
 
@@ -132,6 +132,18 @@ class UserController extends BoutikFlowController
 
         $data['phone'] = PhoneLoginCode::normalizePhone($data['phone']);
         $user->update($data);
+
+        // A new password set here is texted to the user's (possibly new) phone; a tenant gets it in their language.
+        // A failed SMS does not undo the change (it is reported).
+        if (isset($data['password'])) {
+            $message = __('Iponi Immo: your password has been changed. Sign in with this phone number and the password :password.',
+                ['password' => $data['password']], $user->tenant?->language ?: null);
+            try {
+                $sms->send($user->phone, $message);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
 
         return back();
     }

@@ -96,4 +96,33 @@ class UsersPageTest extends TestCase
         $this->assertSame('+237600000333', $sms->sent[0][0]);
         $this->assertStringContainsString('Secret#2026', $sms->sent[0][1]);
     }
+
+    public function test_a_user_is_texted_their_new_password_only_when_it_changes(): void
+    {
+        $this->seed(DemoUsersSeeder::class);
+        $admin = User::where('email', 'admin@boutikflow.cm')->firstOrFail();
+        $staff = User::where('email', 'chantal@boutikflow.cm')->firstOrFail();
+        $sms = new class implements SmsSender
+        {
+            /** @var list<array{string, string}> */
+            public array $sent = [];
+
+            public function send(string $phone, string $message): void
+            {
+                $this->sent[] = [$phone, $message];
+            }
+        };
+        $this->app->instance(SmsSender::class, $sms);
+        $details = ['name' => $staff->name, 'email' => $staff->email, 'phone' => '+237 600 00 04 44'];
+
+        // Details only: no SMS.
+        $this->actingAs($admin)->patch("/configuration/users/{$staff->id}", $details + ['password' => ''])->assertSessionHasNoErrors();
+        $this->assertCount(0, $sms->sent);
+
+        // New password: texted to the user's phone.
+        $this->actingAs($admin)->patch("/configuration/users/{$staff->id}", $details + ['password' => 'NewPass#2026'])->assertSessionHasNoErrors();
+        $this->assertCount(1, $sms->sent);
+        $this->assertSame('+237600000444', $sms->sent[0][0]);
+        $this->assertStringContainsString('NewPass#2026', $sms->sent[0][1]);
+    }
 }
