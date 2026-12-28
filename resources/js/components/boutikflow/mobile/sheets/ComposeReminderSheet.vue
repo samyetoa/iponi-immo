@@ -71,8 +71,8 @@ function send() {
         message: single ? custom.value : undefined,
     });
     pushToast(
-        `${n} reminder${n > 1 ? 's' : ''} logged`,
-        `via ${channels.value.join(' + ')}. Delivery is simulated until a gateway is connected.`,
+        `${n} reminder${n > 1 ? 's' : ''} sent`,
+        `via ${channels.value.join(' + ')}`,
         'emerald',
     );
     vibrate(30);

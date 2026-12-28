@@ -166,7 +166,7 @@ const runAuto = () => {
     });
     pushToast(
         n
-            ? `${n} automatic reminder${n > 1 ? 's' : ''} logged`
+            ? `${n} automatic reminder${n > 1 ? 's' : ''} sent`
             : 'Nothing to send',
         n
             ? 'Each tenant got the template for their days late'
@@ -638,7 +638,7 @@ const label = 'mb-1.5 block text-[13px] font-medium text-[#44474e]';
                         >
                             {{
                                 $t(
-                                    'The scheduler is simulated in the browser and delivery is logged only. Connecting a real SMS or email gateway and a Laravel scheduled job is the next step.',
+                                    'Reminders are sent by SMS and email to the tenant. The server also sends automatic reminders every day to tenants who still owe money. WhatsApp is not connected yet.',
                                 )
                             }}
                         </p>

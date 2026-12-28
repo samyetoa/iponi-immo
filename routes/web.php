@@ -50,6 +50,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('collections', [Manager\CollectionController::class, 'index'])->name('collections.index');
         Route::get('collections/report/pdf', [Manager\CollectionController::class, 'pdf'])->name('collections.pdf');
         Route::get('reminders', [Manager\ReminderController::class, 'index'])->name('reminders.index');
+        Route::post('reminders', [Manager\ReminderController::class, 'store'])->name('reminders.store');
         Route::get('issues', [Manager\IssueController::class, 'index'])->name('issues.index');
         Route::post('issues', [Manager\IssueController::class, 'store'])->name('issues.store');
         Route::patch('issues/{issue}', [Manager\IssueController::class, 'update'])->name('issues.update');

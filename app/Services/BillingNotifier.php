@@ -4,17 +4,16 @@ namespace App\Services;
 
 use App\Enums\ReminderChannel;
 use App\Enums\ReminderLevel;
-use App\Models\Invoice;
-use App\Models\Receipt;
-use App\Models\Reminder;
-use App\Models\Tenant;
-use App\Models\MessagingProvider;
-use App\Models\Setting;
-use App\Models\User;
-use App\Notifications\BillingEvent;
 use App\Mail\BillingEmail;
 use App\Mail\PaymentRecorded;
-use Illuminate\Support\Facades\Mail;
+use App\Models\Invoice;
+use App\Models\MessagingProvider;
+use App\Models\Receipt;
+use App\Models\Reminder;
+use App\Models\Setting;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Notifications\BillingEvent;
 use App\Services\Sms\SmsSender;
 use Carbon\CarbonInterface;
 use Closure;
@@ -22,6 +21,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Throwable;
 
 /**
@@ -322,6 +322,83 @@ class BillingNotifier
         }
 
         return $sent;
+    }
+
+    /**
+     * A reminder sent by hand from the Reminders page, for one invoice: by SMS and/or email, in the tenant's
+     * language, with the level's template (or the manager's own text). Each channel that went out is logged
+     * in the reminders table. WhatsApp is not connected, so it is skipped.
+     *
+     * @param  list<string>  $channels  ReminderChannel values
+     * @return list<string> the channels that were actually sent
+     */
+    public function remindInvoice(Invoice $invoice, ?ReminderLevel $level, array $channels, ?string $message = null, ?User $by = null, ?CarbonInterface $today = null): array
+    {
+        $today = $this->day($today);
+        $invoice->loadMissing('lease.shop', 'lease.tenant.user');
+        $tenant = $invoice->lease->tenant;
+        $balance = $invoice->balance();
+        if ($balance <= 0) {
+            return [];
+        }
+
+        $late = max(0, (int) $invoice->due_date->diffInDays($today, false));
+        $level ??= match (true) {
+            $late >= 15 => ReminderLevel::FinalNotice,
+            $late >= 7 => ReminderLevel::Firm,
+            default => ReminderLevel::Friendly,
+        };
+        $shop = $invoice->lease->shop->code;
+
+        return $this->inTenantLocale($tenant, function () use ($invoice, $tenant, $balance, $late, $level, $channels, $message, $by, $today, $shop) {
+            $text = trim((string) $message) !== '' ? trim((string) $message) : $this->reminderMessage($level, $tenant, 1, $balance, $late, $invoice, $shop);
+            $sent = [];
+
+            if (in_array(ReminderChannel::Sms->value, $channels, true) && $this->send($tenant, $text)) {
+                $sent[] = ReminderChannel::Sms->value;
+            }
+
+            if (in_array(ReminderChannel::Email->value, $channels, true) && ($tenant->user?->email || config('services.payment_mail_test_to'))) {
+                $this->emailTenant($tenant, new BillingEmail(
+                    match ($level) {
+                        ReminderLevel::Friendly => __('A friendly reminder about your BoutikFlow invoice'),
+                        ReminderLevel::Firm => __('Action needed: your payment is overdue'),
+                        ReminderLevel::FinalNotice => __('Final notice: immediate payment required'),
+                    },
+                    'emails.payment-reminder',
+                    [
+                        'level' => match ($level) {
+                            ReminderLevel::Friendly => 'friendly', ReminderLevel::Firm => 'firm', ReminderLevel::FinalNotice => 'final',
+                        },
+                        'name' => $tenant->contact_name ?: $tenant->business_name, 'count' => 1, 'days' => $late,
+                        'total' => $this->money($balance).' FCFA', 'invoice' => $invoice->invoice_number,
+                        'due' => $invoice->due_date->format('d/m/Y'), 'shops' => $shop,
+                    ],
+                ));
+                $sent[] = ReminderChannel::Email->value;
+            }
+
+            if ($sent === []) {
+                return [];
+            }
+
+            $this->inApp($tenant->user, 'reminder', match ($level) {
+                ReminderLevel::Friendly => __('Payment reminder'),
+                ReminderLevel::Firm => __('Payment overdue'),
+                ReminderLevel::FinalNotice => __('Final notice'),
+            }, __(':total FCFA unpaid on :count invoice(s) · shop :shops', ['total' => $this->money($balance), 'count' => 1, 'shops' => $shop]),
+                $level === ReminderLevel::Friendly ? 'orange' : 'red');
+
+            foreach ($sent as $channel) {
+                Reminder::create([
+                    'invoice_id' => $invoice->id, 'invoice_number' => $invoice->invoice_number, 'shop_code' => $shop,
+                    'tenant_name' => $tenant->business_name, 'channel' => $channel, 'level' => $level,
+                    'message' => $text, 'amount' => $balance, 'sent_at' => $today, 'sent_by' => $by?->id,
+                ]);
+            }
+
+            return $sent;
+        });
     }
 
     private function reminderMessage(ReminderLevel $level, Tenant $tenant, int $count, int $total, int $late, Invoice $oldest, string $shops): string

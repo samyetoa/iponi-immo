@@ -1,5 +1,5 @@
+import { router } from '@inertiajs/vue3';
 import { reactive } from 'vue';
-import { TODAY } from './shared';
 import type { Invoice, Tenant } from './types';
 
 export const CHANNELS = ['SMS', 'Email', 'WhatsApp'] as const;
@@ -36,7 +36,7 @@ export interface ReminderEntry {
     sentAt: string;
     by: string;
 }
-/** Every reminder sent (in-memory; no SMS/email gateway is connected yet, delivery is simulated). */
+/** Every reminder sent, as recorded in the database (reloaded from the server after each send). */
 export const reminderLog = reactive<ReminderEntry[]>([]);
 
 export const levelFor = (daysLate: number): Level =>
@@ -65,9 +65,15 @@ export const remindersFor = (invoiceId: string) =>
 
 type TenantLookup = (id: string | null) => Tenant | null | undefined;
 
-/** Log a reminder for each invoice on each channel. Returns the number of tenants reminded. */
+/**
+ * Send a reminder for each unpaid invoice: the server texts and/or emails the tenant (in their language) and
+ * records it; the page then reloads the reminders log from the database. WhatsApp is not connected and is
+ * skipped by the server. Returns the number of invoices sent for.
+ */
 export const sendReminders = (
     invoices: Invoice[],
+    // Kept for the callers' signature; the server looks the tenant up itself.
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     getTenant: TenantLookup,
     opts: {
         channels?: Channel[];
@@ -79,34 +85,24 @@ export const sendReminders = (
     const channels = opts.channels?.length
         ? opts.channels
         : reminderSettings.channels;
-    let n = 0;
-    for (const i of invoices) {
-        if (balanceOf(i) <= 0) continue;
-        const name = getTenant(i.tenantId)?.businessName ?? 'Tenant';
-        const level =
-            !opts.level || opts.level === 'auto'
-                ? levelFor(i.daysLate)
-                : opts.level;
-        const message = opts.message ?? renderMessage(level, i, name);
-        for (const channel of channels) {
-            reminderLog.unshift({
-                id: `rem-${Date.now()}-${reminderLog.length}`,
-                invoiceId: i.id,
-                invoiceNumber: i.invoiceNumber,
-                tenantId: i.tenantId,
-                tenantName: name,
-                shopCode: i.shopCode,
-                channel,
-                level,
-                message,
-                amount: balanceOf(i),
-                sentAt: TODAY,
-                by: opts.by ?? 'You',
-            });
-        }
-        n++;
-    }
-    return n;
+    const unpaid = invoices.filter((i) => balanceOf(i) > 0);
+    if (!unpaid.length) return 0;
+
+    const auto = !opts.level || opts.level === 'auto';
+    router.post(
+        '/reminders',
+        {
+            invoices: unpaid.map((i) => i.id),
+            channels,
+            level: auto ? 'auto' : opts.level,
+            // Each invoice's level from the thresholds set on this page.
+            levels: auto ? Object.fromEntries(unpaid.map((i) => [i.id, levelFor(i.daysLate)])) : {},
+            message: opts.message ?? null,
+        },
+        { preserveScroll: true, preserveState: true },
+    );
+
+    return unpaid.length;
 };
 
 /** What the scheduler would do: remind overdue invoices that have not yet received their current level. */
