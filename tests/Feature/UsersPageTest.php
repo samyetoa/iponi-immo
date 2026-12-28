@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Role;
 use App\Models\User;
+use App\Services\Sms\SmsSender;
 use Database\Seeders\DemoUsersSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -47,7 +49,7 @@ class UsersPageTest extends TestCase
 
         // Zone managers cannot open the page at all; other staff get it without the list.
         $this->actingAs($manager)->get('/configuration/users')->assertForbidden();
-        $manager->update(['role_id' => \App\Models\Role::where('name', 'Accountant')->value('id')]);
+        $manager->update(['role_id' => Role::where('name', 'Accountant')->value('id')]);
 
         $this->actingAs($manager->fresh())->get('/configuration/users')->assertInertia(
             fn (Assert $page) => $page->where('canManageUsers', false)->where('users', [])->where('tenantUsers', [])->where('roles', []),
@@ -66,5 +68,32 @@ class UsersPageTest extends TestCase
         auth()->login($user);
 
         $this->assertEquals(now()->startOfSecond(), $user->fresh()->last_seen_at->startOfSecond());
+    }
+
+    public function test_a_new_user_is_texted_their_password(): void
+    {
+        $this->seed(DemoUsersSeeder::class);
+        $admin = User::where('email', 'admin@boutikflow.cm')->firstOrFail();
+        $sms = new class implements SmsSender
+        {
+            /** @var list<array{string, string}> */
+            public array $sent = [];
+
+            public function send(string $phone, string $message): void
+            {
+                $this->sent[] = [$phone, $message];
+            }
+        };
+        $this->app->instance(SmsSender::class, $sms);
+
+        $this->actingAs($admin)->post('/configuration/users', [
+            'name' => 'Paul Mbarga', 'email' => 'paul@example.cm', 'phone' => '+237 600 00 03 33',
+            'role' => 'Accountant', 'password' => 'Secret#2026', 'active' => true,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertTrue(User::where('phone', '+237600000333')->exists());
+        $this->assertCount(1, $sms->sent);
+        $this->assertSame('+237600000333', $sms->sent[0][0]);
+        $this->assertStringContainsString('Secret#2026', $sms->sent[0][1]);
     }
 }

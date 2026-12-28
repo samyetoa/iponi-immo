@@ -4,14 +4,16 @@ namespace App\Http\Controllers\Manager;
 
 use App\Concerns\ProfileValidationRules;
 use App\Http\Controllers\BoutikFlowController;
+use App\Models\ActivityLog;
 use App\Models\Permission;
 use App\Models\Role;
-use App\Models\ActivityLog;
 use App\Models\User;
-use Illuminate\Support\Str;
+use App\Services\ActivityLogService;
 use App\Services\PhoneLoginCode;
+use App\Services\Sms\SmsSender;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Response;
 
@@ -61,7 +63,7 @@ class UserController extends BoutikFlowController
     /**
      * Create a back-office account (requires "Manage users").
      */
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, SmsSender $sms): RedirectResponse
     {
         abort_unless($request->user()?->hasPermission('Manage users'), 403);
 
@@ -80,7 +82,15 @@ class UserController extends BoutikFlowController
             'phone' => PhoneLoginCode::normalizePhone($data['phone']), 'password' => $data['password'],
             'role_id' => Role::where('name', $data['role'])->value('id'), 'active' => $data['active'] ?? true,
         ]);
-        app(\App\Services\ActivityLogService::class)->record('user.created', "Created user {$user->name}", $user, ['role' => $data['role']]);
+        app(ActivityLogService::class)->record('user.created', "Created user {$user->name}", $user, ['role' => $data['role']]);
+
+        // They sign in with phone + password, then an SMS code: text them the password once. A failed SMS
+        // does not undo the account (it is reported; the password can be given another way).
+        try {
+            $sms->send($user->phone, __('Welcome to Iponi Immo. Sign in with this phone number and the password :password, then change it.', ['password' => $data['password']]));
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         return back();
     }
