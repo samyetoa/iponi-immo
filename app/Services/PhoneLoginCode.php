@@ -48,10 +48,18 @@ class PhoneLoginCode
         Cache::put($this->key($user), ['hash' => $this->hash($code), 'attempts' => 0], now()->addMinutes(self::TTL_MINUTES));
         Cache::put($this->sentKey($user), true, now()->addSeconds(self::RESEND_SECONDS));
 
-        $this->sms->send($user->phone, __('Your verification code is :code. It expires in :minutes minutes.', [
-            'code' => $code,
-            'minutes' => self::TTL_MINUTES,
-        ]));
+        try {
+            $this->sms->send($user->phone, __('Your verification code is :code. It expires in :minutes minutes.', [
+                'code' => $code,
+                'minutes' => self::TTL_MINUTES,
+            ]));
+        } catch (\Throwable $e) {
+            // No code reached the phone: forget it, so trying again sends a new one straight away.
+            Cache::forget($this->key($user));
+            Cache::forget($this->sentKey($user));
+
+            throw $e;
+        }
     }
 
     public function canResend(User $user): bool

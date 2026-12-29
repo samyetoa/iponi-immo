@@ -178,4 +178,34 @@ class AuthenticationTest extends TestCase
 
         $this->get(route('login'))->assertInertia(fn ($p) => $p->where('captchaSiteKey', 'site-key-1'));
     }
+
+    public function test_a_failed_sms_shows_a_message_instead_of_a_server_error(): void
+    {
+        $user = User::factory()->create();
+        $this->app->instance(SmsSender::class, new class implements SmsSender
+        {
+            public function send(string $phone, string $message): void
+            {
+                throw new \RuntimeException('Telnyx SMS failed (400): The source phone number was deemed invalid by the carrier.');
+            }
+        });
+
+        $this->post(route('login.store'), ['phone' => $user->phone, 'password' => 'password'])
+            ->assertSessionHasErrors('phone');
+        $this->assertGuest();
+
+        // Once SMS works again, trying again sends a code straight away (no resend wait).
+        $this->app->instance(SmsSender::class, new class($this->sent) implements SmsSender
+        {
+            public function __construct(private array &$sent) {}
+
+            public function send(string $phone, string $message): void
+            {
+                $this->sent[] = $message;
+            }
+        });
+        $this->post(route('login.store'), ['phone' => $user->phone, 'password' => 'password'])
+            ->assertRedirect(route('login.code'));
+        $this->assertCount(1, $this->sent);
+    }
 }

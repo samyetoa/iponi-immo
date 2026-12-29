@@ -984,6 +984,7 @@
     "Didn't get the code?": "Vous n'avez pas reçu le code ?",
     "The code is invalid or has expired.": "Le code est invalide ou a expiré.",
     "Please wait a moment before requesting a new code.": "Veuillez patienter avant de demander un nouveau code.",
+    "We could not send the SMS code to this number. Please try again in a few minutes.": "Nous n'avons pas pu envoyer le code SMS \u00e0 ce num\u00e9ro. Veuillez r\u00e9essayer dans quelques minutes.",
     "A new code has been sent.": "Un nouveau code a été envoyé.",
     "Your verification code is :code. It expires in :minutes minutes.": "Votre code de vérification est :code. Il expire dans :minutes minutes.",
     "Welcome back": "Bon retour",

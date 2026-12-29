@@ -42,7 +42,16 @@ class SendPhoneLoginCode
 
         // Redoing this step must not send another SMS before the resend delay: the code already sent is still good.
         if ($this->codes->canResend($user)) {
-            $this->codes->issue($user);
+            try {
+                $this->codes->issue($user);
+            } catch (\Throwable $e) {
+                // The SMS provider refused or is down: say so on the form instead of a server error.
+                report($e);
+
+                throw ValidationException::withMessages([
+                    Fortify::username() => [__('We could not send the SMS code to this number. Please try again in a few minutes.')],
+                ]);
+            }
         }
 
         $request->session()->put([

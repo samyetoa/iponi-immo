@@ -84,7 +84,15 @@ class PhoneCodeController extends Controller
             ]);
         }
 
-        $this->codes->issue($user);
+        try {
+            $this->codes->issue($user);
+        } catch (\Throwable $e) {
+            report($e);
+
+            throw ValidationException::withMessages([
+                'code' => __('We could not send the SMS code to this number. Please try again in a few minutes.'),
+            ]);
+        }
 
         return back()->with('status', __('A new code has been sent.'));
     }
