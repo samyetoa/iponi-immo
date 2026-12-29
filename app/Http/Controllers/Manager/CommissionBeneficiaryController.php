@@ -29,7 +29,7 @@ class CommissionBeneficiaryController extends BoutikFlowController
                     'startsOn' => $b->starts_on->toDateString(),
                     'endsOn' => $b->ends_on?->toDateString(),
                 ])->values(),
-            'admins' => User::whereHas('role', fn ($q) => $q->where('name', 'Administrator'))
+            'admins' => User::listed()->whereHas('role', fn ($q) => $q->where('name', 'Administrator'))
                 ->where('active', true)->orderBy('name')
                 ->get(['id', 'name', 'admin_type'])
                 ->map(fn (User $u) => ['id' => $u->id, 'name' => $u->name, 'type' => $u->admin_type])->values(),

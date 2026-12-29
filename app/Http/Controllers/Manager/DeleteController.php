@@ -97,7 +97,8 @@ class DeleteController extends Controller
             'workOrder' => ($n = $number('wo-')) ? WorkOrder::find($n) : null,
             'issue' => ($n = $number('iss-')) ? Issue::find($n) : null,
             'reminder' => ($n = $number('rem-')) ? Reminder::find($n) : null,
-            'user' => ctype_digit($ref) ? User::find((int) $ref) : null,
+            // The hidden super admin cannot be deleted from the app.
+            'user' => ctype_digit($ref) ? User::listed()->find((int) $ref) : null,
         };
     }
 

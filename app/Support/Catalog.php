@@ -377,7 +377,7 @@ class Catalog
             ->merge(IssueComment::query()->whereIn('issue_id', Issue::query()->whereIn('shop_id', self::tenantShopIds())->select('id'))->where('internal', false)->pluck('user_id'))
             ->filter()->unique();
 
-        return User::with('role')->whereIn('id', $ids)->whereDoesntHave('role', fn ($q) => $q->where('name', 'Tenant'))->orderBy('id')->get()
+        return User::listed()->with('role')->whereIn('id', $ids)->whereDoesntHave('role', fn ($q) => $q->where('name', 'Tenant'))->orderBy('id')->get()
             ->map(fn (User $u) => [
                 'id' => (string) $u->id, 'name' => $u->name, 'title' => $u->title ?? '', 'email' => '', 'phone' => '',
                 'role' => $u->role->name ?? '', 'active' => $u->active, 'last' => '', 'joined' => '',
@@ -503,7 +503,7 @@ class Catalog
     /** @return list<array<string, mixed>> */
     private static function readCollectors(): array
     {
-        return User::with('role')->where('active', true)->whereDoesntHave('role', fn ($q) => $q->where('name', 'Tenant'))
+        return User::listed()->with('role')->where('active', true)->whereDoesntHave('role', fn ($q) => $q->where('name', 'Tenant'))
             ->orderBy('id')->get()->map(fn (User $u) => UserController::present($u))->all();
     }
 
@@ -530,7 +530,7 @@ class Catalog
             ->merge(Receipt::whereHas('invoice.lease.shop', fn ($q) => $q->whereIn('zone_id', $zones))->distinct()->pluck('issued_by'))
             ->push($user->id)->filter()->unique();
 
-        return User::with('role')->whereIn('id', $ids)->orderBy('id')->get()->map(fn (User $u) => [
+        return User::listed()->with('role')->whereIn('id', $ids)->orderBy('id')->get()->map(fn (User $u) => [
             ...UserController::present($u),
             ...($u->is($user) ? [] : ['email' => '', 'phone' => '', 'last' => '', 'joined' => '']),
         ])->all();

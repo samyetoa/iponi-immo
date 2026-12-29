@@ -27,6 +27,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property bool $collects_commission
  * @property bool $active
  * @property bool $must_change_password
+ * @property bool $is_super_admin
  * @property Carbon|null $last_seen_at
  * @property Carbon|null $email_verified_at
  * @property string $password
@@ -56,10 +57,21 @@ class User extends Authenticatable
             'password' => 'hashed',
             'active' => 'boolean',
             'must_change_password' => 'boolean',
+            'is_super_admin' => 'boolean',
             'collects_commission' => 'boolean',
             'last_seen_at' => 'datetime',
             'two_factor_confirmed_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Leave out the hidden super admin (it is never listed, picked or shown to other staff).
+     *
+     * @param  Builder<User>  $query
+     */
+    public function scopeListed(Builder $query): void
+    {
+        $query->where('is_super_admin', false);
     }
 
     /**

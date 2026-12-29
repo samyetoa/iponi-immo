@@ -41,7 +41,7 @@ class UserController extends BoutikFlowController
             : [];
 
         $allUsers = $canManage
-            ? User::with(['role', 'tenant'])->orderBy('id')->get()
+            ? User::listed()->with(['role', 'tenant'])->orderBy('id')->get()
             : collect();
         // Tenants are customers, not staff: kept out of the Users list, in their own tab.
         // isTenant() (role name, or a linked tenant record) is the source of truth, not the
@@ -176,6 +176,7 @@ class UserController extends BoutikFlowController
         }
 
         abort_if(! $request->user()->isAdministrator() && User::whereIn('id', $ids)->whereHas('role', fn ($q) => $q->where('name', 'Administrator'))->exists(), 403);
+        abort_if(User::whereIn('id', $ids->reject(fn ($id) => $id === $request->user()->id))->where('is_super_admin', true)->exists(), 403);
 
         User::whereIn('id', $ids)->get()->each(function (User $user) use ($data) {
             if ($user->active !== (bool) $data['active']) {
@@ -221,6 +222,9 @@ class UserController extends BoutikFlowController
      */
     private function authorizeAdministratorChange(Request $request, ?User $target, ?string $role): void
     {
+        // The hidden super admin is changed only by itself (or reset with `php artisan app:super-admin`).
+        abort_if($target?->is_super_admin && ! $target->is($request->user()), 403);
+
         if ($request->user()->isAdministrator()) {
             return;
         }
