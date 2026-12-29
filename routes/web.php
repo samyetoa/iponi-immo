@@ -94,6 +94,8 @@ Route::middleware(['auth'])->group(function () {
         // Administrators: tenants who rented before the app, with their old debt as an opening balance.
         Route::get('configuration/existing-tenants', [Manager\ExistingTenantController::class, 'index'])->name('configuration.existing-tenants');
         Route::post('configuration/existing-tenants', [Manager\ExistingTenantController::class, 'store'])->name('configuration.existing-tenants.store');
+        Route::get('configuration/existing-tenants/template', [Manager\ExistingTenantController::class, 'template'])->name('configuration.existing-tenants.template');
+        Route::post('configuration/existing-tenants/read', [Manager\ExistingTenantController::class, 'read'])->name('configuration.existing-tenants.read');
         Route::post('configuration/existing-tenants/sign-in', [Manager\ExistingTenantController::class, 'sendSignIn'])->name('configuration.existing-tenants.sign-in');
         Route::get('configuration/commission-rates', [Manager\CommissionBeneficiaryController::class, 'index'])->name('configuration.commission-rates');
         Route::post('configuration/commission-rates', [Manager\CommissionBeneficiaryController::class, 'store'])->name('configuration.commission-rates.store');

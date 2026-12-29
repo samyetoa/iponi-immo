@@ -3,7 +3,7 @@ import { router } from '@inertiajs/vue3';
 import { Download, FileSpreadsheet, LoaderCircle, MessageSquareText, Plus, Search, Upload } from '@lucide/vue';
 import { trans } from 'laravel-vue-i18n';
 import { computed, reactive, ref, watch } from 'vue';
-import { COLUMNS, emptyRow, errorsByRow, parseCsv, templateCsv, type Entered, type ExistingRow, type FreeShop, type TenantChoice } from './existingTenantsCsv';
+import { COLUMNS, emptyRow, errorsByRow, readSpreadsheet, TEMPLATE_URL, type Entered, type ExistingRow, type FreeShop, type TenantChoice } from './existingTenantsCsv';
 import PaginationComponent from './PaginationComponent.vue';
 import SlideOver from './SlideOver.vue';
 import StatStrip from './StatStrip.vue';
@@ -69,6 +69,11 @@ const tenantMode = ref<'new' | 'existing'>('new');
 const form = reactive<ExistingRow>(emptyRow());
 const formErrors = ref<Record<string, string>>({});
 const openForm = () => {
+    // The tenant is put in a shop that is already in the app and has nobody in it.
+    if (!props.freeShops.length) {
+        pushToast(trans('No free shop'), trans('Every shop has a tenant, or no shop exists yet. Add the shop on the Shops page first.'), 'amber');
+        return;
+    }
     Object.assign(form, emptyRow(), { debtDueDate: TODAY, shopCode: props.freeShops[0]?.code ?? '' });
     form.monthlyRent = String(props.freeShops[0]?.monthlyRent ?? '');
     tenantMode.value = 'new';
@@ -112,21 +117,25 @@ const importOpen = ref(false);
 const imported = ref<ExistingRow[]>([]);
 const importErrors = ref<Record<number, Record<string, string>>>({});
 const fileInput = ref<HTMLInputElement | null>(null);
+const reading = ref(false);
 const downloadTemplate = () => {
-    const url = URL.createObjectURL(new Blob([templateCsv()], { type: 'text/csv;charset=utf-8' }));
-    const a = Object.assign(document.createElement('a'), { href: url, download: 'existing-tenants-template.csv' });
-    a.click();
-    URL.revokeObjectURL(url);
+    if (!props.freeShops.length) pushToast(trans('No free shop'), trans('The template has an example row only: add the shops on the Shops page first.'), 'amber');
+    window.location.assign(TEMPLATE_URL);
 };
 const readFile = async (event: Event) => {
     const file = (event.target as HTMLInputElement).files?.[0];
     (event.target as HTMLInputElement).value = '';
     if (!file) return;
-    if (!/\.csv$/i.test(file.name)) {
-        pushToast(trans('Save the spreadsheet as CSV'), trans('In Excel: File › Save as › CSV, then import that file.'), 'amber');
+    let rowsRead: ExistingRow[];
+    reading.value = true;
+    try {
+        rowsRead = await readSpreadsheet(file);
+    } catch (e) {
+        pushToast(trans('This file could not be read'), (e as Error).message === 'unsupported' ? trans('Use the Excel template (.xlsx) or a CSV file.') : trans('Save it in Excel as .xlsx and try again.'), 'amber');
         return;
+    } finally {
+        reading.value = false;
     }
-    const rowsRead = parseCsv(await file.text());
     if (!rowsRead.length) {
         pushToast(trans('No rows found'), trans('Use the template: one row per shop under the column titles.'), 'amber');
         return;
@@ -153,9 +162,9 @@ const titleOf = (key: keyof ExistingRow) => COLUMNS.find((c) => c[1] === key)?.[
             </div>
             <div class="flex flex-wrap gap-2">
                 <button type="button" :class="btnGhost" class="!rounded-xl" @click="downloadTemplate"><Download class="h-4 w-4" />{{ $t('Template') }}</button>
-                <button type="button" :class="btnGhost" class="!rounded-xl" @click="fileInput?.click()"><Upload class="h-4 w-4" />{{ $t('Import spreadsheet') }}</button>
-                <input ref="fileInput" type="file" accept=".csv,text/csv" class="hidden" @change="readFile" />
-                <button type="button" :class="btnPrimary" class="!rounded-xl" :disabled="!freeShops.length" @click="openForm"><Plus class="h-4 w-4" />{{ $t('Add existing tenant') }}</button>
+                <button type="button" :class="btnGhost" class="!rounded-xl" :disabled="reading" @click="fileInput?.click()"><LoaderCircle v-if="reading" class="h-4 w-4 animate-spin" /><Upload v-else class="h-4 w-4" />{{ $t('Import spreadsheet') }}</button>
+                <input ref="fileInput" type="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" class="hidden" @change="readFile" />
+                <button type="button" :class="btnPrimary" class="!rounded-xl" @click="openForm"><Plus class="h-4 w-4" />{{ $t('Add existing tenant') }}</button>
             </div>
         </div>
 

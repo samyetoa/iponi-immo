@@ -1,6 +1,6 @@
 /**
  * The spreadsheet of existing tenants (Configuration › Existing tenants): one row per shop.
- * Excel saves CSV with ";" in French and "," in English, so both are read. The server checks every value.
+ * Filled in Excel (.xlsx, read by the server) or saved as CSV (";" in French, "," in English). The server checks every value.
  */
 export type ExistingRow = {
     shopCode: string;
@@ -58,23 +58,19 @@ export const emptyRow = (): ExistingRow => ({
     caution: '0',
 });
 
-/** A ready-to-fill template with one example row, opened by Excel (";" + BOM for accents). */
-export function templateCsv(): string {
-    const example = [
-        'A-001', 'Boutique Mballa', 'Marie Ngo', '677 98 76 54', '', 'fr', 'Vêtements', '20000', 'Monthly',
-        '01/03/2023', '12/2026', '60000', '01/01/2027', 'Loyers août–oct. 2026 impayés', '40000',
-    ];
-    return '\ufeff' + [COLUMNS.map((c) => c[0]), example].map((r) => r.map(cell).join(';')).join('\r\n') + '\r\n';
-}
-
-const cell = (v: string) => (/[;",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
 
 /** Read a CSV file's text into rows. Columns are found by their title, so their order does not matter. */
 export function parseCsv(text: string): ExistingRow[] {
     const clean = text.replace(/^\ufeff/, '');
     const firstLine = clean.split(/\r?\n/, 1)[0] ?? '';
     const sep = (firstLine.match(/;/g)?.length ?? 0) >= (firstLine.match(/,/g)?.length ?? 0) ? ';' : ',';
-    const table = splitCsv(clean, sep).filter((r) => r.some((c) => c.trim() !== ''));
+    return parseTable(splitCsv(clean, sep));
+}
+
+/** Rows (first = column titles) into tenants. Columns are found by their title, so their order does not matter.
+ * Rows with no tenant (a shop left empty in the template) are skipped. */
+export function parseTable(cells: string[][]): ExistingRow[] {
+    const table = cells.filter((r) => r.some((c) => String(c ?? '').trim() !== ''));
     if (table.length < 2) return [];
 
     const norm = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '');
@@ -88,8 +84,34 @@ export function parseCsv(text: string): ExistingRow[] {
         const row = emptyRow();
         for (const [key, at] of index) if (at >= 0) (row as Record<string, string>)[key] = (r[at] ?? '').trim();
         return row;
-    });
+    }).filter((r) => r.businessName || r.phone || r.tenantId || r.contactName);
 }
+
+/** Send an Excel file to the server, which reads it (nothing is saved): its rows, first = column titles. */
+export async function readXlsx(file: File): Promise<string[][]> {
+    const body = new FormData();
+    body.append('file', file);
+    const token = decodeURIComponent(document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/)?.[1] ?? '');
+    const res = await fetch('/configuration/existing-tenants/read', {
+        method: 'POST',
+        body,
+        headers: { Accept: 'application/json', 'X-XSRF-TOKEN': token, 'X-Requested-With': 'XMLHttpRequest' },
+        credentials: 'same-origin',
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message ?? `HTTP ${res.status}`);
+    return json.rows ?? [];
+}
+
+/** Read the file the user picked: Excel (.xlsx) or CSV. */
+export async function readSpreadsheet(file: File): Promise<ExistingRow[]> {
+    if (/\.xlsx$/i.test(file.name)) return parseTable(await readXlsx(file));
+    if (/\.csv$/i.test(file.name)) return parseCsv(await file.text());
+    throw new Error('unsupported');
+}
+
+/** The Excel template, made by the server with one row per free shop. */
+export const TEMPLATE_URL = '/configuration/existing-tenants/template';
 
 function splitCsv(text: string, sep: string): string[][] {
     const rows: string[][] = [];

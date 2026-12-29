@@ -1452,5 +1452,12 @@
     "Subscriptions entered": "Abonnements enregistrés",
     "Opening balances": "Soldes d'ouverture",
     "Collected so far": "Encaissé à ce jour",
-    "Sign-in not sent": "Identifiants non envoyés"
+    "Sign-in not sent": "Identifiants non envoyés",
+    "No free shop": "Aucune boutique libre",
+    "Every shop has a tenant, or no shop exists yet. Add the shop on the Shops page first.": "Toutes les boutiques ont un locataire, ou aucune boutique n'existe encore. Ajoutez d'abord la boutique dans la page Boutiques.",
+    "The template has an example row only: add the shops on the Shops page first.": "Le modèle ne contient qu'une ligne d'exemple : ajoutez d'abord les boutiques dans la page Boutiques.",
+    "This file could not be read": "Ce fichier n'a pas pu être lu",
+    "Use the Excel template (.xlsx) or a CSV file.": "Utilisez le modèle Excel (.xlsx) ou un fichier CSV.",
+    "Save it in Excel as .xlsx and try again.": "Enregistrez-le dans Excel au format .xlsx et réessayez.",
+    "This file could not be read. Save it in Excel as .xlsx and try again.": "Ce fichier n'a pas pu être lu. Enregistrez-le dans Excel au format .xlsx et réessayez."
 }

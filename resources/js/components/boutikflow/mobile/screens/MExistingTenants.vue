@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
-import { MessageSquareText, Plus, Upload, X } from '@lucide/vue';
+import { Download, MessageSquareText, Plus, Upload, X } from '@lucide/vue';
 import { trans } from 'laravel-vue-i18n';
 import { computed, reactive, ref } from 'vue';
-import { emptyRow, errorsByRow, parseCsv, type Entered, type ExistingRow, type FreeShop, type TenantChoice } from '../../existingTenantsCsv';
+import { emptyRow, errorsByRow, readSpreadsheet, TEMPLATE_URL, type Entered, type ExistingRow, type FreeShop, type TenantChoice } from '../../existingTenantsCsv';
 import { formatDate, TODAY } from '../../shared';
 import { formatFCFA, useBoutikFlowStore } from '../../useBoutikFlowStore';
 import MPage from '../MPage.vue';
@@ -65,6 +65,11 @@ const form = reactive<ExistingRow>(emptyRow());
 const formErrors = ref<Record<string, string>>({});
 const startAdding = () => {
     const shop = data.value?.freeShops[0];
+    // The tenant is put in a shop that is already in the app and has nobody in it.
+    if (!shop) {
+        pushToast(trans('No free shop'), trans('Every shop has a tenant, or no shop exists yet. Add the shop on the Shops page first.'), 'amber');
+        return;
+    }
     Object.assign(form, emptyRow(), { debtDueDate: TODAY, shopCode: shop?.code ?? '', monthlyRent: String(shop?.monthlyRent ?? '') });
     tenantMode.value = 'new';
     formErrors.value = {};
@@ -89,9 +94,15 @@ const readFile = async (event: Event) => {
     const file = (event.target as HTMLInputElement).files?.[0];
     (event.target as HTMLInputElement).value = '';
     if (!file) return;
-    const rows = /\.csv$/i.test(file.name) ? parseCsv(await file.text()) : [];
+    let rows: ExistingRow[];
+    try {
+        rows = await readSpreadsheet(file);
+    } catch (e) {
+        pushToast(trans('This file could not be read'), (e as Error).message === 'unsupported' ? trans('Use the Excel template (.xlsx) or a CSV file.') : trans('Save it in Excel as .xlsx and try again.'), 'amber');
+        return;
+    }
     if (!rows.length) {
-        pushToast(trans('No rows found'), trans('Use the template saved as CSV: one row per shop under the column titles.'), 'amber');
+        pushToast(trans('No rows found'), trans('Use the template: one row per shop under the column titles.'), 'amber');
         return;
     }
     imported.value = rows;
@@ -107,11 +118,14 @@ const label = 'mb-1 block text-[12.5px] font-medium text-[#737373]';
 <template>
     <MPage :title="$t('Existing tenants')">
         <template #trailing>
+            <a class="grid size-10 place-items-center rounded-full active:bg-black/10" :href="TEMPLATE_URL" :aria-label="$t('Template')">
+                <Download :size="22" :stroke-width="2.1" />
+            </a>
             <button class="grid size-10 place-items-center rounded-full active:bg-black/10" :aria-label="$t('Import spreadsheet')" @click="fileInput?.click()">
                 <Upload :size="22" :stroke-width="2.1" />
             </button>
         </template>
-        <input ref="fileInput" type="file" accept=".csv,text/csv" class="hidden" @change="readFile" />
+        <input ref="fileInput" type="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" class="hidden" @change="readFile" />
 
         <div class="space-y-4 px-4 pb-6">
             <div :class="card" class="p-4">
@@ -119,7 +133,7 @@ const label = 'mb-1 block text-[12.5px] font-medium text-[#737373]';
                 <p class="text-[24px] font-bold tabular-nums" :class="owed ? 'text-[#ef4444]' : 'text-[#16a34a]'">{{ formatFCFA(owed) }}</p>
                 <p class="mt-1 text-[12.5px] text-[#737373]">{{ $t('Tenants who rented before Iponi Immo. The past is not billed again.') }}</p>
                 <div class="mt-3 flex gap-2">
-                    <button class="m-ripple flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0071e3] text-[14px] font-semibold text-white disabled:opacity-40" :disabled="!data?.freeShops.length" @click="startAdding">
+                    <button class="m-ripple flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0071e3] text-[14px] font-semibold text-white disabled:opacity-40" @click="startAdding">
                         <Plus :size="17" />{{ $t('Add') }}
                     </button>
                     <button v-if="unsent.length" class="m-ripple flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-black/10 text-[14px] font-medium" :disabled="sending" @click="sendSignIn(unsent)">

@@ -7,10 +7,14 @@ use App\Http\Controllers\BoutikFlowController;
 use App\Models\Tenant;
 use App\Services\ActivityLogService;
 use App\Services\ExistingTenantImporter;
+use App\Services\ExistingTenantSpreadsheet;
 use App\Services\Sms\SmsSender;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -65,13 +69,7 @@ class ExistingTenantController extends BoutikFlowController
                 'signInSentAt' => $r->sign_in_sent_at ? Carbon::parse($r->sign_in_sent_at)->toIso8601String() : null,
             ])->values();
 
-        $freeShops = DB::table('shops as s')
-            ->leftJoin('zones as z', 'z.id', '=', 's.zone_id')
-            ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('leases')
-                ->whereColumn('leases.shop_id', 's.id')->where('leases.status', LeaseStatus::Active->value))
-            ->orderBy('s.code')
-            ->get(['s.code', 'z.name as zone', 's.monthly_rent'])
-            ->map(fn ($s) => ['code' => $s->code, 'zone' => $s->zone, 'monthlyRent' => (int) $s->monthly_rent]);
+        $freeShops = $this->freeShops();
 
         $tenantChoices = DB::table('tenants as t')
             ->leftJoin('users as u', 'u.id', '=', 't.user_id')
@@ -131,6 +129,42 @@ class ExistingTenantController extends BoutikFlowController
         Inertia::flash('signIn', ['sent' => $sent, 'failed' => $failed]);
 
         return back();
+    }
+
+    /** The Excel template: one row per free shop, its code and rent already filled in. */
+    public function template(Request $request, ExistingTenantSpreadsheet $sheet): HttpResponse
+    {
+        $this->authorizeAdmin($request);
+
+        return response($sheet->template($this->freeShops()->all()), 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="existing-tenants-template.xlsx"',
+        ]);
+    }
+
+    /** Read an uploaded Excel file into rows for the page's preview. Nothing is saved here. */
+    public function read(Request $request, ExistingTenantSpreadsheet $sheet): JsonResponse
+    {
+        $this->authorizeAdmin($request);
+        $request->validate(['file' => ['required', 'file', 'max:5120', 'extensions:xlsx']]);
+
+        try {
+            return response()->json(['rows' => $sheet->read($request->file('file')->getRealPath())]);
+        } catch (\Throwable $e) {
+            return response()->json(['message' => __('This file could not be read. Save it in Excel as .xlsx and try again.')], 422);
+        }
+    }
+
+    /** @return Collection<int, array{code: string, zone: ?string, monthlyRent: int}> */
+    private function freeShops(): Collection
+    {
+        return DB::table('shops as s')
+            ->leftJoin('zones as z', 'z.id', '=', 's.zone_id')
+            ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('leases')
+                ->whereColumn('leases.shop_id', 's.id')->where('leases.status', LeaseStatus::Active->value))
+            ->orderBy('s.code')
+            ->get(['s.code', 'z.name as zone', 's.monthly_rent'])
+            ->map(fn ($s) => ['code' => $s->code, 'zone' => $s->zone, 'monthlyRent' => (int) $s->monthly_rent]);
     }
 
     private function authorizeAdmin(Request $request): void
