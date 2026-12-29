@@ -1,0 +1,164 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\ShopStatus;
+use App\Models\Invoice;
+use App\Models\Lease;
+use App\Models\Role;
+use App\Models\Shop;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Models\Zone;
+use App\Services\InvoiceGenerator;
+use App\Services\Sms\SmsSender;
+use Database\Seeders\DemoUsersSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Tests\TestCase;
+
+class ExistingTenantsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $admin;
+
+    /** @var object{sent: list<array{string, string}>} */
+    private object $sms;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Carbon::setTestNow('2026-12-29 10:00:00');
+        $this->seed(DemoUsersSeeder::class);
+        $this->admin = User::where('email', 'admin@boutikflow.cm')->firstOrFail();
+        $this->sms = new class implements SmsSender
+        {
+            /** @var list<array{string, string}> */
+            public array $sent = [];
+
+            public function send(string $phone, string $message): void
+            {
+                $this->sent[] = [$phone, $message];
+            }
+        };
+        $this->app->instance(SmsSender::class, $this->sms);
+
+        $zone = Zone::firstOrCreate(['slug' => 'z'], ['name' => 'Marché', 'town' => 'Douala', 'lat' => 4, 'lng' => 9]);
+        foreach (['A-001', 'A-002', 'A-003'] as $code) {
+            Shop::create(['zone_id' => $zone->id, 'code' => $code, 'area_sqm' => 20, 'monthly_rent' => 20000, 'status' => ShopStatus::Available, 'amenities' => []]);
+        }
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
+
+    /** @return array<string, mixed> */
+    private function row(array $overrides = []): array
+    {
+        return [
+            'shopCode' => 'A-001', 'businessName' => 'Boutique Mballa', 'contactName' => 'Marie Ngo', 'phone' => '677 98 76 54',
+            'language' => 'fr', 'activity' => 'Clothing', 'monthlyRent' => '20 000', 'billingCycle' => 'Monthly',
+            'startDate' => '01/03/2023', 'paidUpTo' => '2026-12', 'oldDebt' => '60000', 'debtDueDate' => '2027-01-01',
+            'note' => 'Rent Aug–Oct 2026 unpaid', 'caution' => '40000', ...$overrides,
+        ];
+    }
+
+    public function test_an_existing_tenant_is_entered_with_an_opening_balance_and_no_sms(): void
+    {
+        $this->actingAs($this->admin)->post('/configuration/existing-tenants', ['rows' => [$this->row()]])
+            ->assertSessionHasNoErrors();
+
+        $lease = Lease::with('tenant.user')->sole();
+        $this->assertSame('2023-03-01', $lease->start_date->toDateString());
+        $this->assertSame('2026-12-31', $lease->billed_until->toDateString());
+        $this->assertSame(40000, (int) $lease->security_deposit);
+        $this->assertSame('+237677987654', $lease->tenant->user->phone);
+
+        $opening = Invoice::sole();
+        $this->assertSame('opening', $opening->kind);
+        $this->assertSame(60000, (int) $opening->amount_due);
+        $this->assertSame('2027-01-01', $opening->due_date->toDateString());
+        $this->assertSame([], $this->sms->sent);
+    }
+
+    public function test_billing_starts_after_paid_up_to_and_never_bills_the_past(): void
+    {
+        $this->actingAs($this->admin)->post('/configuration/existing-tenants', [
+            'rows' => [$this->row(), $this->row(['shopCode' => 'A-002', 'phone' => '699000111', 'businessName' => 'Atelier Kamga', 'oldDebt' => '0'])],
+        ])->assertSessionHasNoErrors();
+
+        app(InvoiceGenerator::class)->run(Carbon::parse('2027-01-15'));
+
+        $rent = Invoice::whereNull('kind')->orderBy('id')->get();
+        $this->assertCount(2, $rent, 'one January invoice per shop, nothing for 2023–2026');
+        $this->assertTrue($rent->every(fn (Invoice $i) => $i->period_start->toDateString() === '2027-01-01'));
+    }
+
+    public function test_one_wrong_row_saves_nothing_and_says_which_row(): void
+    {
+        $tenants = Tenant::count();
+
+        $this->actingAs($this->admin)->post('/configuration/existing-tenants', [
+            'rows' => [$this->row(), $this->row(['shopCode' => 'Z-999', 'phone' => '699000222'])],
+        ])->assertSessionHasErrors('rows.1.shopCode');
+
+        $this->assertSame(0, Lease::count());
+        $this->assertSame($tenants, Tenant::count());
+    }
+
+    public function test_the_same_new_tenant_on_two_rows_gets_one_account_and_two_shops(): void
+    {
+        $this->actingAs($this->admin)->post('/configuration/existing-tenants', [
+            'rows' => [$this->row(), $this->row(['shopCode' => 'A-002', 'phone' => '+237677987654', 'oldDebt' => ''])],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame(1, Tenant::whereHas('user', fn ($q) => $q->where('phone', '+237677987654'))->count());
+        $this->assertSame(2, Lease::count());
+        $this->assertSame(1, Invoice::count());
+    }
+
+    public function test_sign_in_details_are_texted_on_request(): void
+    {
+        $this->actingAs($this->admin)->post('/configuration/existing-tenants', ['rows' => [$this->row()]]);
+        $tenant = Lease::sole()->tenant;
+
+        $this->actingAs($this->admin)->post('/configuration/existing-tenants/sign-in', ['tenants' => [$tenant->slug]])
+            ->assertSessionHasNoErrors();
+
+        $this->assertCount(1, $this->sms->sent);
+        $this->assertSame('+237677987654', $this->sms->sent[0][0]);
+        $this->assertNotNull($tenant->fresh()->sign_in_sent_at);
+        $this->assertTrue($tenant->user->fresh()->must_change_password);
+    }
+
+    public function test_only_administrators_can_enter_existing_tenants(): void
+    {
+        $manager = User::factory()->create(['role_id' => Role::firstOrCreate(['name' => 'Zone Manager'])->id]);
+
+        $this->actingAs($manager)->get('/configuration/existing-tenants')->assertForbidden();
+        $this->actingAs($manager)->post('/configuration/existing-tenants', ['rows' => [$this->row()]])->assertForbidden();
+        $this->assertSame(0, Lease::count());
+
+        foreach (['Accountant', 'Collector', 'Tenant'] as $role) {
+            $other = User::factory()->create(['role_id' => Role::firstOrCreate(['name' => $role])->id]);
+            // Refused (403), or for a tenant sent back to their own portal (302): never the page.
+            $this->assertContains($this->actingAs($other)->get('/configuration/existing-tenants')->status(), [302, 403], $role);
+            $this->assertContains($this->actingAs($other)->post('/configuration/existing-tenants/sign-in', ['tenants' => ['x']])->status(), [302, 403], $role);
+        }
+    }
+
+    public function test_the_page_lists_what_was_entered(): void
+    {
+        $this->actingAs($this->admin)->post('/configuration/existing-tenants', ['rows' => [$this->row()]]);
+
+        $this->actingAs($this->admin)->get('/configuration/existing-tenants')
+            ->assertInertia(fn ($page) => $page->component('manager/ExistingTenants')
+                ->where('entered.0.shopCode', 'A-001')
+                ->where('entered.0.opening.due', 60000)
+                ->has('freeShops', 2));
+    }
+}

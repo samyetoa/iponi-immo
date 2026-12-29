@@ -23,6 +23,7 @@ import RecordIssueSheet from './sheets/RecordIssueSheet.vue';
 import MCommissions from './screens/MCommissions.vue';
 import MCommissionDetail from './screens/MCommissionDetail.vue';
 import MCommissionRates from './screens/MCommissionRates.vue';
+import MExistingTenants from './screens/MExistingTenants.vue';
 import MCommissionReport from './screens/MCommissionReport.vue';
 import MCommissionReportDetail from './screens/MCommissionReportDetail.vue';
 import MStats from './screens/MStats.vue';
@@ -101,6 +102,7 @@ export const SCREENS: Record<string, Component> = {
     MCommissions,
     MCommissionDetail,
     MCommissionRates,
+    MExistingTenants,
     MCommissionReport,
     MCommissionReportDetail,
     MStats,

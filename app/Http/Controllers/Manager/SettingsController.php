@@ -170,11 +170,16 @@ class SettingsController extends BoutikFlowController
         $months = collect(range(5, 0))->map(fn (int $i) => Carbon::now()->startOfMonth()->subMonths($i));
 
         // Every logged attempt is counted, by outcome; the monthly limit only counts what was sent.
-        $rows = MessageLog::where('sent_at', '>=', $months->first())->get(['channel', 'status', 'sent_at']);
+        // Counted in one pass, by channel, status and month (the log can hold thousands of rows).
+        $counts = [];
+        foreach (MessageLog::where('sent_at', '>=', $months->first())->toBase()->get(['channel', 'status', 'sent_at']) as $r) {
+            $month = substr((string) $r->sent_at, 0, 7);
+            $counts[$r->channel][$r->status][$month] = ($counts[$r->channel][$r->status][$month] ?? 0) + 1;
+        }
 
-        $series = fn (string $channel, ?string $status = null) => $months->map(fn (Carbon $m) => $rows
-            ->filter(fn (MessageLog $r) => $r->channel === $channel && ($status === null || $r->status === $status) && $r->sent_at->format('Y-m') === $m->format('Y-m'))
-            ->count())->all();
+        $series = fn (string $channel, ?string $status = null) => $months->map(fn (Carbon $m) => $status === null
+            ? array_sum(array_map(fn (array $byMonth) => $byMonth[$m->format('Y-m')] ?? 0, $counts[$channel] ?? []))
+            : ($counts[$channel][$status][$m->format('Y-m')] ?? 0))->all();
 
         $channel = fn (string $c) => [
             'series' => $series($c, MessageLog::SENT),

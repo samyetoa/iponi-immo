@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BulkDeleteButton from './BulkDeleteButton.vue';
+import RowDeleteButton from './RowDeleteButton.vue';
 import { dateLocale } from '@/lib/dateLocale';
 import {
     Banknote,
@@ -1237,6 +1239,7 @@ const payChartOptions = computed<ApexOptions>(() =>
                                     >
                                         <ArrowRight class="h-4 w-4" />
                                     </button>
+                                    <RowDeleteButton type="tenant" :id="t.id" :name="t.businessName" />
                                 </div>
                             </td>
                         </tr>
@@ -1280,6 +1283,7 @@ const payChartOptions = computed<ApexOptions>(() =>
                         >
                             {{ $t('Export selected') }}
                         </button>
+                        <BulkDeleteButton type="tenant" :ids="selected" @done="selected = new Set()" />
                         <button
                             class="grid h-8 w-8 place-items-center rounded-full text-white/60 transition hover:bg-white/10 hover:text-white"
                             :aria-label="$t('Clear selection')"

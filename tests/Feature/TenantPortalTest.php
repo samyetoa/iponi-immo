@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Enums\LeaseStatus;
 use App\Models\Issue;
-use App\Models\Lease;
 use App\Models\Receipt;
 use App\Models\Tenant;
 use Database\Seeders\DemoIssuesSeeder;
@@ -111,8 +110,12 @@ class TenantPortalTest extends TestCase
         $this->assertStringContainsString($mine->first()->receipt_number, $body);
         $this->assertStringEndsWith('%%EOF', $body);
 
-        $all = $this->actingAs($tenant->user)->get('/tenant/receipts/export/pdf')->assertOk();
-        $this->assertStringContainsString('/Count '.$mine->count(), $all->getContent());
+        // The export holds every one of my receipts and none of anyone else's (a receipt can run over two pages).
+        $all = $this->actingAs($tenant->user)->get('/tenant/receipts/export/pdf')->assertOk()->getContent();
+        foreach ($mine as $receipt) {
+            $this->assertStringContainsString($receipt->receipt_number, $all);
+        }
+        $this->assertStringNotContainsString($theirs->receipt_number, $all);
 
         $this->actingAs($tenant->user)->get("/tenant/receipts/{$theirs->id}/pdf")->assertNotFound();
         $this->actingAs($tenant->user)->get('/tenant/receipts')->assertInertia(fn (Assert $p) => $p->has('dbReceipts', $mine->count()));

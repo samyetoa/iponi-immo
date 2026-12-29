@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RowDeleteButton from './RowDeleteButton.vue';
 import { BellRing, ChevronDown, Search, Send, X } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import AvatarInitialsComponent from './AvatarInitialsComponent.vue';
@@ -744,7 +745,10 @@ const exportLog = () => {
                                     {{ formatFCFA(r.amount) }}
                                 </td>
                                 <td class="p-3.5 pr-6 text-slate-500">
-                                    {{ r.by }}
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span>{{ r.by }}</span>
+                                        <RowDeleteButton type="reminder" :id="r.id" :name="`${r.tenantName} · ${r.invoiceNumber}`" />
+                                    </div>
                                 </td>
                             </tr>
                             <tr v-if="!logPage.length">

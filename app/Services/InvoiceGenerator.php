@@ -142,6 +142,10 @@ class InvoiceGenerator
 
             $last = $locked->invoices()->orderByDesc('period_end')->first();
             $start = $last ? $last->period_end->copy()->addDay()->startOfMonth() : $locked->start_date->copy()->startOfMonth();
+            // An existing tenant (from before the app) has settled up to billed_until: bill from the month after it.
+            if ($locked->billed_until && $start->lte($locked->billed_until)) {
+                $start = $locked->billed_until->copy()->addDay()->startOfMonth();
+            }
             $months = $locked->billing_cycle->months();
 
             if ($start->gt($locked->end_date)) {

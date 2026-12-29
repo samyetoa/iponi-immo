@@ -61,10 +61,11 @@ class ProfileController extends BoutikFlowController
     {
         $data = $request->validate([
             'current_password' => $this->currentPasswordRules(),
-            'password' => $this->passwordRules(),
+            // A new password, not the temporary one again.
+            'password' => [...$this->passwordRules(), 'different:current_password'],
         ]);
 
-        $request->user()->update(['password' => $data['password']]);
+        $request->user()->update(['password' => $data['password'], 'must_change_password' => false]);
 
         return back();
     }

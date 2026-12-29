@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BulkDeleteButton from './BulkDeleteButton.vue';
+import RowDeleteButton from './RowDeleteButton.vue';
 import {
     ArrowRight,
     Building2,
@@ -553,6 +555,13 @@ const exportCsv = (only = false) => {
                                     >
                                 </td>
                                 <td class="p-3.5 pr-6" @click.stop>
+                                    <div class="flex items-center justify-end gap-1">
+                                    <RowDeleteButton
+                                        type="lease"
+                                        :id="g.leases[0]!.id"
+                                        :name="`${tenantName(g.leases[0]!)} · ${g.leases.map((l) => l.shopCode).join(', ')}`"
+                                        v-if="g.leases.length === 1"
+                                    />
                                     <button
                                         class="grid h-8 w-8 place-items-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-bf-accent"
                                         :aria-label="`Open subscription ${tenantName(g.leases[0]!)}`"
@@ -561,6 +570,7 @@ const exportCsv = (only = false) => {
                                     >
                                         <ArrowRight class="h-4 w-4" />
                                     </button>
+                                    </div>
                                 </td>
                             </tr>
                             <Transition
@@ -763,6 +773,7 @@ const exportCsv = (only = false) => {
                         >
                             {{ $t('Export selected') }}
                         </button>
+                        <BulkDeleteButton type="lease" :ids="selectedLeases.map((l) => l.id)" @done="selected = new Set()" />
                         <button
                             class="grid h-8 w-8 place-items-center rounded-full text-white/60 transition hover:bg-white/10 hover:text-white"
                             :aria-label="$t('Clear selection')"

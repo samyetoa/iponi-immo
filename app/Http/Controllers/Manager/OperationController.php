@@ -33,6 +33,8 @@ class OperationController extends BoutikFlowController
 
     public function store(Request $request, StringSanitizationService $sanitizer, ActivityLogService $activity): RedirectResponse
     {
+        // Read-only accounts (Viewer) may look at issues and work orders, not change them.
+        abort_if($request->user()->isReadOnly(), 403);
         $request->merge([
             'title' => $sanitizer->sanitize($request->input('title')),
             'notes' => $sanitizer->sanitize($request->input('notes')) ?: null,
@@ -80,6 +82,8 @@ class OperationController extends BoutikFlowController
      */
     public function update(Request $request, StringSanitizationService $sanitizer, ActivityLogService $activity, WorkOrder $workOrder): RedirectResponse
     {
+        // Read-only accounts (Viewer) may look at issues and work orders, not change them.
+        abort_if($request->user()->isReadOnly(), 403);
         abort_unless($request->user()->canAccessZone($workOrder->shop->zone_id), 403);
 
         foreach (['title', 'notes', 'vendor'] as $field) {

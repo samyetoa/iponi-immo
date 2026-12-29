@@ -61,6 +61,7 @@ const titles: Record<string, string> = {
     agenda: 'Agenda',
     settings: 'General Settings',
     'commission-rates': 'Commission Rates',
+    'existing-tenants': 'Existing Tenants',
     zones: 'Zones',
     reminders: 'Reminders',
     operations: 'Shop Operations',

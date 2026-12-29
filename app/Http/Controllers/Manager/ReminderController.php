@@ -36,6 +36,9 @@ class ReminderController extends BoutikFlowController
      */
     public function store(Request $request, BillingNotifier $notifier): RedirectResponse
     {
+        // Texting and emailing tenants about what they owe is billing work: read-only roles (Viewer) may not.
+        abort_unless($request->user()->hasPermission('Record payments'), 403);
+
         $data = $request->validate([
             'invoices' => ['required', 'array', 'min:1', 'max:500'],
             'invoices.*' => ['string', 'max:100'],

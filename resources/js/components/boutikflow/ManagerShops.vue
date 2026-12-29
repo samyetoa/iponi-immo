@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BulkDeleteButton from './BulkDeleteButton.vue';
+import RowDeleteButton from './RowDeleteButton.vue';
 import {
     Building2,
     ChevronDown,
@@ -649,6 +651,7 @@ const exportCsv = (only = false) => {
                                         >
                                             <ArrowRight class="h-4 w-4" />
                                         </button>
+                                        <RowDeleteButton type="shop" :id="s.id" :name="s.code" />
                                     </div>
                                 </td>
                             </tr>
@@ -1194,6 +1197,7 @@ const exportCsv = (only = false) => {
                         >
                             {{ $t('Export selected') }}
                         </button>
+                        <BulkDeleteButton type="shop" :ids="selected" @done="selected = new Set()" />
                         <button
                             class="grid h-8 w-8 place-items-center rounded-full text-white/60 transition hover:bg-white/10 hover:text-white"
                             :aria-label="$t('Clear selection')"

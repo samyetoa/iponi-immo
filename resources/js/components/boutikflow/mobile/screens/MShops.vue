@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import MSelectBar from '../MSelectBar.vue';
+import MSelectToggle from '../MSelectToggle.vue';
+import { useSelectMode } from '../useSelectMode';
 import {
     ChevronDown,
     Download,
@@ -152,11 +155,15 @@ function openFilters() {
     (document.activeElement as HTMLElement | null)?.blur();
     openSheet('ShopFilterSheet');
 }
+
+// Administrators: "Select" mode to delete one or several rows.
+const sel = useSelectMode();
 </script>
 
 <template>
     <MPage :title="$t('Shops')">
         <template #trailing>
+            <MSelectToggle :sel="sel" />
             <button
                 class="grid size-10 place-items-center rounded-full active:bg-black/10"
                 :aria-label="$t('Export')"
@@ -262,6 +269,8 @@ function openFilters() {
             <div v-if="rows.length" class="flex flex-col gap-2">
                 <article
                     v-for="s in rows"
+                    :class="sel.cls(s.id)"
+                    @click.capture="sel.tap($event, s.id)"
                     :key="s.id"
                     class="overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(0,0,0,.05),0_4px_12px_-8px_rgba(0,0,0,.14)]"
                 >
@@ -510,7 +519,10 @@ function openFilters() {
             />
         </section>
 
-        <template v-if="!isZoneManager" #bottom>
+        <template v-if="sel.on" #bottom>
+            <MSelectBar :sel="sel" type="shop" :all-ids="rows.map((x) => x.id)" />
+        </template>
+        <template v-else-if="!isZoneManager" #bottom>
             <div class="pointer-events-none flex justify-end px-4 pb-4">
                 <button
                     class="pointer-events-auto grid size-14 place-items-center rounded-full bg-[#0071e3] text-white shadow-[0_1px_3px_rgba(0,0,0,.3),0_4px_8px_3px_rgba(0,0,0,.15)] transition-colors active:bg-[#0062c4]"

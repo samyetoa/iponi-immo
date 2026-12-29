@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import MSelectBar from '../MSelectBar.vue';
+import MSelectToggle from '../MSelectToggle.vue';
+import { useSelectMode } from '../useSelectMode';
 import {
     ArrowRight,
     Camera,
@@ -163,11 +166,15 @@ const exportCsv = () => {
     a.click();
     pushToast('Issues exported', 'boutikflow-issues.csv', 'indigo');
 };
+
+// Administrators: "Select" mode to delete one or several rows.
+const sel = useSelectMode();
 </script>
 
 <template>
     <MPage :title="$t('Shop issues')">
         <template #trailing>
+            <MSelectToggle :sel="sel" />
             <button :aria-label="$t('Export')" @click="exportCsv">
                 <Download :size="21" />
             </button>
@@ -270,6 +277,8 @@ const exportCsv = () => {
             <div v-if="rows.length" class="flex flex-col gap-2.5">
                 <article
                     v-for="r in rows"
+                    :class="sel.cls(r.id)"
+                    @click.capture="sel.tap($event, r.id)"
                     :key="r.id"
                     class="overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(0,0,0,.05),0_4px_12px_-8px_rgba(0,0,0,.14)]"
                 >
@@ -535,7 +544,10 @@ const exportCsv = () => {
             />
         </section>
 
-        <template #bottom>
+        <template v-if="sel.on" #bottom>
+            <MSelectBar :sel="sel" type="issue" :all-ids="rows.map((x) => x.id)" />
+        </template>
+        <template v-else #bottom>
             <div class="pointer-events-none flex justify-end px-4 pb-4">
                 <button
                     data-no-ripple

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
-#[Fillable(['slug', 'user_id', 'business_name', 'contact_name', 'category', 'language', 'joined_date', 'avatar_initials', 'accent_color'])]
+#[Fillable(['slug', 'user_id', 'business_name', 'contact_name', 'category', 'language', 'joined_date', 'avatar_initials', 'accent_color', 'sign_in_sent_at'])]
 class Tenant extends Model
 {
     /**
@@ -18,6 +18,7 @@ class Tenant extends Model
     {
         return [
             'joined_date' => 'date',
+            'sign_in_sent_at' => 'datetime',
         ];
     }
 

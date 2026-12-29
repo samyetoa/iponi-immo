@@ -188,6 +188,10 @@ const sections = computed<NavSection[]>(() =>
                                             label: 'Commission Rates',
                                             tab: 'commission-rates',
                                         },
+                                        {
+                                            label: 'Existing Tenants',
+                                            tab: 'existing-tenants',
+                                        },
                                     ]
                                   : []),
                           ],

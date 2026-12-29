@@ -52,6 +52,18 @@ class PhoneCodeController extends Controller
         $remember = (bool) $request->session()->pull('phone_login.remember', false);
         $request->session()->forget('phone_login.id');
 
+        // Deactivated while the code was on its way.
+        if (! $user->active) {
+            return redirect()->route('login')->withErrors(['phone' => __('This account has been deactivated.')]);
+        }
+
+        // An authenticator app turned on: its code is the last step (Fortify's challenge signs the user in).
+        if ($user->hasEnabledTwoFactorAuthentication()) {
+            $request->session()->put(['login.id' => $user->getKey(), 'login.remember' => $remember]);
+
+            return redirect()->route('two-factor.login');
+        }
+
         Auth::login($user, $remember);
         $request->session()->regenerate();
 

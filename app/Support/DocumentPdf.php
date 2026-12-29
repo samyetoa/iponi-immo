@@ -375,7 +375,8 @@ class DocumentPdf
         $this->y -= 12;
         foreach ($s['notes'] ?? [] as [$h, $t]) {
             $lines = $this->wrap((string) $t, $R - $L, 8.5);
-            if ($this->y - 14 - count($lines) * 11 < 130) {
+            // Keep room for the signature lines (they go down to y 80, above the footer rule at 46).
+            if ($this->y - 14 - count($lines) * 11 < 105) {
                 $pdf->addPage();
                 $this->y = $pdf->height - 60;
             }

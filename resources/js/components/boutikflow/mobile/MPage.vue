@@ -43,7 +43,9 @@ const userName = computed(
 );
 const openAccount = () =>
     selectTab(page.props.role === 'tenant' ? 'more' : 'more');
-const bottomPad = useSlots().bottom ? '88px' : '0px';
+// Read on every render: a screen can show its bottom bar later (e.g. the "Select" bar).
+const slots = useSlots();
+const bottomPad = () => (slots.bottom ? '88px' : '0px');
 
 watchEffect(() => {
     if (ctx) ctx.screen.title = props.title;
@@ -154,7 +156,7 @@ watchEffect(() => {
             class="m-scroll absolute inset-0 overflow-y-auto overscroll-y-contain"
             :style="{
                 paddingTop: bleed ? '0px' : 'calc(var(--safe-top) + 56px)',
-                paddingBottom: bottomPad,
+                paddingBottom: bottomPad(),
             }"
             @scroll.passive="top = ($event.target as HTMLElement).scrollTop"
         >

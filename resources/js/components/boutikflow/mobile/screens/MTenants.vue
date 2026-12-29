@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import MSelectBar from '../MSelectBar.vue';
+import MSelectToggle from '../MSelectToggle.vue';
+import { useSelectMode } from '../useSelectMode';
 import { Plus, Search, SlidersHorizontal, X } from '@lucide/vue';
 import { computed, ref, toRef, watch } from 'vue';
 import MAvatar from '../MAvatar.vue';
@@ -99,10 +102,16 @@ function openFilters() {
     (document.activeElement as HTMLElement | null)?.blur();
     openSheet('TenantFilterSheet');
 }
+
+// Administrators: "Select" mode to delete one or several rows.
+const sel = useSelectMode();
 </script>
 
 <template>
     <MPage :title="$t('Tenants')">
+        <template #trailing>
+            <MSelectToggle :sel="sel" />
+        </template>
         <!-- Search (filled) + filters -->
         <div class="px-4">
             <div
@@ -198,6 +207,8 @@ function openFilters() {
             <div v-if="rows.length" class="flex flex-col gap-2">
                 <button
                     v-for="t in rows"
+                    :class="sel.cls(t.id)"
+                    @click.capture="sel.tap($event, t.id)"
                     :key="t.id"
                     class="m-ripple block w-full rounded-2xl bg-white px-3.5 py-3 text-left shadow-[0_1px_2px_rgba(0,0,0,.05),0_4px_12px_-8px_rgba(0,0,0,.14)] active:bg-black/[.03]"
                     @click="push('MTenantDetail', { id: t.id })"
@@ -299,7 +310,10 @@ function openFilters() {
         </section>
 
         <!-- FAB: Rent a shop (same action as the desktop header button) -->
-        <template #bottom>
+        <template v-if="sel.on" #bottom>
+            <MSelectBar :sel="sel" type="tenant" :all-ids="rows.map((x) => x.id)" />
+        </template>
+        <template v-else #bottom>
             <div class="pointer-events-none flex justify-end px-4 pb-4">
                 <button
                     class="pointer-events-auto grid size-14 place-items-center rounded-full bg-[#0071e3] text-white shadow-[0_1px_3px_rgba(0,0,0,.3),0_4px_8px_3px_rgba(0,0,0,.15)] transition-colors active:bg-[#0062c4]"

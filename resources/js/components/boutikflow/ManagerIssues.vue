@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BulkDeleteButton from './BulkDeleteButton.vue';
+import RowDeleteButton from './RowDeleteButton.vue';
 import {
     AlignLeft,
     ArrowRight,
@@ -739,6 +741,7 @@ const daysOpen = (r: Issue) =>
                                         >
                                             <ArrowRight class="h-4 w-4" />
                                         </button>
+                                        <RowDeleteButton type="issue" :id="r.id" :name="r.title" />
                                     </div>
                                 </td>
                             </tr>
@@ -1237,6 +1240,7 @@ const daysOpen = (r: Issue) =>
                     >
                         {{ $t('Mark resolved') }}
                     </button>
+                    <BulkDeleteButton type="issue" :ids="selected" @done="selected = new Set()" />
                     <button
                         class="grid h-8 w-8 place-items-center rounded-xl text-white/60 transition hover:bg-white/10 hover:text-white"
                         :aria-label="$t('Clear selection')"

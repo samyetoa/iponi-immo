@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Http\Controllers\Manager\UserController;
+use App\Models\User;
 use App\Support\Catalog;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -29,6 +30,27 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
+     * The bell: the user's latest 20 notifications and how many are unread, in one query
+     * (every page shows it). Each row carries the unread total; no rows means none unread.
+     *
+     * @return array{unread: int, items: list<array<string, mixed>>}
+     */
+    private function notifications(User $user): array
+    {
+        $rows = $user->notifications()->limit(20)->select('notifications.*')
+            ->selectSub($user->unreadNotifications()->reorder()->toBase()->selectRaw('count(*)'), 'unread_total')
+            ->get();
+
+        return [
+            'unread' => (int) ($rows->first()->unread_total ?? 0),
+            'items' => $rows->map(fn ($n) => [
+                'id' => $n->id, 'kind' => $n->data['kind'] ?? '', 'title' => $n->data['title'] ?? '', 'detail' => $n->data['detail'] ?? '',
+                'tone' => $n->data['tone'] ?? 'green', 'read' => $n->read_at !== null, 'at' => $n->created_at->toIso8601String(),
+            ])->values()->all(),
+        ];
+    }
+
+    /**
      * Define the props that are shared by default.
      *
      * @see https://inertiajs.com/shared-data
@@ -52,13 +74,9 @@ class HandleInertiaRequests extends Middleware
             'dbStaff' => fn () => $request->user()?->isAdministrator() ? Catalog::collectors() : null,
             'dbCollectorLog' => fn () => $request->user() && ! $request->user()->isTenant() ? Catalog::collectorLog($request->user()) : null,
             // The bell: the signed-in user's latest in-app notifications and how many are unread.
-            'dbNotifications' => fn () => $request->user() ? [
-                'unread' => $request->user()->unreadNotifications()->count(),
-                'items' => $request->user()->notifications()->latest()->limit(20)->get()->map(fn ($n) => [
-                    'id' => $n->id, 'kind' => $n->data['kind'] ?? '', 'title' => $n->data['title'] ?? '', 'detail' => $n->data['detail'] ?? '',
-                    'tone' => $n->data['tone'] ?? 'green', 'read' => $n->read_at !== null, 'at' => $n->created_at->toIso8601String(),
-                ])->all(),
-            ] : null,
+            'dbNotifications' => fn () => $request->user() ? $this->notifications($request->user()) : null,
+            // Minutes the session lasts without a request: the browser sends the user to sign in after that.
+            'sessionLifetime' => $request->user() ? (int) config('session.lifetime') : null,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

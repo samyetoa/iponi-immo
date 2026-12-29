@@ -13,11 +13,24 @@ use Inertia\Response;
  */
 abstract class BoutikFlowController extends Controller
 {
+    /** Page lists the browser keeps between visits while they are unchanged (see page()). */
+    private const KEPT_LISTS = ['dbZones', 'dbShops', 'dbCollectors', 'dbTenants', 'dbLeases', 'dbInvoices', 'dbReceipts', 'dbIssues', 'dbReminders', 'dbOrders'];
+
     /**
      * @param  array<string, mixed>  $props
      */
     protected function page(string $component, string $tab, string $role = 'manager', array $props = []): Response
     {
+        // The big lists (hundreds of invoices and receipts) are the same on most pages. Each is named by
+        // a fingerprint of its content: when the browser already holds that exact list from the page it
+        // is on, it says so and the list is not sent again. Any change gives a new name, so a new copy.
+        foreach (self::KEPT_LISTS as $name) {
+            if (isset($props[$name]) && is_array($props[$name])) {
+                $list = $props[$name];
+                $props[$name] = Inertia::once(fn () => $list)->as($name.':'.md5(json_encode($list, JSON_THROW_ON_ERROR)));
+            }
+        }
+
         return Inertia::render($component, [
             'role' => $role,
             'tab' => $tab,

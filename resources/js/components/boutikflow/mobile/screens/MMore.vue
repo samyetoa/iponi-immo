@@ -22,6 +22,7 @@ import {
     Percent,
     ChartColumn,
     HandCoins,
+    FileClock,
 } from '@lucide/vue';
 import { computed } from 'vue';
 import type { Component } from 'vue';
@@ -191,6 +192,10 @@ const allGroups = computed<{ h: string; items: Item[] }[]>(() => [
                 title: 'Users & user roles',
                 run: () => push('MUsers'),
             },
+            // Administrators: tenants who rented before the app, with their old debt.
+            ...(isAdmin.value
+                ? [{ icon: FileClock, title: 'Existing tenants', run: () => push('MExistingTenants') }]
+                : []),
         ],
     },
     {

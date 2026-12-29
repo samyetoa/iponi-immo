@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import MSelectBar from '../MSelectBar.vue';
+import MSelectToggle from '../MSelectToggle.vue';
+import { useSelectMode } from '../useSelectMode';
 import { ChevronDown, Plus, Search, SlidersHorizontal, X } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import MPage from '../MPage.vue';
@@ -128,10 +131,16 @@ function openFilters() {
     (document.activeElement as HTMLElement | null)?.blur();
     openSheet('OperationFilterSheet');
 }
+
+// Administrators: "Select" mode to delete one or several rows.
+const sel = useSelectMode();
 </script>
 
 <template>
     <MPage :title="$t('Shop operations')">
+        <template #trailing>
+            <MSelectToggle :sel="sel" />
+        </template>
         <!-- Search + filters -->
         <div class="px-4">
             <div
@@ -241,6 +250,8 @@ function openFilters() {
             <div v-if="rows.length" class="flex flex-col gap-2.5">
                 <article
                     v-for="w in rows"
+                    :class="sel.cls(w.id)"
+                    @click.capture="sel.tap($event, w.id)"
                     :key="w.id"
                     class="overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(0,0,0,.05),0_4px_12px_-8px_rgba(0,0,0,.14)]"
                 >
@@ -490,7 +501,10 @@ function openFilters() {
         </section>
 
         <!-- FAB: New work order -->
-        <template #bottom>
+        <template v-if="sel.on" #bottom>
+            <MSelectBar :sel="sel" type="workOrder" :all-ids="rows.map((x) => x.id)" />
+        </template>
+        <template v-else #bottom>
             <div class="pointer-events-none flex justify-end px-4 pb-4">
                 <button
                     class="pointer-events-auto grid size-14 place-items-center rounded-full bg-[#0071e3] text-white shadow-[0_1px_3px_rgba(0,0,0,.3),0_4px_8px_3px_rgba(0,0,0,.15)] transition-colors active:bg-[#0062c4]"

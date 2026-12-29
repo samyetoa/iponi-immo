@@ -26,6 +26,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $admin_type
  * @property bool $collects_commission
  * @property bool $active
+ * @property bool $must_change_password
  * @property Carbon|null $last_seen_at
  * @property Carbon|null $email_verified_at
  * @property string $password
@@ -36,7 +37,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'phone', 'password', 'role_id', 'admin_type', 'collects_commission', 'title', 'active', 'last_seen_at'])]
+#[Fillable(['name', 'email', 'phone', 'password', 'role_id', 'admin_type', 'collects_commission', 'title', 'active', 'must_change_password', 'last_seen_at'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -54,6 +55,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'active' => 'boolean',
+            'must_change_password' => 'boolean',
             'collects_commission' => 'boolean',
             'last_seen_at' => 'datetime',
             'two_factor_confirmed_at' => 'datetime',
@@ -110,6 +112,19 @@ class User extends Authenticatable
     public function isZoneManager(): bool
     {
         return $this->role?->name === 'Property Manager';
+    }
+
+    /**
+     * Staff who may only look (the Viewer role, or no role at all): nothing beyond "View reports".
+     * They may not create or change records such as issues and work orders.
+     */
+    public function isReadOnly(): bool
+    {
+        if ($this->isAdministrator()) {
+            return false;
+        }
+
+        return ! $this->role || $this->role->permissions->pluck('name')->diff(['View reports'])->isEmpty();
     }
 
     public function hasPermission(string $permission): bool

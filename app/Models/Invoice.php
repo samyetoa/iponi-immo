@@ -15,7 +15,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $due_date
  * @property InvoiceStatus $status
  */
-#[Fillable(['slug', 'invoice_number', 'lease_id', 'period_start', 'period_end', 'period_label', 'due_date', 'amount_due', 'amount_paid', 'status', 'notified_at', 'created_by'])]
+#[Fillable(['slug', 'invoice_number', 'lease_id', 'period_start', 'period_end', 'period_label', 'due_date', 'amount_due', 'amount_paid', 'status', 'notified_at', 'created_by', 'kind'])]
 class Invoice extends Model
 {
     /**

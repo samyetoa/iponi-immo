@@ -1,4 +1,5 @@
-import { getActiveLanguage } from 'laravel-vue-i18n';
+import { currentLocale } from '@/lib/locale';
 
+// Reads the reactive language, so computed dates re-format when the language is switched.
 export const dateLocale = (): string =>
-    getActiveLanguage() === 'fr' ? 'fr-FR' : 'en-GB';
+    currentLocale.value === 'fr' ? 'fr-FR' : 'en-GB';

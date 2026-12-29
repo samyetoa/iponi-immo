@@ -42,19 +42,12 @@ class ProfileController extends Controller
     }
 
     /**
-     * Delete the user's profile.
+     * Nobody deletes their own account. A tenant's account goes with the tenant record, and staff accounts carry
+     * the record of who took which payment: an administrator deletes accounts from the Users page, where those
+     * rules are checked (see DeleteController), or deactivates them.
      */
     public function destroy(ProfileDeleteRequest $request): RedirectResponse
     {
-        $user = $request->user();
-
-        Auth::logout();
-
-        $user->delete();
-
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-
-        return redirect('/');
+        return back()->withErrors(['password' => __('Accounts are deleted by an administrator. Ask one to deactivate or delete yours.')]);
     }
 }

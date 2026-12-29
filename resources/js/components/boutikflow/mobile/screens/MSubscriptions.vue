@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import MSelectBar from '../MSelectBar.vue';
+import MSelectToggle from '../MSelectToggle.vue';
+import { useSelectMode } from '../useSelectMode';
 import {
     ChevronDown,
     ChevronLeft,
@@ -155,10 +158,18 @@ function openFilters() {
 
 // New lease → the full "Rent a Shop" form (shops, customer, cycle, dates), same as desktop
 const newLease = () => openSheet('RentSheet');
+
+// Administrators: "Select" mode to delete one or several rows.
+const sel = useSelectMode();
+const expandSelected = (id: string) =>
+    rows.value.find((g) => g.id === id)?.leases.map((l) => l.id) ?? [];
 </script>
 
 <template>
     <MPage :title="$t('Subscriptions')">
+        <template #trailing>
+            <MSelectToggle :sel="sel" />
+        </template>
         <!-- Search -->
         <div class="px-4">
             <div
@@ -229,6 +240,8 @@ const newLease = () => openSheet('RentSheet');
             <div v-if="groups.length" class="flex flex-col gap-2">
                 <div
                     v-for="g in rows"
+                    :class="sel.cls(g.id)"
+                    @click.capture="sel.tap($event, g.id)"
                     :key="g.id"
                     class="overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(0,0,0,.05),0_4px_12px_-8px_rgba(0,0,0,.14)]"
                 >
@@ -422,7 +435,10 @@ const newLease = () => openSheet('RentSheet');
         </section>
 
         <!-- FAB: New lease -->
-        <template #bottom>
+        <template v-if="sel.on" #bottom>
+            <MSelectBar :sel="sel" type="lease" :all-ids="rows.map((x) => x.id)" :expand="expandSelected" />
+        </template>
+        <template v-else #bottom>
             <div class="pointer-events-none flex justify-end px-4 pb-4">
                 <button
                     class="pointer-events-auto grid size-14 place-items-center rounded-full bg-[#0071e3] text-white shadow-[0_1px_3px_rgba(0,0,0,.3),0_4px_8px_3px_rgba(0,0,0,.15)] transition-colors active:bg-[#0062c4]"

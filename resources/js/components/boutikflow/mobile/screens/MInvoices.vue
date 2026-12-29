@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import MSelectBar from '../MSelectBar.vue';
+import MSelectToggle from '../MSelectToggle.vue';
+import { useSelectMode } from '../useSelectMode';
 import {
     Banknote,
     ChevronDown,
@@ -155,10 +158,16 @@ function openFilters() {
     (document.activeElement as HTMLElement | null)?.blur();
     openSheet('PaymentFilterSheet', { kind: 'invoices' });
 }
+
+// Administrators: "Select" mode to delete one or several rows.
+const sel = useSelectMode();
 </script>
 
 <template>
     <MPage :title="$t('Invoices')">
+        <template #trailing>
+            <MSelectToggle :sel="sel" />
+        </template>
         <!-- Search (filled) + filters -->
         <div class="px-4">
             <div
@@ -237,6 +246,8 @@ function openFilters() {
             <div v-if="invRows.length" class="flex flex-col gap-2">
                 <article
                     v-for="i in invRows"
+                    :class="sel.cls(i.id)"
+                    @click.capture="sel.tap($event, i.id)"
                     :key="i.id"
                     class="overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(0,0,0,.05),0_4px_12px_-8px_rgba(0,0,0,.14)]"
                 >
@@ -510,5 +521,8 @@ function openFilters() {
                 @go="goTo"
             />
         </section>
+        <template v-if="sel.on" #bottom>
+            <MSelectBar :sel="sel" type="invoice" :all-ids="invRows.map((x) => x.id)" />
+        </template>
     </MPage>
 </template>

@@ -67,7 +67,12 @@ class LeaseController extends BoutikFlowController
             'newTenant' => ['sometimes', 'nullable', 'array'],
             'newTenant.businessName' => ['required_with:newTenant', 'string', 'max:150'],
             'newTenant.contactName' => ['required_with:newTenant', 'string', 'max:150'],
-            'newTenant.phone' => ['required_with:newTenant', 'string', 'max:20', Rule::unique('users', 'phone')],
+            // Compared as it is saved (+237...), so "671 17 89 65" and "+237671178965" are the same number.
+            'newTenant.phone' => ['required_with:newTenant', 'string', 'max:20', function (string $attribute, mixed $value, \Closure $fail) {
+                if (User::where('phone', PhoneLoginCode::normalizePhone($value))->exists()) {
+                    $fail(__('This phone number is already used by another account.'));
+                }
+            }],
             'newTenant.email' => ['sometimes', 'nullable', 'email', 'max:150', Rule::unique('users', 'email')],
             'newTenant.category' => ['sometimes', 'nullable', 'string', 'max:100'],
             'newTenant.language' => ['required_with:newTenant', Rule::in(SetLocale::SUPPORTED)],
@@ -240,6 +245,8 @@ class LeaseController extends BoutikFlowController
             'name' => $data['contactName'], 'phone' => PhoneLoginCode::normalizePhone($data['phone']), 'email' => $email,
             'password' => $password, 'role_id' => Role::where('name', 'Tenant')->value('id'),
             'active' => true, 'email_verified_at' => now(),
+            // The password texted to them is temporary: they choose their own when they first sign in.
+            'must_change_password' => true,
         ]);
 
         $initials = collect(preg_split('/\s+/', trim($business)))->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->join('');

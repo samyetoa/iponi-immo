@@ -14,9 +14,13 @@ Route::redirect('/', '/login')->name('home');
 
 Route::post('locale', function (Request $request) {
     $data = $request->validate(['locale' => ['required', 'in:'.implode(',', SetLocale::SUPPORTED)]]);
-    $request->session()->put('locale', $data['locale']);
+    // Remembered on the account (any device, next sign-in) and on this device (the login page too).
+    $request->user()?->forceFill(['locale' => $data['locale']])->saveQuietly();
+    cookie()->queue(cookie(SetLocale::COOKIE, $data['locale'], 60 * 24 * 365));
 
-    return back();
+    // The switcher saves in the background and changes the texts itself: answer at once instead of
+    // redirecting to the whole page again (that reload of every list was what made switching slow).
+    return $request->expectsJson() ? response()->noContent() : back();
 })->name('locale.update');
 
 Route::middleware('guest')->group(function () {
@@ -81,10 +85,16 @@ Route::middleware(['auth'])->group(function () {
         Route::patch('configuration/profile', [Manager\ProfileController::class, 'update'])->name('configuration.profile.update');
         Route::put('configuration/profile/password', [Manager\ProfileController::class, 'updatePassword'])->name('configuration.profile.password');
         Route::post('configuration/users', [Manager\UserController::class, 'store'])->name('configuration.users.store');
+        // Administrators: delete rows of any list, one or many at once (refused when other records depend on them).
+        Route::post('records/delete', Manager\DeleteController::class)->name('records.delete');
         Route::post('configuration/users/active', [Manager\UserController::class, 'setActive'])->name('configuration.users.active');
         Route::patch('configuration/users/{user}', [Manager\UserController::class, 'update'])->name('configuration.users.update');
         Route::post('configuration/users/{user}/role', [Manager\UserController::class, 'setRole'])->name('configuration.users.role');
         Route::get('configuration/users', [Manager\UserController::class, 'index'])->name('configuration.users');
+        // Administrators: tenants who rented before the app, with their old debt as an opening balance.
+        Route::get('configuration/existing-tenants', [Manager\ExistingTenantController::class, 'index'])->name('configuration.existing-tenants');
+        Route::post('configuration/existing-tenants', [Manager\ExistingTenantController::class, 'store'])->name('configuration.existing-tenants.store');
+        Route::post('configuration/existing-tenants/sign-in', [Manager\ExistingTenantController::class, 'sendSignIn'])->name('configuration.existing-tenants.sign-in');
         Route::get('configuration/commission-rates', [Manager\CommissionBeneficiaryController::class, 'index'])->name('configuration.commission-rates');
         Route::post('configuration/commission-rates', [Manager\CommissionBeneficiaryController::class, 'store'])->name('configuration.commission-rates.store');
         Route::post('configuration/commission-rates/bulk', [Manager\CommissionBeneficiaryController::class, 'bulk'])->name('configuration.commission-rates.bulk');

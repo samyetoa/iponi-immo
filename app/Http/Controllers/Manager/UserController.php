@@ -15,6 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 use Inertia\Response;
 
 class UserController extends BoutikFlowController
@@ -73,14 +74,17 @@ class UserController extends BoutikFlowController
             'email' => $this->emailRules(),
             'phone' => $this->phoneRules(),
             'role' => ['required', Rule::exists('roles', 'name')->whereNot('name', 'Tenant')],
-            'password' => ['required', 'string', 'min:8', 'max:100'],
+            'password' => ['required', 'string', Password::default(), 'max:100'],
             'active' => ['sometimes', 'boolean'],
         ]);
+        $this->authorizeAdministratorChange($request, null, $data['role']);
 
         $user = User::create([
             'name' => $data['name'], 'title' => $data['title'] ?? null, 'email' => $data['email'],
             'phone' => PhoneLoginCode::normalizePhone($data['phone']), 'password' => $data['password'],
             'role_id' => Role::where('name', $data['role'])->value('id'), 'active' => $data['active'] ?? true,
+            // The texted password is temporary: they choose their own when they first sign in.
+            'must_change_password' => true,
         ]);
         app(ActivityLogService::class)->record('user.created', "Created user {$user->name}", $user, ['role' => $data['role']]);
 
@@ -109,8 +113,9 @@ class UserController extends BoutikFlowController
             'phone' => $this->phoneRules($user->id),
             'active' => ['sometimes', 'boolean'],
             'role' => ['sometimes', Rule::exists('roles', 'name')->whereNot('name', 'Tenant')],
-            'password' => ['nullable', 'string', 'min:8', 'max:100'],
+            'password' => ['nullable', 'string', Password::default(), 'max:100'],
         ]);
+        $this->authorizeAdministratorChange($request, $user, $data['role'] ?? null);
 
         if (isset($data['role']) && $user->isTenant()) {
             return back()->withErrors(['role' => __('A tenant account cannot be given a staff role.')]);
@@ -124,6 +129,9 @@ class UserController extends BoutikFlowController
         unset($data['role']);
         if (empty($data['password'])) {
             unset($data['password']);
+        } else {
+            // A password set for someone else is temporary, like the one texted at creation.
+            $data['must_change_password'] = true;
         }
 
         if (array_key_exists('active', $data) && ! $data['active'] && $user->is($request->user())) {
@@ -136,7 +144,7 @@ class UserController extends BoutikFlowController
         // A new password set here is texted to the user's (possibly new) phone; a tenant gets it in their language.
         // A failed SMS does not undo the change (it is reported).
         if (isset($data['password'])) {
-            $message = __('Iponi Immo: your password has been changed. Sign in with this phone number and the password :password.',
+            $message = __('Iponi Immo: your password has been reset. Sign in with this phone number and the temporary password :password, then choose a new one.',
                 ['password' => $data['password']], $user->tenant?->language ?: null);
             try {
                 $sms->send($user->phone, $message);
@@ -167,6 +175,8 @@ class UserController extends BoutikFlowController
             return back()->withErrors(['active' => __('You cannot deactivate your own account.')]);
         }
 
+        abort_if(! $request->user()->isAdministrator() && User::whereIn('id', $ids)->whereHas('role', fn ($q) => $q->where('name', 'Administrator'))->exists(), 403);
+
         User::whereIn('id', $ids)->get()->each(function (User $user) use ($data) {
             if ($user->active !== (bool) $data['active']) {
                 $user->update(['active' => (bool) $data['active']]);
@@ -189,6 +199,7 @@ class UserController extends BoutikFlowController
         $data = $request->validate([
             'role' => ['required', Rule::exists('roles', 'name')->whereNot('name', 'Tenant')],
         ]);
+        $this->authorizeAdministratorChange($request, $user, $data['role']);
 
         if ($user->isTenant()) {
             return back()->withErrors(['role' => __('A tenant account cannot be given a staff role.')]);
@@ -201,6 +212,20 @@ class UserController extends BoutikFlowController
         app(ActivityLogService::class)->record('user.role', "Changed {$user->name}'s role to {$data['role']}", $user, ['role' => $data['role']]);
 
         return back();
+    }
+
+    /**
+     * "Manage users" alone does not reach administrators: only an administrator may create one, give the role,
+     * or change an administrator's account (phone, password, role, active), so the permission cannot be used
+     * to take over or create a more powerful account.
+     */
+    private function authorizeAdministratorChange(Request $request, ?User $target, ?string $role): void
+    {
+        if ($request->user()->isAdministrator()) {
+            return;
+        }
+
+        abort_if($role === 'Administrator' || $target?->isAdministrator(), 403);
     }
 
     /**

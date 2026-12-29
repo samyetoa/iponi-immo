@@ -17,6 +17,7 @@ export type ManagerTab =
     | 'agenda'
     | 'settings'
     | 'commission-rates'
+    | 'existing-tenants'
     | 'profile'
     | 'roles'
     | 'tenants'

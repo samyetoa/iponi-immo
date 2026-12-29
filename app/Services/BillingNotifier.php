@@ -11,6 +11,7 @@ use App\Models\MessagingProvider;
 use App\Models\Receipt;
 use App\Models\Reminder;
 use App\Models\Setting;
+use App\Models\Shop;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Notifications\BillingEvent;
@@ -37,6 +38,9 @@ use Throwable;
 class BillingNotifier
 {
     public const REMIND_EVERY_DAYS = 14;
+
+    /** What zone managers hear about, for the shops of their zones. */
+    private const ZONE_MANAGER_KINDS = ['invoice', 'payment', 'reminder'];
 
     private readonly MessagingGate $gate;
 
@@ -78,6 +82,10 @@ class BillingNotifier
 
             return false;
         }
+
+        $this->staffInApp([$invoice->lease->shop], 'invoice', __('Invoice :number issued · :tenant', ['number' => $invoice->invoice_number, 'tenant' => $tenant->business_name]),
+            __('Shop :shop · :amount FCFA · due :due', ['shop' => $invoice->lease->shop->code, 'amount' => $this->money($invoice->balance()), 'due' => $invoice->due_date->format('d/m/Y')]),
+            'orange', 'staff-invoice-'.$invoice->id);
 
         $sent = $this->inTenantLocale($tenant, function () use ($invoice, $tenant, $debts) {
             $this->inApp($tenant->user, 'invoice', __('New invoice :number', ['number' => $invoice->invoice_number]),
@@ -162,16 +170,11 @@ class BillingNotifier
         $tenantTo = $test ?: $tenant->user?->email;
         $adminTo = $test ? [$test] : User::whereHas('role', fn ($q) => $q->where('name', 'Administrator'))->where('active', true)->pluck('email')->all();
 
-        // The bell: every administrator, and whoever manages the shop's zone (an administrator can manage one too).
-        $receipt->loadMissing('invoice.lease.shop.zone');
-        $zoneManagerId = $receipt->invoice?->lease?->shop?->zone?->manager_id;
-        User::where('active', true)
-            ->where(fn ($q) => $q->whereHas('role', fn ($r) => $r->where('name', 'Administrator'))->orWhere('id', $zoneManagerId))
-            ->get()->reject(fn (User $u) => $u->isTenant())->each(
-                fn (User $staff) => $this->inApp($staff, 'payment', __('Payment recorded · :tenant', ['tenant' => $receipt->tenant_business_name]),
-                    __(':amount FCFA · invoice :invoice · :receipt', ['amount' => $this->money($receipt->amount_paid), 'invoice' => $receipt->invoice_number, 'receipt' => $receipt->receipt_number]),
-                    'green', 'admin-receipt-'.$receipt->id),
-            );
+        // The bell: every administrator, and whoever manages the shop's zone.
+        $receipt->loadMissing('invoice.lease.shop');
+        $this->staffInApp([$receipt->invoice?->lease?->shop], 'payment', __('Payment recorded · :tenant', ['tenant' => $receipt->tenant_business_name]),
+            __(':amount FCFA · invoice :invoice · :receipt', ['amount' => $this->money($receipt->amount_paid), 'invoice' => $receipt->invoice_number, 'receipt' => $receipt->receipt_number]),
+            'green', 'admin-receipt-'.$receipt->id);
 
         $tenantMail = new PaymentRecorded($receipt, false, $owed);
         $adminMail = new PaymentRecorded($receipt, true, $owed, $recordedBy);
@@ -234,6 +237,12 @@ class BillingNotifier
         $invoice->loadMissing('lease.shop', 'lease.tenant.user');
         $lease = $invoice->lease;
         $tenant = $lease->tenant;
+
+        $this->staffInApp([$lease->shop], 'lease', __('New subscription · :tenant', ['tenant' => $tenant->business_name]),
+            __('Shop :shop · :rent FCFA per month · from :start to :end', [
+                'shop' => $lease->shop->code, 'rent' => $this->money($lease->monthly_rent),
+                'start' => $lease->start_date->format('d/m/Y'), 'end' => $lease->end_date->format('d/m/Y'),
+            ]), 'green', 'staff-lease-'.$lease->id);
 
         return $this->inTenantLocale($tenant, fn () => $this->send($tenant, __('Iponi Immo: your subscription for shop :shop is registered. Rent :rent FCFA per month, from :start to :end, deposit :deposit FCFA. First invoice :invoice: :amount FCFA, due :due.', [
             'shop' => $lease->shop->code, 'rent' => $this->money($lease->monthly_rent),
@@ -310,7 +319,7 @@ class BillingNotifier
                     ));
                 }
 
-                Reminder::create([
+                $reminder = Reminder::create([
                     'invoice_id' => $oldest->id, 'invoice_number' => $oldest->invoice_number, 'shop_code' => mb_substr($shops, 0, 255),
                     'tenant_name' => $tenant->business_name, 'channel' => ReminderChannel::Sms, 'level' => $level,
                     'message' => $message, 'amount' => $total, 'sent_at' => $today, 'sent_by' => null,
@@ -319,6 +328,10 @@ class BillingNotifier
             } finally {
                 App::setLocale($previousLocale);
             }
+
+            $this->staffInApp($debts->map(fn (Invoice $i) => $i->lease->shop), 'reminder', __('Reminder sent · :tenant', ['tenant' => $tenant->business_name]),
+                __(':total FCFA unpaid on :count invoice(s) · shop :shops', ['total' => $this->money($total), 'count' => $debts->count(), 'shops' => $shops]),
+                $level === ReminderLevel::Friendly ? 'orange' : 'red', 'staff-reminder-'.$reminder->id);
         }
 
         return $sent;
@@ -350,7 +363,7 @@ class BillingNotifier
         };
         $shop = $invoice->lease->shop->code;
 
-        return $this->inTenantLocale($tenant, function () use ($invoice, $tenant, $balance, $late, $level, $channels, $message, $by, $today, $shop) {
+        $sent = $this->inTenantLocale($tenant, function () use ($invoice, $tenant, $balance, $late, $level, $channels, $message, $by, $today, $shop) {
             $text = trim((string) $message) !== '' ? trim((string) $message) : $this->reminderMessage($level, $tenant, 1, $balance, $late, $invoice, $shop);
             $sent = [];
 
@@ -399,6 +412,36 @@ class BillingNotifier
 
             return $sent;
         });
+
+        if ($sent !== []) {
+            $this->staffInApp([$invoice->lease->shop], 'reminder', __('Reminder sent · :tenant', ['tenant' => $tenant->business_name]),
+                __(':total FCFA unpaid on :count invoice(s) · shop :shops', ['total' => $this->money($balance), 'count' => 1, 'shops' => $shop]),
+                $level === ReminderLevel::Friendly ? 'orange' : 'red', 'staff-reminder-'.$invoice->id.'-'.$today->toDateString().'-'.implode('-', $sent));
+        }
+
+        return $sent;
+    }
+
+    /**
+     * The staff side of the bell. Every active administrator hears about everything; a zone manager only about
+     * invoices, payments and reminders, and only for shops in a zone they manage. Other staff are not told.
+     *
+     * @param  iterable<Shop|null>  $shops  the shops the event is about
+     */
+    private function staffInApp(iterable $shops, string $kind, string $title, string $detail, string $tone, string $ref): void
+    {
+        $managers = in_array($kind, self::ZONE_MANAGER_KINDS, true)
+            ? collect($shops)->filter()->map(fn (Shop $s) => $s->loadMissing('zone')->zone?->manager_id)->filter()->unique()->values()->all()
+            : [];
+
+        try {
+            User::where('active', true)
+                ->where(fn ($q) => $q->whereHas('role', fn ($r) => $r->where('name', 'Administrator'))->orWhereIn('id', $managers))
+                ->get()->reject(fn (User $u) => $u->isTenant())
+                ->each(fn (User $staff) => $this->inApp($staff, $kind, $title, $detail, $tone, $ref));
+        } catch (Throwable $e) {
+            report($e);
+        }
     }
 
     private function reminderMessage(ReminderLevel $level, Tenant $tenant, int $count, int $total, int $late, Invoice $oldest, string $shops): string

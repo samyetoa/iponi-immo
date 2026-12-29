@@ -33,4 +33,12 @@ class TelnyxSmsSenderTest extends TestCase
 
         (new TelnyxSmsSender('KEY123', '+15550001111'))->send('+237699001122', 'hi');
     }
+
+    public function test_a_local_number_gets_the_cameroon_country_code(): void
+    {
+        foreach (['671178965', '+237 6 71 17 89 65', '00237671178965', '237671178965', '0671178965'] as $typed) {
+            $this->assertSame('+237671178965', TelnyxSmsSender::international($typed), $typed);
+        }
+        $this->assertSame('+33612345678', TelnyxSmsSender::international('+33 6 12 34 56 78'));
+    }
 }

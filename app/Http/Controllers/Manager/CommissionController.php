@@ -14,6 +14,7 @@ use Throwable;
 use App\Models\Lease;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\Catalog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -359,9 +360,12 @@ class CommissionController extends BoutikFlowController
         abort_unless($request->user()->isAdministrator(), 403);
     }
 
+    /** Read once per request: the month summaries ask for it many times. */
+    private ?float $defaultRate = null;
+
     private function defaultRate(): float
     {
-        return (float) (Setting::get('app', [])['commission'] ?? 0);
+        return $this->defaultRate ??= (float) (Setting::get('app', [])['commission'] ?? 0);
     }
 
     /**
@@ -373,7 +377,8 @@ class CommissionController extends BoutikFlowController
     {
         $default = $this->defaultRate();
 
-        return Lease::with(['shop.zone', 'tenant', 'invoices.items'])->orderBy('start_date')->get()->map(function (Lease $l) use ($default) {
+        // Every lease with every invoice: cached between page loads while the data is unchanged (see Catalog::shared()).
+        return collect(Catalog::shared('commission-leases', fn () => Lease::with(['shop.zone', 'tenant', 'invoices.items'])->orderBy('start_date')->get()->map(function (Lease $l) use ($default) {
             $override = $l->shop->zone->commission_rate;
             $rate = $override !== null ? (float) $override : $default;
 
@@ -394,7 +399,7 @@ class CommissionController extends BoutikFlowController
                 'until' => ($l->ended_at ?? $l->end_date)->toDateString(),
                 'status' => $l->status instanceof \BackedEnum ? $l->status->value : (string) $l->status,
             ];
-        })->values();
+        })->values()->all()));
     }
 
     /** @return Collection<int, CommissionBeneficiary> */

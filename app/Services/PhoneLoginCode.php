@@ -18,9 +18,27 @@ class PhoneLoginCode
 
     public function __construct(private SmsSender $sms) {}
 
+    /**
+     * The app is used in Cameroon: a number typed without its country code gets +237.
+     * "671178965", "6 71 17 89 65", "0671178965", "237671178965" and "00237671178965" all become +237671178965;
+     * a number typed with "+" (another country) is kept as typed, without spaces.
+     */
     public static function normalizePhone(?string $phone): string
     {
-        return preg_replace('/[^\d+]/', '', (string) $phone) ?? '';
+        $typed = trim((string) $phone);
+        $digits = preg_replace('/\D/', '', $typed) ?? '';
+        if ($digits === '') {
+            return '';
+        }
+        if (str_starts_with($typed, '+')) {
+            return '+'.$digits;
+        }
+        if (str_starts_with($digits, '00')) {
+            return '+'.substr($digits, 2);
+        }
+        $digits = ltrim($digits, '0');
+
+        return str_starts_with($digits, '237') && strlen($digits) === 12 ? '+'.$digits : '+237'.$digits;
     }
 
     public function issue(User $user): void

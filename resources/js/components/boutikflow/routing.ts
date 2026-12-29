@@ -24,6 +24,7 @@ export const MANAGER_PATHS: Record<ManagerTab, string> = {
     commissions: '/commissions',
     settings: '/configuration/general',
     'commission-rates': '/configuration/commission-rates',
+    'existing-tenants': '/configuration/existing-tenants',
     profile: '/configuration/profile',
     roles: '/configuration/users',
 };

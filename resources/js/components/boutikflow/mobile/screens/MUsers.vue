@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import MSelectBar from '../MSelectBar.vue';
+import MSelectToggle from '../MSelectToggle.vue';
+import { useSelectMode } from '../useSelectMode';
 import { dateLocale } from '@/lib/dateLocale';
 import {
     Check,
@@ -142,11 +145,15 @@ const exportCsv = () => {
 };
 const cardCls =
     'overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(0,0,0,.05),0_4px_12px_-8px_rgba(0,0,0,.14)]';
+
+// Administrators: "Select" mode to delete one or several rows.
+const sel = useSelectMode();
 </script>
 
 <template>
     <MPage :title="$t('Users & roles')">
         <template #trailing>
+            <MSelectToggle :sel="sel" />
             <button
                 v-if="isAdmin && tab === 'users'"
                 :aria-label="$t('Export')"
@@ -257,7 +264,7 @@ const cardCls =
                 </p>
 
                 <div v-if="rows.length" class="flex flex-col gap-2.5">
-                    <article v-for="u in rows" :key="u.id" :class="cardCls">
+                    <article v-for="u in rows" :key="u.id" :class="[cardCls, sel.cls(u.id)]" @click.capture="sel.tap($event, u.id)">
                         <button
                             class="m-ripple block w-full px-3.5 py-3 text-left active:bg-black/[.03]"
                             :aria-expanded="expanded === u.id"
@@ -575,7 +582,10 @@ const cardCls =
             </section>
         </template>
 
-        <template v-if="isAdmin && tab === 'users'" #bottom>
+        <template v-if="sel.on" #bottom>
+            <MSelectBar :sel="sel" type="user" :all-ids="rows.map((x) => x.id)" />
+        </template>
+        <template v-else-if="isAdmin && tab === 'users'" #bottom>
             <div class="pointer-events-none flex justify-end px-4 pb-4">
                 <button
                     data-no-ripple

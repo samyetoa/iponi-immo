@@ -6,7 +6,9 @@ use App\Models\User;
 use App\Services\PhoneLoginCode;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\LoginRateLimiter;
@@ -24,10 +26,12 @@ class SendPhoneLoginCode
         $phone = PhoneLoginCode::normalizePhone($request->input(Fortify::username()));
         $user = $phone === '' ? null : User::where('phone', $phone)->first();
 
-        // Always hash-check (against a dummy when the user is unknown) to avoid revealing which phones exist.
-        $valid = Hash::check((string) $request->input('password'), $user?->password ?? Hash::make('dummy'));
+        // Always exactly one hash check (against a stored dummy when the user is unknown), so the response
+        // time does not reveal which phones have an account.
+        $valid = Hash::check((string) $request->input('password'), $user?->password ?? self::dummyHash());
 
-        if (! $user || ! $valid) {
+        // A deactivated account fails like a wrong password: no code is texted to it.
+        if (! $user || ! $valid || ! $user->active) {
             event(new Failed(config('fortify.guard'), $user, [Fortify::username() => $phone]));
             $this->limiter->increment($request);
 
@@ -36,7 +40,10 @@ class SendPhoneLoginCode
             ]);
         }
 
-        $this->codes->issue($user);
+        // Redoing this step must not send another SMS before the resend delay: the code already sent is still good.
+        if ($this->codes->canResend($user)) {
+            $this->codes->issue($user);
+        }
 
         $request->session()->put([
             'phone_login.id' => $user->id,
@@ -46,5 +53,16 @@ class SendPhoneLoginCode
         return $request->wantsJson()
             ? response()->json(['code_required' => true])
             : redirect()->route('login.code');
+    }
+
+    /**
+     * A hash of a random password, made once per hashing cost and kept in the cache. Computing it on each
+     * request would add a second hash to unknown-phone attempts and make them measurably slower.
+     */
+    private static function dummyHash(): string
+    {
+        $key = 'login-dummy-hash:'.config('hashing.driver').':'.config('hashing.bcrypt.rounds');
+
+        return Cache::rememberForever($key, fn () => Hash::make(Str::random(40)));
     }
 }

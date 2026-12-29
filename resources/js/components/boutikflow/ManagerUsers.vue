@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BulkDeleteButton from './BulkDeleteButton.vue';
+import RowDeleteButton from './RowDeleteButton.vue';
 import { dateLocale } from '@/lib/dateLocale';
 import {
     ArrowRight,
@@ -636,6 +638,7 @@ const fmt = (d: string) =>
                                                         class="h-4 w-4"
                                                     />
                                                 </button>
+                                                <RowDeleteButton type="user" :id="u.id" :name="u.name" />
                                             </div>
                                         </td>
                                     </tr>
@@ -1064,6 +1067,7 @@ const fmt = (d: string) =>
                             >
                                 {{ $t('Deactivate') }}
                             </button>
+                            <BulkDeleteButton type="user" :ids="selected" @done="selected = new Set()" />
                             <button
                                 class="grid h-8 w-8 place-items-center rounded-xl text-white/60 transition hover:bg-white/10 hover:text-white"
                                 :aria-label="$t('Clear selection')"

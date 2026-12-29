@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BulkDeleteButton from './BulkDeleteButton.vue';
+import RowDeleteButton from './RowDeleteButton.vue';
 import {
     CalendarDays,
     Layers,
@@ -666,7 +668,8 @@ const exportCsv = (only = false) => {
                                         }}
                                     </p>
                                 </td>
-                                <td class="p-3.5">
+                                <td class="p-3.5" @click.stop>
+                                    <div class="flex items-center justify-center gap-1">
                                     <span
                                         class="flex justify-center"
                                         :class="tone(i)"
@@ -678,6 +681,8 @@ const exportCsv = (only = false) => {
                                             class="h-[19px] w-[19px]"
                                             stroke-width="2"
                                     /></span>
+                                    <RowDeleteButton type="invoice" :id="i.id" :name="i.invoiceNumber" />
+                                    </div>
                                 </td>
                             </tr>
                             <Transition
@@ -1214,6 +1219,7 @@ const exportCsv = (only = false) => {
                         >
                             {{ $t('Export selected') }}
                         </button>
+                        <BulkDeleteButton type="invoice" :ids="selected" @done="selected = new Set()" />
                         <button
                             class="grid h-8 w-8 place-items-center rounded-xl text-white/60 transition hover:bg-white/10 hover:text-white"
                             :aria-label="$t('Clear selection')"

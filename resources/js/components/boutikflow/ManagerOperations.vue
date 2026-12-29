@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BulkDeleteButton from './BulkDeleteButton.vue';
+import RowDeleteButton from './RowDeleteButton.vue';
 import {
     Banknote,
     CalendarDays,
@@ -552,7 +554,8 @@ const submit = () => {
                                         />{{ $t(w.status) }}</span
                                     >
                                 </td>
-                                <td class="w-12 p-3.5 pr-6 text-right" @click.stop>
+                                <td class="p-3.5 pr-6 text-right" @click.stop>
+                                    <div class="flex items-center justify-end gap-1">
                                     <button
                                         type="button"
                                         class="grid h-8 w-8 place-items-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-bf-accent"
@@ -562,6 +565,8 @@ const submit = () => {
                                     >
                                         <Pencil class="h-4 w-4" />
                                     </button>
+                                    <RowDeleteButton type="workOrder" :id="w.id" :name="w.title" />
+                                    </div>
                                 </td>
                             </tr>
                             <Transition
@@ -906,6 +911,7 @@ const submit = () => {
                         >
                             {{ $t('Mark as done') }}
                         </button>
+                        <BulkDeleteButton type="workOrder" :ids="selected" @done="selected = new Set()" />
                         <button
                             class="grid h-8 w-8 place-items-center rounded-xl text-white/60 transition hover:bg-white/10 hover:text-white"
                             :aria-label="$t('Clear selection')"

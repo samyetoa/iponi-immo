@@ -2,6 +2,7 @@
 
 namespace App\Services\Sms;
 
+use App\Services\PhoneLoginCode;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
@@ -24,10 +25,7 @@ class TelnyxSmsSender implements SmsSender
 
     public function send(string $phone, string $message): void
     {
-        $to = preg_replace('/[^\d+]/', '', $phone) ?? '';
-        if (! str_starts_with($to, '+')) {
-            $to = '+'.ltrim($to, '0');
-        }
+        $to = self::international($phone);
 
         $payload = array_filter([
             'from' => $this->from,
@@ -46,5 +44,11 @@ class TelnyxSmsSender implements SmsSender
 
             throw new RuntimeException("Telnyx SMS failed ({$response->status()}): {$error}");
         }
+    }
+
+    /** The number in international form; one typed without its country code is a Cameroon number. */
+    public static function international(string $phone): string
+    {
+        return PhoneLoginCode::normalizePhone($phone);
     }
 }

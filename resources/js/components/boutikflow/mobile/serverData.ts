@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/vue3';
 import { onMounted, ref, type Ref } from 'vue';
+import { goToLogin, touchSession } from '@/lib/sessionExpiry';
 
 /**
  * The phone app keeps its own navigation stack, so the browser URL never changes while moving between screens.
@@ -23,8 +24,17 @@ export async function fetchPageProps<T = Record<string, unknown>>(
         headers['X-Inertia-Partial-Data'] = only.join(',');
     }
     const res = await fetch(url, { headers, credentials: 'same-origin' });
+    if (res.status === 401 || res.status === 419) {
+        goToLogin();
+    }
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const json = await res.json();
+    // An expired session is redirected to the login page instead of the requested one.
+    if (typeof json.component === 'string' && json.component.startsWith('auth/')) {
+        goToLogin();
+        throw new Error('Session expired');
+    }
+    touchSession();
     return json.props as T;
 }
 

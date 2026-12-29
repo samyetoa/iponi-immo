@@ -6,8 +6,12 @@ use App\Models\ActivityLog;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Receipt;
+use App\Models\Reminder;
 use App\Models\User;
+use App\Services\Sms\SmsSender;
+use Carbon\CarbonImmutable;
 use Database\Seeders\DemoPaymentsSeeder;
+use Database\Seeders\DemoRemindersSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -22,6 +26,9 @@ class FinanceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // The demo data replays the calendar up to today, so freeze a day that has every invoice status:
+        // a part-paid invoice only shows as Partial until its due date (B-105 is due on the 25th).
+        $this->travelTo(CarbonImmutable::parse('2026-12-24 12:00'));
         $this->seed(DemoPaymentsSeeder::class);
         $this->admin = User::where('email', 'admin@boutikflow.cm')->firstOrFail();
     }
@@ -52,12 +59,12 @@ class FinanceTest extends TestCase
 
     public function test_reminders_page_gets_the_seeded_reminders(): void
     {
-        $this->seed(\Database\Seeders\DemoRemindersSeeder::class);
-        $this->assertTrue(\App\Models\Reminder::count() > 0);
+        $this->seed(DemoRemindersSeeder::class);
+        $this->assertTrue(Reminder::count() > 0);
 
         $this->actingAs($this->admin)->get('/reminders')->assertInertia(fn (Assert $p) => $p
             ->component('manager/Reminders')
-            ->has('dbReminders', \App\Models\Reminder::count())
+            ->has('dbReminders', Reminder::count())
             ->has('dbInvoices', Invoice::count())
             ->has('dbReminders.0', fn (Assert $r) => $r->hasAll(['id', 'invoiceId', 'invoiceNumber', 'tenantId', 'tenantName', 'shopCode', 'channel', 'level', 'message', 'amount', 'sentAt', 'by'])));
     }
@@ -109,7 +116,7 @@ class FinanceTest extends TestCase
 
     public function test_the_tenant_gets_an_sms_after_every_payment(): void
     {
-        $sms = new class implements \App\Services\Sms\SmsSender
+        $sms = new class implements SmsSender
         {
             public array $sent = [];
 
@@ -118,7 +125,7 @@ class FinanceTest extends TestCase
                 $this->sent[] = [$phone, $message];
             }
         };
-        $this->app->instance(\App\Services\Sms\SmsSender::class, $sms);
+        $this->app->instance(SmsSender::class, $sms);
 
         $invoice = $this->unpaidInvoice('A-02');
         $tenant = $invoice->lease->tenant;

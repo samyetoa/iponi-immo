@@ -95,22 +95,24 @@ class ProfileUpdateTest extends TestCase
         $this->assertNotNull($user->refresh()->email_verified_at);
     }
 
-    public function test_user_can_delete_their_account()
+    /** Accounts are deleted by an administrator from the Users page, never by their owner. */
+    public function test_user_cannot_delete_their_own_account()
     {
         $user = User::factory()->create();
 
         $response = $this
             ->actingAs($user)
+            ->from(route('profile.edit'))
             ->delete(route('profile.destroy'), [
                 'password' => 'password',
             ]);
 
         $response
-            ->assertSessionHasNoErrors()
-            ->assertRedirect(route('home'));
+            ->assertSessionHasErrors('password')
+            ->assertRedirect(route('profile.edit'));
 
-        $this->assertGuest();
-        $this->assertNull($user->fresh());
+        $this->assertAuthenticatedAs($user);
+        $this->assertNotNull($user->fresh());
     }
 
     public function test_correct_password_must_be_provided_to_delete_account()

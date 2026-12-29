@@ -18,7 +18,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $start_date
  * @property Carbon $end_date
  */
-#[Fillable(['shop_id', 'tenant_id', 'activity', 'monthly_rent', 'billing_cycle', 'start_date', 'end_date', 'security_deposit', 'deposit_condition', 'deposit_deducted', 'deposit_refunded', 'deposit_note', 'deposit_settled_at', 'status', 'ended_at'])]
+#[Fillable(['shop_id', 'tenant_id', 'activity', 'monthly_rent', 'billing_cycle', 'start_date', 'end_date', 'security_deposit', 'deposit_condition', 'deposit_deducted', 'deposit_refunded', 'deposit_note', 'deposit_settled_at', 'status', 'ended_at', 'billed_until'])]
 class Lease extends Model
 {
     /**
@@ -32,6 +32,7 @@ class Lease extends Model
             'start_date' => 'date',
             'end_date' => 'date',
             'ended_at' => 'date',
+            'billed_until' => 'date',
         ];
     }
 
