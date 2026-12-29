@@ -38,6 +38,9 @@ function check(): void {
 }
 
 export function initializeSessionExpiry(): void {
+    // Server-side rendering has no browser (no window, no timers to watch): nothing to do there.
+    if (typeof window === 'undefined') return;
+
     router.on('navigate', (event) => {
         readLifetime(event.detail.page.props as Record<string, unknown>);
         if (event.detail.type === 'initial') {

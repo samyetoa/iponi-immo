@@ -63,7 +63,7 @@ const topLinks = computed<NavLink[]>(() =>
         : [{ label: 'My Dashboard', tab: 'dashboard', icon: LayoutDashboard }],
 );
 
-import { actingUser, isAdmin, isZoneManager } from './access';
+import { actingUser, initialsOf, isAdmin, isZoneManager } from './access';
 const sections = computed<NavSection[]>(() =>
     role.value === 'manager'
         ? [
@@ -413,7 +413,7 @@ const off = 'text-slate-600 hover:bg-slate-100 hover:text-slate-900';
                     >
                         {{
                             role === 'manager'
-                                ? $t('ME')
+                                ? initialsOf(actingUser.name)
                                 : currentTenant.avatarInitials
                         }}
                     </div>

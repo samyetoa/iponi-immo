@@ -16,9 +16,24 @@ const NOBODY: AppUser = {
     last: '',
     joined: '',
 };
+// Every page carries the signed-in user (dbActingUser), also pages that load no user list: use it first,
+// so the name, role and initials are right on every page and right after a profile change.
 export const actingUser = computed(
-    () => users.find((u) => u.id === actingUserId.value) ?? NOBODY,
+    () =>
+        (usePage().props as { dbActingUser?: AppUser | null }).dbActingUser ??
+        users.find((u) => u.id === actingUserId.value) ??
+        NOBODY,
 );
+
+/** Initials of a name for an avatar: "Vounda Samuel" → "VS". */
+export const initialsOf = (name: string) =>
+    name
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((w) => w[0]!.toUpperCase())
+        .slice(0, 2)
+        .join('') || '?';
 
 /** Administrators manage everything; every other user only the zones the server lets them see. */
 export const isAdmin = computed(

@@ -21,7 +21,7 @@ import {
     ref,
     watch,
 } from 'vue';
-import { actingUser, isZoneManager } from './access';
+import { actingUser, initialsOf, isZoneManager } from './access';
 import { TODAY, daysBetween, formatDate, shopStatusStyle } from './shared';
 import { formatFCFA, useBoutikFlowStore } from './useBoutikFlowStore';
 
@@ -790,11 +790,7 @@ const countBadge =
                 >
                     {{
                         role === 'manager'
-                            ? actingUser.name
-                                  .split(' ')
-                                  .map((w) => w[0])
-                                  .slice(0, 2)
-                                  .join('')
+                            ? initialsOf(actingUser.name)
                             : currentTenant.avatarInitials
                     }}
                 </button>
