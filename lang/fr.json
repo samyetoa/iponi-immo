@@ -1459,5 +1459,7 @@
     "This file could not be read": "Ce fichier n'a pas pu être lu",
     "Use the Excel template (.xlsx) or a CSV file.": "Utilisez le modèle Excel (.xlsx) ou un fichier CSV.",
     "Save it in Excel as .xlsx and try again.": "Enregistrez-le dans Excel au format .xlsx et réessayez.",
-    "This file could not be read. Save it in Excel as .xlsx and try again.": "Ce fichier n'a pas pu être lu. Enregistrez-le dans Excel au format .xlsx et réessayez."
+    "This file could not be read. Save it in Excel as .xlsx and try again.": "Ce fichier n'a pas pu être lu. Enregistrez-le dans Excel au format .xlsx et réessayez.",
+    "Tenants from before Iponi Immo, and what they still owe.": "Locataires d'avant Iponi Immo, et ce qu'ils doivent encore.",
+    "Add tenant": "Ajouter un locataire"
 }

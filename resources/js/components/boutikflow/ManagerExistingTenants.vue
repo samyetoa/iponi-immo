@@ -157,14 +157,14 @@ const titleOf = (key: keyof ExistingRow) => COLUMNS.find((c) => c[1] === key)?.[
             <div>
                 <h1 class="text-[28px] font-semibold tracking-tight text-slate-900">{{ $t('Existing tenants') }}</h1>
                 <p class="max-w-2xl text-sm text-slate-500">
-                    {{ $t('Tenants who rented before Iponi Immo. The past is not billed again: billing starts after "paid up to", and any money still owed is recorded once as an opening balance.') }}
+                    {{ $t('Tenants from before Iponi Immo, and what they still owe.') }}
                 </p>
             </div>
             <div class="flex flex-wrap gap-2">
                 <button type="button" :class="btnGhost" class="!rounded-xl" @click="downloadTemplate"><Download class="h-4 w-4" />{{ $t('Template') }}</button>
                 <button type="button" :class="btnGhost" class="!rounded-xl" :disabled="reading" @click="fileInput?.click()"><LoaderCircle v-if="reading" class="h-4 w-4 animate-spin" /><Upload v-else class="h-4 w-4" />{{ $t('Import spreadsheet') }}</button>
                 <input ref="fileInput" type="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" class="hidden" @change="readFile" />
-                <button type="button" :class="btnPrimary" class="!rounded-xl" @click="openForm"><Plus class="h-4 w-4" />{{ $t('Add existing tenant') }}</button>
+                <button type="button" :class="btnPrimary" class="!rounded-xl" @click="openForm"><Plus class="h-4 w-4" />{{ $t('Add tenant') }}</button>
             </div>
         </div>
 

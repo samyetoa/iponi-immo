@@ -87,6 +87,7 @@ function hydrateTenantPortal() {
 hydrateTenantPortal();
 watch(() => page.props, hydrateTenantPortal);
 
+let visitSeq = 0;
 // ...and the other way round: components change `managerTab` / `tenantTab` / `role`
 // (sidebar, top bar, KPI cards); turn that into a real Inertia visit.
 watch(
@@ -112,9 +113,34 @@ watch(
             invoice: activePaymentInvoiceId.value,
         });
         if (target === page.url) return;
-        router.visit(target, { preserveScroll: true });
+        const seq = ++visitSeq;
+        router.visit(target, {
+            preserveScroll: true,
+            // The sidebar and breadcrumb switch at once, before the server answers. If the page never arrives
+            // (slow line, error, cancelled), put them back on the page that is really on screen: otherwise
+            // the breadcrumb said "Dashboard" while the old page (e.g. My Profile) stayed.
+            onFinish: () => {
+                if (seq === visitSeq && page.url !== target) syncFromPage();
+            },
+        });
     },
 );
+
+// While the next page loads, fade the current one so nobody mistakes it for the page they clicked.
+const loading = ref(false);
+let removeStart: (() => void) | undefined;
+let removeFinish: (() => void) | undefined;
+onMounted(() => {
+    removeStart = router.on('start', (e) => {
+        const v = e.detail.visit;
+        if (v.method === 'get' && !v.only.length) loading.value = true;
+    });
+    removeFinish = router.on('finish', () => (loading.value = false));
+});
+onBeforeUnmount(() => {
+    removeStart?.();
+    removeFinish?.();
+});
 
 // ── Phone UI ──
 // Phones (<768px) get the native-style mobile app. On desktop, open any page with ?mobile=1 to preview it
@@ -192,7 +218,11 @@ onBeforeUnmount(() => {
         <SideBar />
         <div class="pl-64">
             <TopNavBar />
-            <main class="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8">
+            <main
+                class="mx-auto max-w-[1440px] px-4 py-8 transition-opacity duration-150 sm:px-6 lg:px-8"
+                :class="loading && 'pointer-events-none opacity-50'"
+                :aria-busy="loading"
+            >
                 <slot />
             </main>
         </div>

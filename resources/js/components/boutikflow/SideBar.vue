@@ -22,6 +22,7 @@ import { computed, reactive } from 'vue';
 import type { Component } from 'vue';
 import type { ManagerTab, TenantTab } from './types';
 import { signOut } from './signOut';
+import { urlFor } from './routing';
 import { useBoutikFlowStore } from './useBoutikFlowStore';
 
 const {
@@ -271,6 +272,16 @@ const go = (l: NavLink) => {
         : null;
 };
 
+// Every page item is a real link (its URL shows on hover, and Ctrl/middle-click opens it in a new tab);
+// a plain click still switches page inside the app.
+const hrefOf = (l: NavLink) =>
+    l.action || !l.tab ? undefined : urlFor(role.value, l.tab, l.filter);
+const nav = (e: MouseEvent, l: NavLink) => {
+    if (hrefOf(l) && (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0)) return;
+    e.preventDefault();
+    go(l);
+};
+
 const openGroups = reactive<Record<string, boolean>>({});
 const isOpen = (g: NavGroup) =>
     openGroups[g.label] ?? g.children.some(isActive);
@@ -306,18 +317,20 @@ const off = 'text-slate-600 hover:bg-slate-100 hover:text-slate-900';
 
         <!-- Nav -->
         <nav class="bf-scroll flex-1 overflow-y-auto px-2.5">
-            <button
+            <component
+                :is="hrefOf(l) ? 'a' : 'button'"
                 v-for="l in topLinks"
                 :key="l.label"
-                type="button"
+                :href="hrefOf(l)"
+                :type="hrefOf(l) ? undefined : 'button'"
                 :class="[linkBase, 'mb-1', isActive(l) ? on : off]"
-                @click="go(l)"
+                @click="nav($event, l)"
             >
                 <component :is="l.icon" class="h-5 w-5 shrink-0" />
                 <span class="flex-1 truncate text-left">{{
                     trans(l.label)
                 }}</span>
-            </button>
+            </component>
 
             <section
                 v-for="(s, i) in sections"
@@ -357,13 +370,15 @@ const off = 'text-slate-600 hover:bg-slate-100 hover:text-slate-900';
                                 v-show="isOpen(l)"
                                 class="ml-3.5 flex flex-col gap-y-1.5 border-l border-slate-200 py-1.5 pl-2.5"
                             >
-                                <button
+                                <component
+                                    :is="hrefOf(c) ? 'a' : 'button'"
                                     v-for="c in l.children"
                                     :key="c.label"
-                                    type="button"
+                                    :href="hrefOf(c)"
+                                    :type="hrefOf(c) ? undefined : 'button'"
                                     class="flex items-center rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors"
                                     :class="isActive(c) ? on : off"
-                                    @click="go(c)"
+                                    @click="nav($event, c)"
                                 >
                                     <span class="flex-1 truncate text-left">{{
                                         trans(c.label)
@@ -379,14 +394,16 @@ const off = 'text-slate-600 hover:bg-slate-100 hover:text-slate-900';
                                         :class="c.tag.color"
                                         >{{ trans(c.tag.text) }}</span
                                     >
-                                </button>
+                                </component>
                             </div>
                         </div>
-                        <button
+                        <component
+                            :is="hrefOf(l) ? 'a' : 'button'"
                             v-else
-                            type="button"
+                            :href="hrefOf(l)"
+                            :type="hrefOf(l) ? undefined : 'button'"
                             :class="[linkBase, isActive(l) ? on : off]"
-                            @click="go(l)"
+                            @click="nav($event, l)"
                         >
                             <component
                                 :is="l.icon"
@@ -396,7 +413,7 @@ const off = 'text-slate-600 hover:bg-slate-100 hover:text-slate-900';
                             <span class="flex-1 truncate text-left">{{
                                 trans(l.label)
                             }}</span>
-                        </button>
+                        </component>
                     </template>
                 </div>
             </section>

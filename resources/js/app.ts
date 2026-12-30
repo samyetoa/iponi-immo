@@ -49,7 +49,10 @@ void createInertiaApp({
         });
     },
     progress: {
-        color: '#4B5563',
+        // Bright and early: on a slow line people must see that the page they clicked is loading.
+        color: '#007AFF',
+        delay: 100,
+        showSpinner: true,
     },
 });
 

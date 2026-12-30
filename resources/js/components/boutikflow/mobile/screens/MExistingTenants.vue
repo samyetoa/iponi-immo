@@ -131,7 +131,7 @@ const label = 'mb-1 block text-[12.5px] font-medium text-[#737373]';
             <div :class="card" class="p-4">
                 <p class="text-[12.5px] text-[#737373]">{{ $t('Opening balances still owed') }}</p>
                 <p class="text-[24px] font-bold tabular-nums" :class="owed ? 'text-[#ef4444]' : 'text-[#16a34a]'">{{ formatFCFA(owed) }}</p>
-                <p class="mt-1 text-[12.5px] text-[#737373]">{{ $t('Tenants who rented before Iponi Immo. The past is not billed again.') }}</p>
+                <p class="mt-1 text-[12.5px] text-[#737373]">{{ $t('Tenants from before Iponi Immo, and what they still owe.') }}</p>
                 <div class="mt-3 flex gap-2">
                     <button class="m-ripple flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0071e3] text-[14px] font-semibold text-white disabled:opacity-40" @click="startAdding">
                         <Plus :size="17" />{{ $t('Add') }}
