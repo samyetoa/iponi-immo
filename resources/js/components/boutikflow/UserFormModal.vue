@@ -88,7 +88,7 @@ const ico = 'pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/
             <div class="grid gap-5 sm:grid-cols-2">
                 <div>
                     <label :class="labelCls">{{ $t('Email') }}</label>
-                    <div class="relative"><Mail :class="ico" /><input v-model="form.email" type="email" :class="inputCls" class="!pl-9" required /></div>
+                    <div class="relative"><Mail :class="ico" /><input v-model="form.email" type="email" :class="inputCls" class="!pl-9" :placeholder="$t('Optional')" /></div>
                     <p v-if="errors.email" class="mt-1 text-xs text-rose-600">{{ errors.email }}</p>
                 </div>
                 <div>

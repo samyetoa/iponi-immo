@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\MessageLog;
 use App\Models\MessagingProvider;
+use App\Models\User;
 use Closure;
 use RuntimeException;
 use Throwable;
@@ -21,6 +22,11 @@ class MessagingGate
      */
     public function send(string $channel, string $recipient, ?string $subject, Closure $send): void
     {
+        // An account without an email has a placeholder address: there is nobody to write to.
+        if ($channel === MessagingProvider::EMAIL && str_ends_with($recipient, User::NO_EMAIL_DOMAIN)) {
+            return;
+        }
+
         $provider = MessagingProvider::default($channel);
 
         if ($provider && ! $provider->canSend()) {

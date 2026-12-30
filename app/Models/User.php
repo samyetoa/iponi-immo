@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 
 /**
@@ -62,6 +63,20 @@ class User extends Authenticatable
             'last_seen_at' => 'datetime',
             'two_factor_confirmed_at' => 'datetime',
         ];
+    }
+
+    /** People sign in by phone, so an email is optional. The column is required: without one, a placeholder at this domain is stored. */
+    public const NO_EMAIL_DOMAIN = '@boutikflow.invalid';
+
+    public static function placeholderEmail(): string
+    {
+        return 'user-'.Str::lower(Str::random(16)).self::NO_EMAIL_DOMAIN;
+    }
+
+    /** False when the email is only a placeholder: never show it or write to it. */
+    public function hasRealEmail(): bool
+    {
+        return filled($this->email) && ! str_ends_with($this->email, self::NO_EMAIL_DOMAIN);
     }
 
     /**

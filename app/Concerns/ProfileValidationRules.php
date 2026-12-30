@@ -69,4 +69,32 @@ trait ProfileValidationRules
                 : Rule::unique(User::class)->ignore($userId),
         ];
     }
+
+    /**
+     * Staff sign in by phone: their email may be left empty (see withEmail()).
+     *
+     * @return array<int, Unique|ValidationRule|array<mixed>|string>
+     */
+    protected function optionalEmailRules(?int $userId = null): array
+    {
+        return ['nullable', ...array_slice($this->emailRules($userId), 1)];
+    }
+
+    /**
+     * An email left empty becomes a placeholder; an account that already has one keeps it.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function withEmail(array $data, ?User $user = null): array
+    {
+        if ($user !== null && ! array_key_exists('email', $data)) {
+            return $data;
+        }
+        if (blank($data['email'] ?? null)) {
+            $data['email'] = $user !== null && ! $user->hasRealEmail() ? $user->email : User::placeholderEmail();
+        }
+
+        return $data;
+    }
 }

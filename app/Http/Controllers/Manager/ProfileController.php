@@ -47,12 +47,12 @@ class ProfileController extends BoutikFlowController
         $data = $request->validate([
             'name' => $this->nameRules(),
             'title' => ['nullable', 'string', 'max:255'],
-            'email' => $this->emailRules($user->id),
+            'email' => $this->optionalEmailRules($user->id),
             'phone' => $this->phoneRules($user->id),
         ]);
         $data['phone'] = PhoneLoginCode::normalizePhone($data['phone']);
 
-        $user->update($data);
+        $user->update($this->withEmail($data, $user));
 
         return back();
     }

@@ -72,13 +72,14 @@ class UserController extends BoutikFlowController
         $data = $request->validate([
             'name' => $this->nameRules(),
             'title' => ['nullable', 'string', 'max:255'],
-            'email' => $this->emailRules(),
+            'email' => $this->optionalEmailRules(),
             'phone' => $this->phoneRules(),
             'role' => ['required', Rule::exists('roles', 'name')->whereNot('name', 'Tenant')],
             'password' => ['required', 'string', Password::default(), 'max:100'],
             'active' => ['sometimes', 'boolean'],
         ]);
         $this->authorizeAdministratorChange($request, null, $data['role']);
+        $data = $this->withEmail($data);
 
         $user = User::create([
             'name' => $data['name'], 'title' => $data['title'] ?? null, 'email' => $data['email'],
@@ -113,7 +114,7 @@ class UserController extends BoutikFlowController
         $data = $request->validate([
             'name' => $this->nameRules(),
             'title' => ['nullable', 'string', 'max:255'],
-            'email' => $this->emailRules($user->id),
+            'email' => $this->optionalEmailRules($user->id),
             'phone' => $this->phoneRules($user->id),
             'active' => ['sometimes', 'boolean'],
             'role' => ['sometimes', Rule::exists('roles', 'name')->whereNot('name', 'Tenant')],
@@ -143,7 +144,7 @@ class UserController extends BoutikFlowController
         }
 
         $data['phone'] = PhoneLoginCode::normalizePhone($data['phone']);
-        $user->update($data);
+        $user->update($this->withEmail($data, $user));
 
         // A new password set here is texted to the user's (possibly new) phone; a tenant gets it in their language.
         // A failed SMS does not undo the change (it is reported).
@@ -247,7 +248,7 @@ class UserController extends BoutikFlowController
             'id' => (string) $user->id,
             'name' => $user->name,
             'title' => $user->title ?? '',
-            'email' => $user->email,
+            'email' => $user->hasRealEmail() ? $user->email : '',
             'phone' => $user->phone ?? '',
             'role' => $user->role->name ?? '',
             'active' => $user->active,

@@ -371,7 +371,7 @@ class BillingNotifier
                 $sent[] = ReminderChannel::Sms->value;
             }
 
-            if (in_array(ReminderChannel::Email->value, $channels, true) && ($tenant->user?->email || config('services.payment_mail_test_to'))) {
+            if (in_array(ReminderChannel::Email->value, $channels, true) && ($tenant->user?->hasRealEmail() || config('services.payment_mail_test_to'))) {
                 $this->emailTenant($tenant, new BillingEmail(
                     match ($level) {
                         ReminderLevel::Friendly => __('A friendly reminder about your BoutikFlow invoice'),

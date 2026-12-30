@@ -455,6 +455,7 @@ const ico =
                         user.title
                     }}</span>
                     <a
+                        v-if="user.email"
                         :href="`mailto:${user.email}`"
                         class="text-bf-accent hover:underline"
                         >{{ user.email }}</a
@@ -774,7 +775,7 @@ const ico =
                                     type="email"
                                     :class="inputCls"
                                     class="!pl-9"
-                                    required
+                                    :placeholder="$t('Optional')"
                                 />
                             </div>
                         </div>
@@ -922,7 +923,7 @@ const ico =
                             <p class="mt-0.5 text-[12px] text-slate-500">
                                 {{
                                     self
-                                        ? `Signed in as ${user.email}`
+                                        ? `Signed in as ${user.email || user.phone}`
                                         : fmt(user.last)
                                 }}
                             </p>

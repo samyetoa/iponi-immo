@@ -346,6 +346,7 @@ const ico =
                 class="divide-y divide-[#f0f0f2] text-[13.5px]"
             >
                 <a
+                    v-if="user.email"
                     :href="`mailto:${user.email}`"
                     class="flex items-center gap-3 px-4 py-3"
                     ><Mail :size="17" class="shrink-0 text-[#737373]" /><span
@@ -659,7 +660,7 @@ const ico =
                                 type="email"
                                 inputmode="email"
                                 :class="field"
-                                required
+                                :placeholder="$t('Optional')"
                             />
                         </div>
                     </div>
@@ -862,7 +863,7 @@ const ico =
                         >
                             {{
                                 self
-                                    ? `Signed in as ${user.email}`
+                                    ? `Signed in as ${user.email || user.phone}`
                                     : fmt(user.last)
                             }}
                         </p>

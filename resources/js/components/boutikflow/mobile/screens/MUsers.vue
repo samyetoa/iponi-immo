@@ -284,7 +284,7 @@ const sel = useSelectMode();
                                     >
                                     <span
                                         class="block text-[12.5px] leading-4 break-all text-[#737373]"
-                                        >{{ u.email }}</span
+                                        >{{ u.email || u.phone }}</span
                                     >
                                 </span>
                                 <ChevronDown
@@ -329,6 +329,7 @@ const sel = useSelectMode();
                                 class="divide-y divide-[#ececef] overflow-hidden rounded-xl bg-white text-[13px] ring-1 ring-black/5"
                             >
                                 <a
+                                    v-if="u.email"
                                     :href="`mailto:${u.email}`"
                                     class="flex items-center gap-3 px-3.5 py-2.5"
                                     ><Mail

@@ -543,7 +543,7 @@ const fmt = (d: string) =>
                                                     <p
                                                         class="text-xs text-slate-400"
                                                     >
-                                                        {{ u.email }}
+                                                        {{ u.email || u.phone }}
                                                     </p>
                                                 </div>
                                             </div>
@@ -735,7 +735,7 @@ const fmt = (d: string) =>
                                                                                 class="truncate font-medium"
                                                                             >
                                                                                 {{
-                                                                                    u.email
+                                                                                    u.email || '—'
                                                                                 }}
                                                                             </dd>
                                                                         </div>
