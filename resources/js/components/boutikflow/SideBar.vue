@@ -294,7 +294,7 @@ const off = 'text-slate-600 hover:bg-slate-100 hover:text-slate-900';
 
 <template>
     <aside
-        class="fixed inset-y-0 left-0 z-30 flex w-64 flex-col overflow-hidden border-r border-slate-200 bg-bf-surface/70"
+        class="fixed inset-y-0 left-0 z-30 flex w-64 flex-col overflow-hidden border-r border-slate-200 bg-bf-surface/70 backdrop-blur-2xl backdrop-saturate-150"
     >
         <!-- Brand -->
         <div class="flex shrink-0 items-center gap-2.5 px-4 pt-4 pb-4">

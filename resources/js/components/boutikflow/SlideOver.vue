@@ -10,14 +10,14 @@ defineEmits<{ close: [] }>();
         <Transition name="bf-fade">
             <div
                 v-if="open"
-                class="fixed inset-0 z-40 bg-black/35"
+                class="fixed inset-0 z-40 bg-black/30 backdrop-blur-[2px]"
                 @click="$emit('close')"
             />
         </Transition>
         <Transition name="bf-slide">
             <aside
                 v-if="open"
-                class="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-slate-200 bg-bf-surface text-slate-900 shadow-2xl"
+                class="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-slate-200 bg-bf-surface/85 text-slate-900 shadow-2xl backdrop-blur-md"
             >
                 <header
                     class="flex items-start justify-between border-b border-slate-200/80 px-6 py-5"
