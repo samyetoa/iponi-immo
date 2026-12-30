@@ -41,7 +41,7 @@ class AccountSecurityTest extends TestCase
 
     private function lastCode(): ?string
     {
-        return preg_match('/\b(\d{6})\b/', (string) (end($this->sent)[1] ?? ''), $m) ? $m[1] : null;
+        return preg_match('/\b([A-Z0-9]{6})\b/', (string) (end($this->sent)[1] ?? ''), $m) ? $m[1] : null;
     }
 
     public function test_a_deactivated_account_cannot_sign_in_and_gets_no_code(): void
@@ -98,6 +98,65 @@ class AccountSecurityTest extends TestCase
         // The one code sent still signs in.
         $this->post('/login/code', ['code' => $this->lastCode()]);
         $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_codes_mix_letters_and_digits_and_are_case_insensitive(): void
+    {
+        $user = $this->user();
+        $this->post('/login', ['phone' => $user->phone, 'password' => 'password']);
+
+        $this->assertMatchesRegularExpression('/^['.\App\Services\PhoneLoginCode::ALPHABET.']{6}$/', (string) $this->lastCode());
+        $this->post('/login/code', ['code' => strtolower((string) $this->lastCode())]);
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_a_wrong_code_says_how_many_tries_are_left(): void
+    {
+        $user = $this->user();
+        $this->post('/login', ['phone' => $user->phone, 'password' => 'password']);
+        $wrong = '000000';
+
+        $this->post('/login/code', ['code' => $wrong])->assertSessionHasErrors(['code' => 'Wrong code. 4 tries left.']);
+        $this->assertGuest();
+    }
+
+    public function test_too_many_wrong_codes_lock_the_account_for_an_hour_even_with_new_codes(): void
+    {
+        $user = $this->user();
+        $codes = app(\App\Services\PhoneLoginCode::class);
+
+        // Ten wrong codes over two texted codes (each code dies after five).
+        for ($round = 0; $round < 2; $round++) {
+            $codes->issue($user);
+            for ($i = 0; $i < 5; $i++) {
+                $codes->verify($user, '000000');
+            }
+        }
+        $this->assertGreaterThan(3000, $codes->lockedFor($user));
+
+        // Signing in again sends no SMS and says why; even the right code is refused while locked.
+        $sent = count($this->sent);
+        $this->post('/login', ['phone' => $user->phone, 'password' => 'password'])->assertSessionHasErrors('phone');
+        $this->assertCount($sent, $this->sent);
+        $this->assertSame('locked', $codes->verify($user, (string) $this->lastCode()));
+
+        $this->travel(61)->minutes();
+        $this->assertSame(0, $codes->lockedFor($user));
+    }
+
+    public function test_an_account_gets_at_most_five_codes_an_hour(): void
+    {
+        $user = $this->user();
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/login', ['phone' => $user->phone, 'password' => 'password'])->assertRedirect(route('login.code'));
+            $this->travel(61)->seconds();
+        }
+        $this->assertCount(5, $this->sent);
+
+        $this->post('/login', ['phone' => $user->phone, 'password' => 'password'])->assertSessionHasErrors('phone');
+        $this->post('/login/code/resend')->assertSessionHasErrors('code');
+        $this->assertCount(5, $this->sent);
     }
 
     public function test_a_viewer_cannot_send_reminders(): void

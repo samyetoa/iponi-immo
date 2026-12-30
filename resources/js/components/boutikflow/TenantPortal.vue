@@ -124,7 +124,7 @@ const saveProfile = () =>
         () =>
             pushToast(
                 'Profile updated',
-                currentTenant.value.businessName,
+                currentTenant.value.contactName,
                 'emerald',
             ),
         (m) => pushToast(m, undefined, 'amber'),
@@ -380,7 +380,7 @@ const METHOD_COLOR: Record<string, string> = {
                     <h1
                         class="text-[28px] font-semibold tracking-tight text-slate-900"
                     >
-                        {{ currentTenant.businessName }}
+                        {{ currentTenant.contactName }}
                     </h1>
                     <p class="text-sm text-slate-500">
                         {{
@@ -666,7 +666,7 @@ const METHOD_COLOR: Record<string, string> = {
             <section class="flex flex-wrap items-center gap-5 pt-1">
                 <div class="relative shrink-0">
                     <AvatarInitialsComponent
-                        :name="currentTenant.businessName"
+                        :name="currentTenant.contactName"
                         size="xl"
                         variant="solid"
                     /><span
@@ -678,7 +678,7 @@ const METHOD_COLOR: Record<string, string> = {
                         <h1
                             class="text-[24px] leading-tight font-semibold tracking-[-0.02em] text-slate-900"
                         >
-                            {{ currentTenant.businessName }}
+                            {{ currentTenant.contactName }}
                         </h1>
                         <span
                             class="inline-flex h-6 items-center gap-1.5 rounded-full bg-slate-100 px-2.5 text-[12px] font-medium text-slate-700"
@@ -915,7 +915,7 @@ const METHOD_COLOR: Record<string, string> = {
                             <h2
                                 class="text-[15px] font-semibold text-slate-900"
                             >
-                                {{ $t('Business information') }}
+                                {{ $t('My information') }}
                             </h2>
                             <p class="mt-0.5 text-[12.5px] text-slate-500">
                                 {{
@@ -926,9 +926,9 @@ const METHOD_COLOR: Record<string, string> = {
                             </p>
                         </div>
                         <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                            <div>
+                            <div v-if="currentTenant.businessName">
                                 <label :class="pLbl">{{
-                                    $t('Business name')
+                                    $t('Company')
                                 }}</label>
                                 <div class="relative">
                                     <Briefcase :class="pIco" /><input
@@ -941,7 +941,7 @@ const METHOD_COLOR: Record<string, string> = {
                             </div>
                             <div>
                                 <label :class="pLbl">{{
-                                    $t('Contact name')
+                                    $t('Full name')
                                 }}</label>
                                 <div class="relative">
                                     <UserIcon :class="pIco" /><input
@@ -985,7 +985,7 @@ const METHOD_COLOR: Record<string, string> = {
                             <p class="text-[12px] text-slate-400">
                                 {{
                                     $t(
-                                        'Business name and category are managed by the administration.',
+                                        'Company and category are managed by the administration.',
                                     )
                                 }}
                             </p>

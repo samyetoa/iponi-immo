@@ -62,12 +62,12 @@ const filtered = computed(() => {
                         ? f.shops.length > 0
                         : f.shops.length === 0)) &&
                 (!s ||
-                    `${t.businessName} ${t.contactName} ${t.email} ${t.phone}`
+                    `${t.contactName} ${t.businessName} ${t.email} ${t.phone}`
                         .toLowerCase()
                         .includes(s))
             );
         })
-        .sort((a, b) => a.businessName.localeCompare(b.businessName));
+        .sort((a, b) => a.contactName.localeCompare(b.contactName));
 });
 const total = computed(() => filtered.value.length);
 const pages = computed(() => Math.max(1, Math.ceil(total.value / PER)));
@@ -124,7 +124,7 @@ const sel = useSelectMode();
                 />
                 <input
                     v-model="q"
-                    :placeholder="$t('Business, contact, phone, email…')"
+                    :placeholder="$t('Name, phone, email…')"
                     class="min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-[#5c5f66]"
                 />
                 <button
@@ -222,11 +222,11 @@ const sel = useSelectMode();
                         <span class="min-w-0 flex-1">
                             <span
                                 class="block truncate text-[15px] leading-5 font-bold"
-                                >{{ t.businessName }}</span
+                                >{{ t.contactName }}</span
                             >
                             <span
                                 class="block truncate text-[12.5px] text-[#737373]"
-                                >{{ t.contactName }} · {{ t.phone }}</span
+                                >{{ t.phone }}</span
                             >
                         </span>
                         <span class="flex shrink-0 flex-col items-end">

@@ -594,7 +594,7 @@ const zoneName = (n: string) => zones.find((z) => z.name === n)?.name ?? n;
                                                 a: String(
                                                     formatFCFA(x.amountPaid),
                                                 ),
-                                                b: String(x.tenantBusinessName),
+                                                b: String(x.tenantContactName),
                                             })
                                         }}
                                     </p>
@@ -650,7 +650,7 @@ const zoneName = (n: string) => zones.find((z) => z.name === n)?.name ?? n;
                             >
                                 <span class="inline-flex shrink-0"
                                     ><AvatarInitialsComponent
-                                        :name="x.tenantBusinessName"
+                                        :name="x.tenantContactName"
                                         size="md"
                                         variant="soft"
                                 /></span>
@@ -658,7 +658,7 @@ const zoneName = (n: string) => zones.find((z) => z.name === n)?.name ?? n;
                                     <p
                                         class="truncate text-[13.5px] font-semibold text-slate-900"
                                     >
-                                        {{ x.tenantBusinessName }}
+                                        {{ x.tenantContactName }}
                                     </p>
                                     <p class="truncate text-xs text-slate-500">
                                         {{ x.receiptNumber }} ·

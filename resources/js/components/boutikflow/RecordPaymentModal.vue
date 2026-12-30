@@ -46,7 +46,7 @@ const debtors = computed(() => {
         .map(([id, owed]) => ({
             id,
             owed,
-            name: getTenantById(id)?.businessName ?? '—',
+            name: getTenantById(id)?.contactName ?? '—',
         }))
         .sort((a, b) => a.name.localeCompare(b.name));
 });
@@ -193,7 +193,7 @@ const lateDays = (due: string) =>
 
             <div class="rounded-xl bg-slate-50 p-4">
                 <p class="text-xs text-slate-500">
-                    {{ getTenantById(tenantId)?.businessName
+                    {{ getTenantById(tenantId)?.contactName
                     }}<template v-if="shopId">
                         ·
                         {{

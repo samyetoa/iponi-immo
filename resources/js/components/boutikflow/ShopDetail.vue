@@ -126,7 +126,7 @@ const occupants = computed<Occupant[]>(() => {
     if (lease.value && tenant.value) {
         list.push({
             key: lease.value.id,
-            name: tenant.value.businessName,
+            name: tenant.value.contactName,
             contact: tenant.value.contactName,
             tenantId: tenant.value.id,
             from: lease.value.startDate,
@@ -461,7 +461,7 @@ const log = computed<Log[]>(() => {
         out.push({
             at: r.paidAt,
             text: `Rent received ${formatFCFA(r.amountPaid)}`,
-            sub: `${r.receiptNumber} · ${r.tenantBusinessName}`,
+            sub: `${r.receiptNumber} · ${r.tenantContactName}`,
             color: '#34C759',
             icon: Banknote,
         }),
@@ -589,7 +589,7 @@ const openTenant = (id: string | null) => {
                     <span>{{ shop.block }}</span><span>{{ shop.floor }}</span
                     ><span class="tabular-nums">{{ shop.areaSqm }} m²</span>
                     <span v-if="tenant" class="font-medium text-slate-700">{{
-                        $t('Occupied by :a', { a: String(tenant.businessName) })
+                        $t('Occupied by :a', { a: String(tenant.contactName) })
                     }}</span>
                     <span v-else class="font-medium text-slate-700">{{
                         $t('Vacant')
@@ -1358,6 +1358,7 @@ const openTenant = (id: string | null) => {
                             {{ zone.address }} · {{ zone.town }}
                         </p>
                         <p
+                            v-if="zone.lat != null && zone.lng != null"
                             class="mt-0.5 text-[11.5px] text-slate-400 tabular-nums"
                         >
                             {{ zone.lat.toFixed(4) }}, {{ zone.lng.toFixed(4) }}

@@ -111,7 +111,7 @@ const eyebrow =
                     <div>
                         <dt :class="eyebrow">{{ $t('Tenant') }}</dt>
                         <dd class="truncate font-semibold">
-                            {{ tenant?.businessName ?? '—' }}
+                            {{ tenant?.contactName ?? '—' }}
                         </dd>
                     </div>
                     <div>
@@ -216,10 +216,8 @@ const eyebrow =
                         /><span class="min-w-0"
                             ><span
                                 class="block truncate text-[14px] font-semibold"
-                                >{{ tenant.businessName }}</span
-                            ><span class="block text-[12px] text-[#737373]">{{
-                                tenant.contactName
-                            }}</span></span
+                                >{{ tenant.contactName }}</span
+                            ></span
                         >
                     </button>
                     <p class="mt-2.5 flex items-center gap-2 text-[13px]">

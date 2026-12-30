@@ -32,7 +32,7 @@ const debtors = computed(() => {
         .map(([id, owed]) => ({
             id,
             owed,
-            name: getTenantById(id)?.businessName ?? '—',
+            name: getTenantById(id)?.contactName ?? '—',
         }))
         .sort((a, b) => a.name.localeCompare(b.name));
 });
@@ -208,7 +208,7 @@ const label = 'mb-1.5 block text-[13px] font-medium text-[#44474e]';
             <!-- Outstanding -->
             <section class="rounded-2xl bg-white p-4">
                 <p class="text-[12px] text-[#737373]">
-                    {{ getTenantById(tenantId)?.businessName
+                    {{ getTenantById(tenantId)?.contactName
                     }}<template v-if="shopId">
                         ·
                         {{

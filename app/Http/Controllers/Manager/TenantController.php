@@ -50,13 +50,13 @@ class TenantController extends BoutikFlowController
         ]);
         $userId = $tenant->user?->id;
         $data = $request->validate([
-            'businessName' => ['required', 'string', 'max:120'],
+            'businessName' => ['nullable', 'string', 'max:120'],
             'contactName' => ['required', 'string', 'max:120'],
             'category' => ['required', 'string', 'max:80'],
             'language' => ['required', Rule::in(SetLocale::SUPPORTED)],
             'phone' => ['required', 'string', 'regex:/^\+?[0-9 ().-]{8,20}$/'],
             'email' => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')->ignore($userId)],
-        ], [], ['businessName' => 'business name', 'contactName' => 'contact person']);
+        ], [], ['businessName' => 'company', 'contactName' => 'tenant name']);
 
         $phone = PhoneLoginCode::normalizePhone($data['phone']);
         if (User::where('phone', $phone)->when($userId, fn ($q) => $q->whereKeyNot($userId))->exists()) {
@@ -64,12 +64,12 @@ class TenantController extends BoutikFlowController
         }
 
         DB::transaction(function () use ($tenant, $data, $phone) {
-            $tenant->update(['business_name' => $data['businessName'], 'contact_name' => $data['contactName'], 'category' => $data['category'], 'language' => $data['language']]);
+            $tenant->update(['business_name' => $data['businessName'] ?? '', 'contact_name' => $data['contactName'], 'category' => $data['category'], 'language' => $data['language']]);
             $tenant->user?->update(array_filter([
                 'name' => $data['contactName'], 'phone' => $phone, 'email' => $data['email'] ?? null,
             ], fn ($v) => $v !== null));
         });
-        $activity->record('tenant.updated', "Updated tenant {$tenant->business_name}", $tenant);
+        $activity->record('tenant.updated', "Updated tenant {$tenant->displayName()}", $tenant);
 
         return back();
     }

@@ -15,15 +15,15 @@ class ExistingTenantSpreadsheet
 {
     /** Column titles, in order. The page finds columns by these titles (see existingTenantsCsv.ts). */
     public const COLUMNS = [
-        'Shop code', 'Zone', 'Business name', 'Contact person', 'Phone', 'Email', 'Language (fr/en)', 'Activity', 'Monthly rent',
+        'Shop code', 'Zone', 'Tenant name', 'Company (optional)', 'Phone', 'Email', 'Language (fr/en)', 'Activity', 'Monthly rent',
         'Billing cycle', 'Start date', 'Paid up to (month)', 'Old debt', 'Debt due date', 'Note', 'Caution held',
     ];
 
     private const HELP = [
         ['Shop code', 'Code of the shop, as in the app (e.g. A-001). One row per shop.', 'Code de la boutique, comme dans l\'application (ex. A-001). Une ligne par boutique.'],
         ['Zone', 'Where the shop is (filled in for you, for information: not read back).', 'Emplacement de la boutique (déjà rempli, pour information : non relu).'],
-        ['Business name', 'Name of the tenant\'s business.', 'Nom du commerce du locataire.'],
-        ['Contact person', 'Person to call.', 'Personne à contacter.'],
+        ['Tenant name', 'Full name of the tenant, shown everywhere in the app.', 'Nom complet du locataire, affiché partout dans l\'application.'],
+        ['Company (optional)', 'Name of the tenant\'s business, if any.', 'Nom du commerce du locataire, s\'il y en a un.'],
         ['Phone', 'Cameroon number, e.g. 677 98 76 54 (+237 is added). Used to sign in.', 'Numéro camerounais, ex. 677 98 76 54 (+237 est ajouté). Sert à se connecter.'],
         ['Email', 'Optional.', 'Facultatif.'],
         ['Language (fr/en)', 'Language of the tenant\'s SMS: fr or en.', 'Langue des SMS du locataire : fr ou en.'],
@@ -50,7 +50,7 @@ class ExistingTenantSpreadsheet
             $rows[] = [$shop['code'], (string) ($shop['zone'] ?? ''), '', '', '', '', 'fr', '', (string) $shop['monthlyRent'], 'Monthly', '', '', '0', '', '', '0'];
         }
         if (! $freeShops) {
-            $rows[] = ['A-001', 'Marché Central', 'Boutique Mballa', 'Marie Ngo', '677 98 76 54', '', 'fr', 'Vêtements', '20000', 'Monthly',
+            $rows[] = ['A-001', 'Marché Central', 'Marie Ngo', 'Boutique Mballa', '677 98 76 54', '', 'fr', 'Vêtements', '20000', 'Monthly',
                 '01/03/2023', '12/2026', '60000', '31/01/2027', 'Loyers août–oct. 2026 impayés', '40000'];
         }
 

@@ -33,7 +33,7 @@ class AuthenticationTest extends TestCase
 
     private function sentCode(): string
     {
-        preg_match('/\b(\d{6})\b/', end($this->sent), $m);
+        preg_match('/\b([A-Z0-9]{6})\b/', end($this->sent), $m);
 
         return $m[1];
     }
@@ -52,7 +52,7 @@ class AuthenticationTest extends TestCase
 
         $this->assertGuest();
         $this->assertCount(1, $this->sent);
-        $this->assertMatchesRegularExpression('/\b\d{6}\b/', $this->sent[0]);
+        $this->assertMatchesRegularExpression('/\b[A-Z0-9]{6}\b/', $this->sent[0]);
     }
 
     public function test_correct_code_completes_login()

@@ -101,7 +101,7 @@ const statements = computed(() =>
         const p = inv.reduce((a, i) => a + i.amountPaid, 0);
         return {
             id: t.id,
-            name: t.businessName,
+            name: t.contactName,
             billed: b,
             paid: p,
             balance: b - p,

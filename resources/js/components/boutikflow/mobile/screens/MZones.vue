@@ -216,6 +216,7 @@ const dot = (status: string) =>
                         </div>
 
                         <div
+                            v-if="z.lat !== null && z.lng !== null"
                             class="h-44 overflow-hidden rounded-xl border border-black/10 bg-[#eef0f3]"
                         >
                             <iframe
@@ -246,8 +247,7 @@ const dot = (status: string) =>
                                     {{ $t('Coordinates') }}
                                 </dt>
                                 <dd class="font-medium tabular-nums">
-                                    {{ z.lat.toFixed(4) }},
-                                    {{ z.lng.toFixed(4) }}
+                                    {{ z.lat !== null && z.lng !== null ? `${z.lat.toFixed(4)}, ${z.lng.toFixed(4)}` : $t('Not set') }}
                                 </dd>
                             </div>
                             <div class="min-[380px]:col-span-2">
@@ -347,6 +347,7 @@ const dot = (status: string) =>
                         </div>
 
                         <a
+                            v-if="z.lat !== null && z.lng !== null"
                             :href="mapLink(z.lat, z.lng)"
                             target="_blank"
                             rel="noopener"

@@ -29,7 +29,8 @@ class InvoiceSchedulerTest extends TestCase
     {
         $zone = Zone::firstOrCreate(['slug' => 'z'], ['name' => 'Zone', 'town' => 'Douala', 'lat' => 4, 'lng' => 9]);
         $shop = Shop::create(['zone_id' => $zone->id, 'code' => $code, 'area_sqm' => 40, 'monthly_rent' => 100000, 'status' => ShopStatus::Paid, 'amenities' => []]);
-        $user = User::factory()->create(['role_id' => Role::firstOrCreate(['name' => 'Tenant'])->id]);
+        // No email address: this tenant is told by SMS.
+        $user = User::factory()->create(['email' => 'shop-'.$code.User::NO_EMAIL_DOMAIN, 'role_id' => Role::firstOrCreate(['name' => 'Tenant'])->id]);
         $tenant = Tenant::create(['user_id' => $user->id, 'business_name' => 'Shop '.$code, 'contact_name' => 'Owner', 'joined_date' => $start]);
 
         return Lease::create([
@@ -202,13 +203,13 @@ class InvoiceSchedulerTest extends TestCase
         $this->assertSame('2026-12-01', $lease->invoices()->first()->notified_at->toDateString());
     }
 
-    public function test_the_tenant_is_also_emailed_the_invoice_and_each_reminder(): void
+    public function test_a_tenant_with_an_email_gets_the_invoice_and_each_reminder_by_email_and_no_sms(): void
     {
         config(['services.payment_mail_test_to' => null]);
         \Illuminate\Support\Facades\Mail::fake();
-        $this->fakeSms();
+        $sms = $this->fakeSms();
         $lease = $this->lease('2026-01-01');
-        $lease->tenant->user->update(['phone' => '+237600000111']);
+        $lease->tenant->user->update(['phone' => '+237600000111', 'email' => 'shop@example.com']);
 
         $this->run_on('2026-01-01');
         \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\BillingEmail::class, fn ($m) => str_contains($m->envelope()->subject, 'invoice') && $m->hasTo($lease->tenant->user->email));
@@ -216,6 +217,8 @@ class InvoiceSchedulerTest extends TestCase
         $this->run_on('2026-01-15');
         \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\BillingEmail::class, 2);
         \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\BillingEmail::class, fn ($m) => str_contains($m->envelope()->subject, 'overdue'));
+        $this->assertSame([], $sms->sent);
+        $this->assertSame('Email', \App\Models\Reminder::latest('id')->first()->channel->value);
     }
 
     public function test_a_failed_sms_is_retried_by_the_next_run(): void

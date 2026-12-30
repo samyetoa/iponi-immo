@@ -142,8 +142,8 @@ const submit = () => {
         }
     }
     const tenantName =
-        state.tenants.find((t) => t.id === tenantId)?.businessName ||
-        form.businessName;
+        state.tenants.find((t) => t.id === tenantId)?.contactName ||
+        form.contactName;
     done.value.push({
         tenant: tenantName,
         shops: shopCodes,
@@ -404,7 +404,7 @@ const submit = () => {
                         :key="t.id"
                         :value="t.id"
                     >
-                        {{ t.businessName }}
+                        {{ t.contactName }} · {{ t.phone }}
                     </option>
                 </select>
             </div>
@@ -413,16 +413,15 @@ const submit = () => {
                 class="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3"
             >
                 <input
-                    v-model="form.businessName"
+                    v-model="form.contactName"
                     required
-                    :placeholder="$t('Business name')"
+                    :placeholder="$t('Tenant name')"
                     :class="inputCls"
                     class="col-span-2"
                 />
                 <input
-                    v-model="form.contactName"
-                    required
-                    :placeholder="$t('Contact person')"
+                    v-model="form.businessName"
+                    :placeholder="$t('Company (optional)')"
                     :class="inputCls"
                 />
                 <input

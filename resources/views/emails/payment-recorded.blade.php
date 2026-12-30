@@ -11,7 +11,7 @@
 
     <p style="margin:0 0 16px;">
         A payment of <strong>{{ $money($r->amount_paid) }}</strong> was recorded{{ $recordedBy ? ' by '.$recordedBy : '' }}
-        for <strong>{{ $r->tenant_business_name }}</strong> (shop {{ $r->shop_code }}, invoice {{ $r->invoice_number }}).
+        for <strong>{{ $r->tenantName() }}</strong> (shop {{ $r->shop_code }}, invoice {{ $r->invoice_number }}).
     </p>
 
     <p style="margin:0 0 16px;">

@@ -52,7 +52,7 @@ const activeFilterCount = computed(
 );
 
 const tenantName = (i: { tenantId: string }) =>
-    getTenantById(i.tenantId)?.businessName ?? '—';
+    getTenantById(i.tenantId)?.contactName ?? '—';
 const overdue = computed(() =>
     state.invoices
         .filter((i) => i.status === 'Overdue' && balanceOf(i) > 0)

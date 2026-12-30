@@ -13,7 +13,7 @@ class CollectionReportPdf
     /** @return array<string, mixed> */
     private function settings(): array
     {
-        $d = ['templates' => ['report' => 'classic'], 'paper' => 'A4', 'orientation' => 'portrait', 'accent' => '#0071E3', 'showLogo' => true, 'showSignature' => true, 'footer' => ''];
+        $d = ['templates' => ['report' => 'classic'], 'paper' => 'A4', 'orientation' => 'portrait', 'accent' => __('#0071E3'), 'showLogo' => true, 'showSignature' => true, 'footer' => ''];
 
         return [
             'pdf' => array_replace_recursive($d, (array) Setting::get('pdf', [])),
@@ -68,7 +68,7 @@ class CollectionReportPdf
         $names = User::whereIn('id', array_filter(array_keys($map)))->pluck('name', 'id');
         $rows = [];
         foreach ($map as $id => $g) {
-            $rows[] = $g + ['id' => (string) $id, 'name' => $names[$id] ?? 'No collector (online)'];
+            $rows[] = $g + ['id' => (string) $id, 'name' => $names[$id] ?? __('No collector (online)')];
         }
         usort($rows, fn ($a, $b) => $b['collected'] <=> $a['collected']);
 
@@ -98,8 +98,8 @@ class CollectionReportPdf
         $L = 40.0;
         $R = $W - 40;
         $money = fn (int $n) => number_format($n, 0, ',', ' ');
-        $label = $period === 'all' ? 'All time' : (strlen($period) === 4 ? 'Year '.$period : date('F Y', strtotime($period.'-01')));
-        $cols = [['Collector', 0, false], ['Cash', .52, true], ['Mobile Money', .64, true], ['Bank', .76, true], ['Collected', .88, true], ['Share', 1, true]];
+        $label = $period === 'all' ? __('All time') : (strlen($period) === 4 ? __('Year :year', ['year' => $period]) : ucfirst(\Illuminate\Support\Carbon::parse($period.'-01')->locale(app()->getLocale())->translatedFormat('F Y')));
+        $cols = [[__('Collector'), 0, false], [__('Cash'), .52, true], [__('Mobile Money'), .64, true], [__('Bank'), .76, true], [__('Collected'), .88, true], [__('Share'), 1, true]];
         $cx = fn (float $f) => $L + ($R - $L) * $f;
         $ink = [0.11, 0.11, 0.12];
 
@@ -108,18 +108,18 @@ class CollectionReportPdf
             $name = $cfg['showLogo'] ? $app['company'] : '';
             if ($tpl === 'modern') {
                 $pdf->rect(0, $H - 70, $W, 70, $accent);
-                $pdf->text($L, $H - 42, $name, 16, true, 0, [1, 1, 1])->textRight($R, $H - 42, 'COLLECTIONS', 14, true, 0, [1, 1, 1]);
+                $pdf->text($L, $H - 42, $name, 16, true, 0, [1, 1, 1])->textRight($R, $H - 42, __('COLLECTIONS'), 14, true, 0, [1, 1, 1]);
                 $y = $H - 100;
             } else {
-                $pdf->text($L, $H - 50, $name, 16, true, 0, $tpl === 'minimal' ? $ink : $accent)->textRight($R, $H - 50, 'COLLECTIONS', 14, true, 0, $tpl === 'minimal' ? $ink : $accent);
+                $pdf->text($L, $H - 50, $name, 16, true, 0, $tpl === 'minimal' ? $ink : $accent)->textRight($R, $H - 50, __('COLLECTIONS'), 14, true, 0, $tpl === 'minimal' ? $ink : $accent);
                 if ($tpl === 'classic') {
                     $pdf->rect($L, $H - 62, $R - $L, 1.2, $accent);
                 }
                 $y = $H - 90;
             }
-            $pdf->text($L, $y, 'Collections by collector', 12, true)->textRight($R, $y, $label, 10, false, 0.4);
+            $pdf->text($L, $y, __('Collections by collector'), 12, true)->textRight($R, $y, $label, 10, false, 0.4);
             $y -= 16;
-            $pdf->text($L, $y, 'Zone: '.($zoneName ?? 'All zones'), 9, false, 0.4);
+            $pdf->text($L, $y, __('Zone: :name', ['name' => $zoneName ?? __('All zones')]), 9, false, 0.4);
             $y -= 26;
         };
         $head = function () use (&$y, $pdf, $tpl, $accent, $cols, $cx, $L, $R, $ink) {
@@ -168,21 +168,21 @@ class CollectionReportPdf
             $y -= 30;
         }
         if (! $rows) {
-            $pdf->text($L + 4, $y, 'No collections for this period.', 10, false, 0.5);
+            $pdf->text($L + 4, $y, __('No collections for this period.'), 10, false, 0.5);
         }
 
         $y -= 6;
         $pdf->rule($y + 12, $L, $R);
         $rate = $tot['collected'] ? 100 : 0;
-        $pdf->text($L + 4, $y - 6, 'TOTAL', 11, true, 0, $accent);
+        $pdf->text($L + 4, $y - 6, __('TOTAL'), 11, true, 0, $accent);
         foreach ([['cash', .52], ['momo', .64], ['bank', .76], ['collected', .88]] as [$k, $f]) {
             $pdf->textRight($cx($f), $y - 6, $money($tot[$k]), 11, true, 0, $accent);
         }
         $pdf->textRight($cx(1), $y - 6, $rate.'%', 11, true, 0, $accent);
-        $pdf->text($L + 4, $y - 24, 'Amounts in '.$app['currency'].'. Billed in period: '.$money($billed).'.', 8, false, 0.5);
+        $pdf->text($L + 4, $y - 24, __('Amounts in :currency. Billed in period: :billed.', ['currency' => $app['currency'], 'billed' => $money($billed)]), 8, false, 0.5);
 
         if ($cfg['showSignature']) {
-            $pdf->rule(95, $L, $L + 150)->text($L, 83, 'Signature', 8, false, 0.5);
+            $pdf->rule(95, $L, $L + 150)->text($L, 83, __('Signature'), 8, false, 0.5);
         }
         if (! empty($cfg['footer'])) {
             $pdf->text($L, 45, (string) $cfg['footer'], 8, false, 0.5);

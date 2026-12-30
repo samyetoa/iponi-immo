@@ -955,7 +955,7 @@ const daysOpen = (r: Issue) =>
                                                                                     ?.tenantId ??
                                                                                     null,
                                                                             )
-                                                                                ?.businessName ??
+                                                                                ?.contactName ??
                                                                             $t(
                                                                                 'Vacant',
                                                                             )

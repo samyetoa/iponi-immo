@@ -54,12 +54,12 @@ const filtered = computed(() => {
         .filter(
             (r) =>
                 inTab(r, tab.value) &&
-                (!tenantF.value || r.tenantBusinessName === tenantF.value) &&
+                (!tenantF.value || r.tenantContactName === tenantF.value) &&
                 (!shopF.value || r.shopCode === shopF.value) &&
                 (!fromF.value || r.paidAt.slice(0, 10) >= fromF.value) &&
                 (!toF.value || r.paidAt.slice(0, 10) <= toF.value) &&
                 (!s ||
-                    `${r.receiptNumber} ${r.tenantBusinessName} ${r.shopCode} ${r.invoiceNumber} ${r.referenceId}`
+                    `${r.receiptNumber} ${r.tenantContactName} ${r.shopCode} ${r.invoiceNumber} ${r.referenceId}`
                         .toLowerCase()
                         .includes(s)),
         );
@@ -237,7 +237,7 @@ function openFilters() {
                             <span class="min-w-0 flex-1">
                                 <span
                                     class="block truncate text-[15.5px] leading-5 font-bold"
-                                    >{{ r.tenantBusinessName }}</span
+                                    >{{ r.tenantContactName }}</span
                                 >
                                 <span
                                     class="mt-0.5 flex items-center gap-1.5 truncate text-[12.5px] text-[#737373]"

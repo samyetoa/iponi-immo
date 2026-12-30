@@ -81,7 +81,8 @@ class LeaseRentTest extends TestCase
             }
         };
         $this->app->instance(SmsSender::class, $sms);
-        Tenant::where('slug', 'ten-techhub')->firstOrFail()->user->update(['phone' => '+237600000222']);
+        // No email address: this tenant is told by SMS.
+        Tenant::where('slug', 'ten-techhub')->firstOrFail()->user->update(['phone' => '+237600000222', 'email' => 'techhub'.User::NO_EMAIL_DOMAIN]);
 
         $this->actingAs($this->admin)->post('/subscriptions', $this->payload())->assertSessionHasNoErrors();
 
@@ -124,13 +125,44 @@ class LeaseRentTest extends TestCase
         $tenant = Tenant::where('slug', 'ten-new-shop-abc')->firstOrFail();
         $this->assertSame('Tenant', $tenant->user->role->name);
         $this->assertSame('fr', $tenant->language);
-        $this->assertSame('NS', $tenant->avatar_initials);
+        $this->assertSame('AL', $tenant->avatar_initials);
         $this->assertSame('+237600000001', $tenant->user->phone);
         $this->assertFalse(Hash::check('x', $tenant->user->password));
 
         $this->actingAs($this->admin)->post('/subscriptions', $this->payload([
             'shopId' => 'shop-a09', 'tenantId' => 'ten-no-phone', 'newTenant' => ['businessName' => 'No Phone', 'contactName' => 'Bo', 'email' => 'bo@x.cm', 'language' => 'en'],
         ]))->assertSessionHasErrors('newTenant.phone');
+    }
+
+    public function test_a_tenant_without_a_company_is_known_by_their_name(): void
+    {
+        $this->actingAs($this->admin)->post('/subscriptions', $this->payload([
+            'tenantId' => 'ten-ada-lo-abc', 'newTenant' => ['businessName' => '', 'contactName' => 'Ada Lo', 'phone' => '+237600000009', 'category' => 'Retail', 'language' => 'en'],
+        ]))->assertSessionHasNoErrors();
+
+        $tenant = Tenant::where('slug', 'ten-ada-lo-abc')->firstOrFail();
+        $this->assertSame('', $tenant->business_name);
+        $this->assertDatabaseHas('activity_logs', ['action' => 'lease.created', 'description' => 'Rented shop A-05 to Ada Lo']);
+
+        // The invoice PDF is made out to the person, with no second "Attn" line.
+        $invoice = $tenant->invoices()->firstOrFail();
+        $pdf = app(\App\Services\InvoicePdf::class)->render($invoice);
+        $this->assertStringContainsString('Ada Lo', $pdf);
+        $this->assertStringNotContainsString('Attn', $pdf);
+    }
+
+    public function test_the_tenant_name_is_used_even_when_there_is_a_company(): void
+    {
+        $tenant = Tenant::where('slug', 'ten-techhub')->with('user')->firstOrFail();
+        $edit = ['businessName' => 'TechHub', 'contactName' => 'Paul Essomba', 'category' => 'Retail', 'language' => 'en', 'phone' => $tenant->user->phone, 'email' => $tenant->user->email];
+        $this->actingAs($this->admin)->patch('/tenants/ten-techhub', $edit)->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('activity_logs', ['action' => 'tenant.updated', 'description' => 'Updated tenant Paul Essomba']);
+        $this->assertSame('Paul Essomba', $tenant->user->fresh()->name);
+
+        // The company can be removed, the name cannot.
+        $this->actingAs($this->admin)->patch('/tenants/ten-techhub', ['businessName' => null] + $edit)->assertSessionHasNoErrors();
+        $this->assertSame('', $tenant->fresh()->business_name);
+        $this->actingAs($this->admin)->patch('/tenants/ten-techhub', ['contactName' => ''] + $edit)->assertSessionHasErrors('contactName');
     }
 
     public function test_a_new_tenant_gets_their_password_by_sms_in_their_language(): void
@@ -148,8 +180,8 @@ class LeaseRentTest extends TestCase
         });
 
         $this->actingAs($this->admin)->post('/subscriptions', $this->payload([
-            'tenantId' => 'ten-sms-fr', 'newTenant' => ['businessName' => 'Chez Ada', 'contactName' => 'Ada Lo', 'phone' => '+237600000002', 'email' => 'ada@chez.cm', 'language' => 'fr'],
-        ]))->assertSessionHasNoErrors()->assertInertiaFlash('welcomeSms', ['name' => 'Chez Ada', 'phone' => '+237600000002', 'sent' => true]);
+            'tenantId' => 'ten-sms-fr', 'newTenant' => ['businessName' => 'Chez Ada', 'contactName' => 'Ada Lo', 'phone' => '+237600000002', 'language' => 'fr'],
+        ]))->assertSessionHasNoErrors()->assertInertiaFlash('welcomeSms', ['name' => 'Ada Lo', 'phone' => '+237600000002', 'channel' => 'sms', 'sent' => true]);
 
         $welcome = collect($sent)->first(fn ($m) => $m[0] === '+237600000002' && str_contains($m[1], 'mot de passe'));
         $this->assertNotNull($welcome, 'The password SMS is in French');
@@ -157,6 +189,30 @@ class LeaseRentTest extends TestCase
         $tenant = Tenant::where('slug', 'ten-sms-fr')->firstOrFail();
         $this->assertTrue(Hash::check(rtrim($m[1], ',.'), $tenant->user->password), 'The texted password signs in');
         $this->assertNotNull($tenant->sign_in_sent_at);
+    }
+
+    public function test_a_new_tenant_with_an_email_gets_their_password_by_email_and_no_sms(): void
+    {
+        config(['services.payment_mail_test_to' => null]);
+        \Illuminate\Support\Facades\Mail::fake();
+        $sent = [];
+        $this->app->instance(SmsSender::class, new class($sent) implements SmsSender
+        {
+            /** @param  list<array{0: string, 1: string}>  $sent */
+            public function __construct(private array &$sent) {}
+
+            public function send(string $phone, string $message): void
+            {
+                $this->sent[] = [$phone, $message];
+            }
+        });
+
+        $this->actingAs($this->admin)->post('/subscriptions', $this->payload([
+            'tenantId' => 'ten-mail', 'newTenant' => ['businessName' => 'Chez Ada', 'contactName' => 'Ada Lo', 'phone' => '+237600000002', 'email' => 'ada@chez.cm', 'language' => 'fr'],
+        ]))->assertSessionHasNoErrors()->assertInertiaFlash('welcomeSms', ['name' => 'Ada Lo', 'phone' => 'ada@chez.cm', 'channel' => 'email', 'sent' => true]);
+
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\BillingEmail::class, fn ($m) => $m->hasTo('ada@chez.cm') && str_contains($m->render(), 'mot de passe'));
+        $this->assertSame([], array_filter($sent, fn ($m) => $m[0] === '+237600000002'));
     }
 
     public function test_a_failed_password_sms_keeps_the_lease_and_tells_the_manager(): void
@@ -170,7 +226,7 @@ class LeaseRentTest extends TestCase
         });
 
         $this->actingAs($this->admin)->post('/subscriptions', $this->payload([
-            'tenantId' => 'ten-sms-ko', 'newTenant' => ['businessName' => 'No Signal', 'contactName' => 'Bo', 'phone' => '+237600000003', 'email' => 'bo@ns.cm', 'language' => 'en'],
+            'tenantId' => 'ten-sms-ko', 'newTenant' => ['businessName' => 'No Signal', 'contactName' => 'Bo', 'phone' => '+237600000003', 'language' => 'en'],
         ]))->assertSessionHasNoErrors()->assertInertiaFlash('welcomeSms.sent', false);
 
         $this->assertTrue(Tenant::where('slug', 'ten-sms-ko')->firstOrFail()->leases()->exists());

@@ -12,7 +12,7 @@ const r = computed(() => state.receipts.find((x) => x.id === props.id)!);
 const rows = computed(() => [
     ['Receipt', r.value.receiptNumber],
     ['Invoice', r.value.invoiceNumber],
-    ['Tenant', r.value.tenantBusinessName],
+    ['Tenant', r.value.tenantContactName],
     ['Shop', r.value.shopCode],
     ['Period', r.value.periodLabel],
     ['Method', r.value.paymentMethod],

@@ -132,11 +132,15 @@ class FinanceTest extends TestCase
 
         $invoice = $this->unpaidInvoice('A-02');
         $tenant = $invoice->lease->tenant;
+        // No email address: this tenant is told by SMS.
+        $tenant->user->update(['email' => 'a02'.User::NO_EMAIL_DOMAIN]);
 
         $this->actingAs($this->admin)->post("/invoices/{$invoice->slug}/payments", ['amount' => 50000, 'paymentMethod' => 'Cash'])->assertSessionHasNoErrors();
 
-        $this->assertCount(1, $sms->sent);
-        [$phone, $message] = $sms->sent[0];
+        $toTenant = array_values(array_filter($sms->sent, fn ($m) => $m[0] === $tenant->user->phone));
+        $this->assertCount(1, $toTenant);
+        [$phone, $message] = $toTenant[0];
+        $before = count($sms->sent);
         $receipt = Receipt::latest('id')->firstOrFail();
         $this->assertSame($tenant->user->phone, $phone);
         $this->assertStringContainsString('50 000 FCFA', $message);
@@ -160,7 +164,7 @@ class FinanceTest extends TestCase
 
         // A refused payment sends nothing.
         $this->actingAs($this->admin)->post("/invoices/{$invoice->slug}/payments", ['amount' => 0, 'paymentMethod' => 'Cash'])->assertSessionHasErrors('amount');
-        $this->assertCount(1, $sms->sent);
+        $this->assertCount($before, $sms->sent);
     }
 
     public function test_an_overpayment_is_capped_and_a_paid_invoice_refuses_more(): void

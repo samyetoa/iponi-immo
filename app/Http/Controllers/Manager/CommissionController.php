@@ -4,12 +4,7 @@ namespace App\Http\Controllers\Manager;
 
 use App\Http\Controllers\BoutikFlowController;
 use App\Models\CommissionBeneficiary;
-use App\Mail\BillingEmail;
-use App\Services\CommissionPdf;
 use App\Models\CommissionPayment;
-use App\Models\MessagingProvider;
-use App\Services\MessagingGate;
-use Illuminate\Support\Facades\Mail;
 use Throwable;
 use App\Models\Lease;
 use App\Models\Setting;
@@ -310,45 +305,23 @@ class CommissionController extends BoutikFlowController
             }
         }
 
+        // Beneficiaries are staff: told by SMS, never by email (Messenger).
+        $messenger = app(\App\Services\Messenger::class);
+        $money = fn (int $n) => number_format($n, 0, ',', ' ').' FCFA';
         foreach ($by as $userId => $row) {
             usort($row['lines'], fn ($a, $b) => strcmp($a['month'], $b['month']));
             $user = User::find($userId);
-            $to = config('services.payment_mail_test_to') ?: $user?->email;
-            if (! $to) {
+            if (! $user) {
                 continue;
             }
-            $money = fn (int $n) => number_format($n, 0, ',', ' ').' FCFA';
-            $lines = array_map(fn (array $l) => [
-                'ref' => $l['ref'],
-                'month' => Carbon::createFromFormat('Y-m-d', $l['month'].'-01')->format('F Y'),
-                'rate' => $l['rate'],
-                'amount' => $money($l['amount']),
-                'left' => $money($l['left']),
-                'settled' => $l['left'] <= 0,
-            ], $row['lines']);
+            $names = array_map(fn (array $l) => ucfirst(Carbon::createFromFormat('Y-m-d', $l['month'].'-01')->locale(app()->getLocale())->translatedFormat('F Y')), $row['lines']);
+            $when = count($names) > 3 ? $names[0].' – '.end($names) : implode(', ', $names);
             $left = (int) array_sum(array_column($row['lines'], 'left'));
-            // Subject: the months paid, in French (a long run of months is shortened).
-            $names = array_map(fn (array $l) => ucfirst(Carbon::createFromFormat('Y-m-d', $l['month'].'-01')->locale('fr')->translatedFormat('F Y')), $row['lines']);
-            $when = count($names) > 3 ? $names[0].' à '.end($names).' ('.count($names).' mois)' : implode(', ', $names);
-            $mail = new BillingEmail(($left > 0 ? 'Paiement partiel de commission de service : ' : 'Paiement de commission de service : ').$when, 'emails.commission-paid', [
-                'name' => $user->name,
-                'lines' => $lines,
-                'count' => count($lines),
-                'total' => $money((int) array_sum(array_column($row['lines'], 'amount'))),
-                'leftTotal' => $left > 0 ? $money($left) : null,
-                'recordedBy' => $recordedBy,
-                'paidAt' => now()->format('d/m/Y'),
-            ],
-                // The PDF receipt carries this beneficiary's own share of each month.
-                fn () => app(CommissionPdf::class)->render(array_map(function (array $l) use ($recordedBy) {
-                    $p = new CommissionPayment(['month' => $l['month'], 'reference' => $l['ref'], 'amount' => $l['amount'], 'due' => $l['due'], 'rent_total' => $l['rentTotal'], 'paid_at' => now()]);
-
-                    return $p->setRelation('payer', new User(['name' => $recordedBy]));
-                }, $row['lines']), $user->name),
-                ($row['lines'][0]['ref'] ?? 'commission').'.pdf',
-            );
+            $text = __('Iponi Immo: your service commission of :total for :months was paid on :date.', [
+                'total' => $money((int) array_sum(array_column($row['lines'], 'amount'))), 'months' => $when, 'date' => now()->format('d/m/Y'),
+            ]).($left > 0 ? ' '.__('Still due: :left.', ['left' => $money($left)]) : '');
             try {
-                (new MessagingGate)->send(MessagingProvider::EMAIL, $to, $mail->envelope()->subject, fn () => Mail::to($to)->send($mail));
+                $messenger->send($user, __('Service commission paid'), $text);
             } catch (Throwable $e) {
                 report($e);
             }
@@ -387,7 +360,7 @@ class CommissionController extends BoutikFlowController
                 'shop' => $l->shop->code,
                 'zone' => $l->shop->zone->name,
                 'zoneOverride' => $override !== null,
-                'tenant' => $l->tenant->business_name,
+                'tenant' => $l->tenant->displayName(),
                 'rent' => (int) $l->monthly_rent,
                 'rate' => $rate,
                 // Commission is only earned on rent that has actually been paid, month by month (caution is refundable, so it never counts).

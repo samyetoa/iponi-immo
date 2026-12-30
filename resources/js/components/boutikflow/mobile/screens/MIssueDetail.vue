@@ -63,7 +63,7 @@ const others = computed(() =>
 );
 const userName = (id: string) =>
     id.startsWith('tenant:')
-        ? (getTenantById(id.slice(7))?.businessName ?? 'Tenant')
+        ? (getTenantById(id.slice(7))?.contactName ?? 'Tenant')
         : (users.find((u) => u.id === id)?.name ?? '—');
 const ref8 = computed(() =>
     issue.value
@@ -822,7 +822,7 @@ const H = 'text-[11.5px] font-semibold tracking-wide text-[#737373] uppercase';
                                     {{ $t('Occupant') }}
                                 </dt>
                                 <dd class="truncate font-medium">
-                                    {{ tenant?.businessName ?? $t('Vacant') }}
+                                    {{ tenant?.contactName ?? $t('Vacant') }}
                                 </dd>
                             </div>
                         </dl>

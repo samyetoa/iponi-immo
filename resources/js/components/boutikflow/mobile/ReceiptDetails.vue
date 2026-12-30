@@ -19,7 +19,7 @@ const sec =
         <section>
             <p :class="sec" class="mb-1.5">{{ $t('Payer') }}</p>
             <p class="text-[14px] leading-5 font-semibold">
-                {{ r.tenantBusinessName }}
+                {{ r.tenantContactName }}
             </p>
             <p class="text-[12.5px] text-[#737373]">
                 {{ r.tenantContactName }}

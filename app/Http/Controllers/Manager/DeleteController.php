@@ -183,7 +183,7 @@ class DeleteController extends Controller
         return match ($type) {
             'zone' => $record->name,
             'shop' => $record->code,
-            'tenant' => $record->business_name,
+            'tenant' => $record->displayName(),
             'lease' => $record->shop?->code ?? (string) $record->id,
             'invoice' => $record->invoice_number,
             'workOrder' => $record->title ?? "#{$record->id}",

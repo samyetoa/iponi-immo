@@ -97,17 +97,17 @@ const tap = (fn: () => void) => {
                 @click="tap(() => push('TProfile'))"
             >
                 <AvatarInitialsComponent
-                    :name="t.businessName"
+                    :name="t.contactName"
                     size="xl"
                     class="shrink-0"
                 />
                 <span class="min-w-0 flex-1">
                     <span
                         class="block truncate text-[19px] leading-6 font-bold tracking-tight"
-                        >{{ t.businessName }}</span
+                        >{{ t.contactName }}</span
                     >
                     <span class="block truncate text-[13px] text-[#737373]"
-                        >{{ t.contactName }} · {{ t.category }}</span
+                        >{{ $t('Tenant') }} · {{ t.phone }}</span
                     >
                 </span>
                 <ChevronRight :size="20" class="shrink-0 text-[#a3a3a3]" />

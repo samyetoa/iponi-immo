@@ -80,7 +80,7 @@ const statusColor = (i: Invoice) => {
     return st === 'Partial' ? COLORS.orange : '#0ea5e9';
 };
 const tenantName = (i: Invoice) =>
-    getTenantById(i.tenantId)?.businessName ?? '—';
+    getTenantById(i.tenantId)?.contactName ?? '—';
 const balance = (i: Invoice) => Math.max(0, i.amountDue - i.amountPaid);
 const pct = (i: Invoice) =>
     i.amountPaid > 0

@@ -242,7 +242,7 @@ const sections = computed<NavSection[]>(() =>
                           label: 'My Profile',
                           icon: UserRound,
                           children: [
-                              { label: 'Business & contact', tab: 'profile' },
+                              { label: 'My details', tab: 'profile' },
                           ],
                       },
                   ],
@@ -445,7 +445,7 @@ const off = 'text-slate-600 hover:bg-slate-100 hover:text-slate-900';
                         <span class="truncate text-xs text-slate-500">{{
                             role === 'manager'
                                 ? actingUser.role
-                                : currentTenant.businessName
+                                : $t('Tenant')
                         }}</span>
                     </div>
                     <button

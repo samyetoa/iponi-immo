@@ -349,7 +349,7 @@ const h =
                     <h2
                         class="truncate text-[20px] leading-6 font-bold tracking-tight"
                     >
-                        {{ tenant?.businessName }}
+                        {{ tenant?.contactName }}
                     </h2>
                     <div class="mt-1.5 flex flex-wrap gap-1.5">
                         <MPill :color="COLORS.grey">{{
@@ -809,9 +809,6 @@ const h =
                     />
                     <div class="min-w-0">
                         <p class="truncate text-[15px] leading-5 font-bold">
-                            {{ tenant.businessName }}
-                        </p>
-                        <p class="text-[13px] text-[#737373]">
                             {{ tenant.contactName }}
                         </p>
                     </div>

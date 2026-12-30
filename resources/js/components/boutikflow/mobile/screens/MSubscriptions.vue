@@ -36,7 +36,7 @@ const open = ref<Set<string>>(new Set());
 const PER = 8;
 const page = ref(1);
 
-const tenantName = (l: Lease) => getTenantById(l.tenantId)?.businessName ?? '—';
+const tenantName = (l: Lease) => getTenantById(l.tenantId)?.contactName ?? '—';
 const inTab = (l: Lease, t: Tab) => t === 'All' || l.status === t;
 // Counts are per subscriber (one tenant with 3 shops counts once), like the desktop tabs.
 const tabCount = (t: Tab) =>

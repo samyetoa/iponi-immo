@@ -121,7 +121,7 @@ const activeFilterCount = computed(
 );
 
 const tenantName = (i: Invoice) =>
-    getTenantById(i.tenantId)?.businessName ?? '—';
+    getTenantById(i.tenantId)?.contactName ?? '—';
 const balance = (i: Invoice) => Math.max(0, i.amountDue - i.amountPaid);
 const tenantOpts = computed(() =>
     [...new Set(state.invoices.map(tenantName))].sort(),
@@ -244,7 +244,7 @@ const fill = (i: Invoice) => (i.amountPaid > 0 ? Math.max(4, pct(i)) : 0);
 
 // ── Create / generate invoices ──
 const leaseLabel = (l: (typeof state.leases)[number]) =>
-    `${l.shopCode} · ${getTenantById(l.tenantId)?.businessName ?? '—'}`;
+    `${l.shopCode} · ${getTenantById(l.tenantId)?.contactName ?? '—'}`;
 const genOpen = ref(false);
 const toBill = computed(() => leasesToBill());
 const openGenerate = () => {

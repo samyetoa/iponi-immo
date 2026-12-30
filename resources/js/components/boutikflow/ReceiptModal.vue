@@ -215,7 +215,7 @@ const qr = computed(() => {
                                                 </p>
                                                 <p class="font-semibold">
                                                     {{
-                                                        receipt.tenantBusinessName
+                                                        receipt.tenantContactName
                                                     }}
                                                 </p>
                                                 <p

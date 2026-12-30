@@ -238,7 +238,7 @@ class Catalog
             $user->isAdministrator() => ['admin', self::DEPENDS[$list]],
             default => ['user'.$user->id, [...self::DEPENDS[$list], ...self::ACCESS]],
         };
-        $key = "catalog:{$list}:{$scope}";
+        $key = "catalog:v2:{$list}:{$scope}";
         $stamp = self::stamp(array_values(array_unique($tables)));
 
         $hit = Cache::get($key);
@@ -422,8 +422,9 @@ class Catalog
             'location' => $z->location ?? '',
             'address' => $z->address ?? '',
             'town' => $z->town ?? '',
-            'lat' => (float) $z->lat,
-            'lng' => (float) $z->lng,
+            // Optional: a zone can be created without its location.
+            'lat' => $z->lat !== null ? (float) $z->lat : null,
+            'lng' => $z->lng !== null ? (float) $z->lng : null,
             'managerId' => (string) ($z->manager_id ?? ''),
         ])->all();
     }
@@ -470,7 +471,7 @@ class Catalog
                 // Lease history from the database, newest first.
                 'leases' => $s->leases->sortByDesc('start_date')->values()->map(fn (Lease $l) => [
                     'key' => 'lease-'.$l->id,
-                    'name' => $l->tenant->business_name,
+                    'name' => $l->tenant->displayName(),
                     'contact' => $l->tenant->contact_name,
                     'tenantId' => (string) $l->tenant_id,
                     'from' => $l->start_date->toDateString(),
@@ -562,13 +563,14 @@ class Catalog
         return $tenants->map(fn (Tenant $t) => [
             'id' => $t->slug ?? (string) $t->id,
             'businessName' => $t->business_name,
-            'contactName' => $t->contact_name,
+            // The name shown everywhere; businessName (the company) is optional.
+            'contactName' => $t->displayName(),
             'phone' => $t->user->phone ?? '',
             'email' => $t->user->email,
             'category' => $t->category ?? '',
             'language' => $t->language,
             'joinedDate' => $t->joined_date->toDateString(),
-            'avatarInitials' => $t->avatar_initials ?? '',
+            'avatarInitials' => self::initials($t->displayName()),
             'accentColor' => $t->accent_color,
             'lastSeen' => $t->user->last_seen_at?->toIso8601String(),
             'logins' => ($logins[$t->user_id] ?? collect())->take(12)->map(fn (ActivityLog $l) => [
@@ -578,6 +580,12 @@ class Catalog
                 'mobile' => (bool) preg_match('/Mobile|Android|iPhone/i', (string) $l->user_agent),
             ])->values()->all(),
         ])->all();
+    }
+
+    /** "Marie Ngo" gives "MN". */
+    private static function initials(string $name): string
+    {
+        return collect(preg_split('/\s+/', trim($name)) ?: [])->take(2)->map(fn (string $w) => mb_strtoupper(mb_substr($w, 0, 1)))->join('');
     }
 
     /** A short "Browser · System" label from a user agent. */
@@ -823,7 +831,7 @@ class Catalog
             'complexName' => $r->zone_name,
             'tenantId' => self::tenantKey($tenants[$payers[$r->payment_id]]),
             'tenantBusinessName' => $r->tenant_business_name,
-            'tenantContactName' => $r->tenant_contact_name,
+            'tenantContactName' => $r->tenant_contact_name ?: $r->tenant_business_name,
             'periodLabel' => $r->period_label,
             'amountPaid' => $r->amount_paid,
             'previousBalance' => $r->previous_balance,
@@ -862,7 +870,7 @@ class Catalog
             'invoiceId' => $r->invoice->slug ?? 'inv-'.$r->invoice_id,
             'invoiceNumber' => $r->invoice_number,
             'tenantId' => self::tenantKey($r->invoice->lease->tenant),
-            'tenantName' => $r->tenant_name,
+            'tenantName' => $r->invoice->lease->tenant->displayName(),
             'shopCode' => $r->shop_code,
             'channel' => $r->channel->value,
             'level' => $r->level->value,

@@ -106,7 +106,7 @@ const tabCount = (t: Tab) => state.shops.filter((s) => inTab(s, t)).length;
 const filtered = computed(() => {
     const s = q.value.trim().toLowerCase();
     return state.shops.filter((x) => {
-        const name = getTenantById(x.tenantId)?.businessName ?? '';
+        const name = getTenantById(x.tenantId)?.contactName ?? '';
         return (
             inTab(x, tab.value) &&
             (!complexF.value || x.complexId === complexF.value) &&
@@ -205,7 +205,7 @@ const exportCsv = (only = false) => {
             s.floor,
             s.areaSqm,
             s.monthlyRent,
-            getTenantById(s.tenantId)?.businessName ?? '',
+            getTenantById(s.tenantId)?.contactName ?? '',
             shopStatusStyle[s.status].label,
         ]),
     ]
@@ -583,14 +583,14 @@ const exportCsv = (only = false) => {
                                         <AvatarInitialsComponent
                                             :name="
                                                 getTenantById(s.tenantId)!
-                                                    .businessName
+                                                    .contactName
                                             "
                                             size="sm"
                                             variant="soft"
                                         /><div class="min-w-0">
                                             <span class="block text-slate-700">{{
                                                 getTenantById(s.tenantId)!
-                                                    .businessName
+                                                    .contactName
                                             }}</span>
                                             <span
                                                 v-if="leaseOf(s)?.activity"
@@ -876,7 +876,7 @@ const exportCsv = (only = false) => {
                                                                             getTenantById(
                                                                                 s.tenantId,
                                                                             )!
-                                                                                .businessName
+                                                                                .contactName
                                                                         "
                                                                         size="sm"
                                                                         variant="soft"
@@ -888,7 +888,7 @@ const exportCsv = (only = false) => {
                                                                             getTenantById(
                                                                                 s.tenantId,
                                                                             )!
-                                                                                .businessName
+                                                                                .contactName
                                                                         }}
                                                                     </p>
                                                                 </div>
@@ -1118,7 +1118,7 @@ const exportCsv = (only = false) => {
                         class="mt-3 truncate border-t border-slate-100 pt-3 text-sm font-medium"
                     >
                         {{
-                            getTenantById(s.tenantId)?.businessName ??
+                            getTenantById(s.tenantId)?.contactName ??
                             $t('— Vacant —')
                         }}
                     </p>

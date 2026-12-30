@@ -20,24 +20,29 @@ const icon = (z: Zone) =>
         html: `<div class="zm-marker${z.id === props.selectedId ? ' is-active' : ''}"><svg viewBox="0 0 24 24" width="30" height="38"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" fill="currentColor" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="10" r="2.6" fill="#fff"/></svg><span class="zm-label">${esc(z.name)}</span></div>`,
     });
 
+/** A zone's map position, or null when its coordinates were never filled in. */
+const pos = (z: Zone): [number, number] | null =>
+    z.lat == null || z.lng == null || (!z.lat && !z.lng) ? null : [z.lat, z.lng];
+
 const syncMarkers = () => {
     if (!map) return;
-    const ids = new Set(props.zones.map((z) => z.id));
+    const ids = new Set(props.zones.filter((z) => pos(z)).map((z) => z.id));
     for (const [id, m] of markers)
         if (!ids.has(id)) {
             m.remove();
             markers.delete(id);
         }
     for (const z of props.zones) {
-        if (!z.lat && !z.lng) continue;
+        const at = pos(z);
+        if (!at) continue;
         let m = markers.get(z.id);
         if (!m) {
-            m = L.marker([z.lat, z.lng], { icon: icon(z) })
+            m = L.marker(at, { icon: icon(z) })
                 .addTo(map)
                 .on('click', () => emit('select', z.id));
             markers.set(z.id, m);
         } else {
-            m.setLatLng([z.lat, z.lng]).setIcon(icon(z));
+            m.setLatLng(at).setIcon(icon(z));
         }
         m.setZIndexOffset(z.id === props.selectedId ? 1000 : 0);
     }
@@ -45,9 +50,10 @@ const syncMarkers = () => {
 
 const goToSelected = (animate = true) => {
     const z = props.zones.find((x) => x.id === props.selectedId);
-    if (!map || !z || (!z.lat && !z.lng)) return;
-    if (animate) map.flyTo([z.lat, z.lng], 16, { duration: 0.8 });
-    else map.setView([z.lat, z.lng], 16);
+    const at = z ? pos(z) : null;
+    if (!map || !at) return;
+    if (animate) map.flyTo(at, 16, { duration: 0.8 });
+    else map.setView(at, 16);
 };
 
 onMounted(() => {

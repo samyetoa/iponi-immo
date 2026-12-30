@@ -147,7 +147,7 @@ const readFile = async (event: Event) => {
 const importTotal = computed(() => imported.value.reduce((a, r) => a + (Number(String(r.oldDebt).replace(/\D/g, '')) || 0), 0));
 const submitImport = () =>
     save(imported.value, () => (importOpen.value = false), (byRow) => (importErrors.value = byRow));
-const PREVIEW: (keyof ExistingRow)[] = ['shopCode', 'businessName', 'phone', 'monthlyRent', 'startDate', 'paidUpTo', 'oldDebt', 'caution'];
+const PREVIEW: (keyof ExistingRow)[] = ['shopCode', 'contactName', 'phone', 'monthlyRent', 'startDate', 'paidUpTo', 'oldDebt', 'caution'];
 const titleOf = (key: keyof ExistingRow) => COLUMNS.find((c) => c[1] === key)?.[0] ?? key;
 </script>
 
@@ -203,14 +203,14 @@ const titleOf = (key: keyof ExistingRow) => COLUMNS.find((c) => c[1] === key)?.[
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         <tr v-for="e in rows" :key="e.id" :class="selected.has(e.tenantId) ? 'bg-bf-accent/[0.04]' : 'hover:bg-slate-50/70'">
-                            <td class="p-3.5 pl-6"><input type="checkbox" class="bf-check" :checked="selected.has(e.tenantId)" :aria-label="`Select ${e.businessName}`" @change="toggleSel(e.tenantId)" /></td>
+                            <td class="p-3.5 pl-6"><input type="checkbox" class="bf-check" :checked="selected.has(e.tenantId)" :aria-label="`Select ${e.contactName}`" @change="toggleSel(e.tenantId)" /></td>
                             <td class="p-3.5">
                                 <p class="font-bold tabular-nums">{{ e.shopCode }}</p>
                                 <p class="text-xs text-slate-400">{{ e.zone ?? '—' }}</p>
                             </td>
                             <td class="p-3.5">
-                                <p class="font-medium text-slate-900">{{ e.businessName }}</p>
-                                <p class="text-xs text-slate-400">{{ e.contactName }} · {{ e.phone }}</p>
+                                <p class="font-medium text-slate-900">{{ e.contactName }}</p>
+                                <p class="text-xs text-slate-400">{{ e.phone }}</p>
                             </td>
                             <td class="p-3.5 text-right tabular-nums">{{ formatFCFA(e.monthlyRent) }}</td>
                             <td class="p-3.5 text-slate-700">{{ formatDate(e.paidUpTo) }}</td>
@@ -271,21 +271,21 @@ const titleOf = (key: keyof ExistingRow) => COLUMNS.find((c) => c[1] === key)?.[
                     <label :class="labelCls">{{ $t('Tenant') }}</label>
                     <select v-model="form.tenantId" :class="inputCls" required>
                         <option value="" disabled>{{ $t('Choose a tenant') }}</option>
-                        <option v-for="t in tenantChoices" :key="t.id" :value="t.id">{{ t.businessName }} · {{ t.phone }}</option>
+                        <option v-for="t in tenantChoices" :key="t.id" :value="t.id">{{ t.contactName }} · {{ t.phone }}</option>
                     </select>
                     <p v-if="formErrors.tenantId" class="mt-1 text-xs text-rose-600">{{ formErrors.tenantId }}</p>
                 </div>
                 <template v-else>
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label :class="labelCls">{{ $t('Business name') }}</label>
-                            <input v-model="form.businessName" :class="inputCls" required />
-                            <p v-if="formErrors.businessName" class="mt-1 text-xs text-rose-600">{{ formErrors.businessName }}</p>
-                        </div>
-                        <div>
-                            <label :class="labelCls">{{ $t('Contact person') }}</label>
+                            <label :class="labelCls">{{ $t('Tenant name') }}</label>
                             <input v-model="form.contactName" :class="inputCls" required />
                             <p v-if="formErrors.contactName" class="mt-1 text-xs text-rose-600">{{ formErrors.contactName }}</p>
+                        </div>
+                        <div>
+                            <label :class="labelCls">{{ $t('Company (optional)') }}</label>
+                            <input v-model="form.businessName" :class="inputCls" />
+                            <p v-if="formErrors.businessName" class="mt-1 text-xs text-rose-600">{{ formErrors.businessName }}</p>
                         </div>
                     </div>
                     <div class="grid grid-cols-2 gap-3">

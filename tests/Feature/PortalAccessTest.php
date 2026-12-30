@@ -124,9 +124,11 @@ class PortalAccessTest extends TestCase
 
         foreach ([['Tenant', route('tenant.dashboard', absolute: false)], ['Property Manager', route('dashboard', absolute: false)]] as [$role, $expected]) {
             $user = $this->userWithRole($role);
+            // No email address: the sign-in code is texted.
+            $user->update(['email' => strtolower(str_replace(' ', '', $role)).User::NO_EMAIL_DOMAIN]);
 
             $this->post(route('login.store'), ['phone' => $user->phone, 'password' => 'password'])->assertRedirect(route('login.code'));
-            preg_match('/\b(\d{6})\b/', (string) end($sent), $m);
+            preg_match('/\b([A-Z0-9]{6})\b/', (string) end($sent), $m);
 
             $this->post(route('login.code.verify'), ['code' => $m[1]])->assertRedirect($expected);
             $this->assertAuthenticatedAs($user);

@@ -17,7 +17,7 @@ class PaymentRecorded extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(subject: $this->forAdmin
-            ? __('Payment recorded: :tenant, :amount FCFA', ['tenant' => $this->receipt->tenant_business_name, 'amount' => number_format($this->receipt->amount_paid, 0, ',', ' ')])
+            ? __('Payment recorded: :tenant, :amount FCFA', ['tenant' => $this->receipt->tenantName(), 'amount' => number_format($this->receipt->amount_paid, 0, ',', ' ')])
             : __('Your payment was received - receipt :receipt', ['receipt' => $this->receipt->receipt_number]));
     }
 

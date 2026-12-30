@@ -35,7 +35,7 @@ const submit = () => {
         preserveScroll: true,
         onSuccess: () => {
             Object.assign(t, { ...form, businessName: body.businessName });
-            pushToast(`${t.businessName} updated`, 'Tenant details saved', 'emerald');
+            pushToast(`${t.contactName} updated`, 'Tenant details saved', 'emerald');
             emit('close');
         },
         onError: (e) => {
@@ -50,12 +50,12 @@ const ico = 'pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/
 </script>
 
 <template>
-    <SlideOver :open="!!tenantId" :title="$t('Edit tenant')" :subtitle="tenant ? `${tenant.businessName} · ${$t(':a shops', { a: String(shopCount) })}` : $t('Update business and contact details.')" @close="emit('close')">
+    <SlideOver :open="!!tenantId" :title="$t('Edit tenant')" :subtitle="tenant ? `${tenant.contactName} · ${$t(':a shops', { a: String(shopCount) })}` : $t('Update tenant details.')" @close="emit('close')">
         <form id="tenant-form" class="space-y-5" @submit.prevent="submit">
             <div>
-                <label :class="labelCls">{{ $t('Business name') }}</label>
-                <div class="relative"><Building2 :class="ico" /><input v-model="form.businessName" required :class="inputCls" class="!pl-9" :placeholder="$t('Business name')" /></div>
-                <p v-if="errors.businessName" class="mt-1 text-xs text-rose-600">{{ errors.businessName }}</p>
+                <label :class="labelCls">{{ $t('Tenant name') }}</label>
+                <div class="relative"><UserRound :class="ico" /><input v-model="form.contactName" required :class="inputCls" class="!pl-9" :placeholder="$t('Tenant name')" /></div>
+                <p v-if="errors.contactName" class="mt-1 text-xs text-rose-600">{{ errors.contactName }}</p>
             </div>
             <div>
                 <label :class="labelCls">{{ $t('Category') }}</label>
@@ -64,9 +64,9 @@ const ico = 'pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/
                 <p v-if="errors.category" class="mt-1 text-xs text-rose-600">{{ errors.category }}</p>
             </div>
             <div>
-                <label :class="labelCls">{{ $t('Contact person') }}</label>
-                <div class="relative"><UserRound :class="ico" /><input v-model="form.contactName" required :class="inputCls" class="!pl-9" :placeholder="$t('Contact person')" /></div>
-                <p v-if="errors.contactName" class="mt-1 text-xs text-rose-600">{{ errors.contactName }}</p>
+                <label :class="labelCls">{{ $t('Company (optional)') }}</label>
+                <div class="relative"><Building2 :class="ico" /><input v-model="form.businessName" :class="inputCls" class="!pl-9" :placeholder="$t('Company (optional)')" /></div>
+                <p v-if="errors.businessName" class="mt-1 text-xs text-rose-600">{{ errors.businessName }}</p>
             </div>
             <div class="grid gap-5 sm:grid-cols-2">
                 <div>

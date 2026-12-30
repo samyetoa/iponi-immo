@@ -6,8 +6,9 @@ export interface Zone {
     location: string; // district / neighbourhood
     address: string;
     town: string;
-    lat: number;
-    lng: number;
+    /** Optional: null when the zone was created without its location. */
+    lat: number | null;
+    lng: number | null;
     managerId: string; // user responsible for rent collection
 }
 

@@ -25,7 +25,7 @@ class GenerateInvoicesCommand extends Command
             $invoice->loadMissing('lease.shop', 'lease.tenant');
             $activity->record('invoice.created', "Automatically issued invoice {$invoice->invoice_number} for shop {$invoice->lease->shop->code}", $invoice, [
                 'amount_due' => $invoice->amount_due, 'due_date' => $invoice->due_date->toDateString(),
-                'period' => $invoice->period_label, 'tenant' => $invoice->lease->tenant->business_name, 'automatic' => true,
+                'period' => $invoice->period_label, 'tenant' => $invoice->lease->tenant->displayName(), 'automatic' => true,
             ]);
         }
 

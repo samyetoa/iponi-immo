@@ -93,10 +93,10 @@ const unpaid = computed(
                         </div>
                         <div>
                             <p class="font-semibold">
-                                {{ tenant.businessName }}
+                                {{ tenant.contactName }}
                             </p>
                             <p class="text-xs text-slate-500">
-                                {{ tenant.contactName }} · {{ tenant.phone }}
+                                {{ tenant.phone }}
                             </p>
                         </div>
                     </div>

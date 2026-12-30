@@ -130,7 +130,7 @@ const all = computed<Ev[]>(() => {
             id: `i-${i.id}`,
             date: i.dueDate.slice(0, 10),
             kind: i.dueDate.slice(0, 10) < TODAY ? 'overdue' : 'due',
-            title: getTenantById(i.tenantId)?.businessName ?? '',
+            title: getTenantById(i.tenantId)?.contactName ?? '',
             sub: `${trans('Shop :a', { a: i.shopCode })} · ${i.invoiceNumber} · ${i.periodLabel}`,
             amount: bal,
             tenantId: i.tenantId,
@@ -152,7 +152,7 @@ const all = computed<Ev[]>(() => {
             id: `r-${key}`,
             date: r.paidAt.slice(0, 10),
             kind: 'paid',
-            title: r.tenantBusinessName,
+            title: r.tenantContactName,
             sub:
                 group.length > 1
                     ? `${trans(':a shops', { a: String(codes.length) })} (${codes.join(', ')}) · ${trans(':a receipts', { a: String(group.length) })}`
@@ -179,7 +179,7 @@ const all = computed<Ev[]>(() => {
     }
     if (showLeases.value) {
         for (const l of state.leases) {
-            const t = getTenantById(l.tenantId)?.businessName ?? '';
+            const t = getTenantById(l.tenantId)?.contactName ?? '';
             out.push({
                 id: `le-${l.id}`,
                 date: l.endDate,

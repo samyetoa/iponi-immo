@@ -14,9 +14,9 @@ const tenants = computed(() =>
         ...new Set(
             props.kind === 'invoices'
                 ? state.invoices.map(
-                      (i) => getTenantById(i.tenantId)?.businessName ?? '—',
+                      (i) => getTenantById(i.tenantId)?.contactName ?? '—',
                   )
-                : state.receipts.map((r) => r.tenantBusinessName),
+                : state.receipts.map((r) => r.tenantContactName),
         ),
     ].sort(),
 );

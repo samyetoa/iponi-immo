@@ -64,7 +64,8 @@ class IssueNotificationTest extends TestCase
 
         $this->manager = User::factory()->create(['role_id' => Role::firstOrCreate(['name' => 'Property Manager'])->id]);
         $zone = Zone::create(['slug' => 'z', 'name' => 'Marché', 'town' => 'Douala', 'lat' => 4, 'lng' => 9, 'manager_id' => $this->manager->id]);
-        $this->tenant = User::factory()->create(['phone' => '+237600000002', 'role_id' => Role::firstOrCreate(['name' => 'Tenant'])->id]);
+        // No email address: this tenant is told by SMS.
+        $this->tenant = User::factory()->create(['phone' => '+237600000002', 'email' => 'ngo'.User::NO_EMAIL_DOMAIN, 'role_id' => Role::firstOrCreate(['name' => 'Tenant'])->id]);
         $record = Tenant::create([
             'slug' => 'ten-ngo', 'user_id' => $this->tenant->id, 'business_name' => 'Boutique Ngo', 'contact_name' => 'Marie Ngo', 'category' => 'Retail',
             'language' => 'en', 'joined_date' => now()->subYear(), 'avatar_initials' => 'BN', 'accent_color' => '#0071E3',
@@ -88,6 +89,16 @@ class IssueNotificationTest extends TestCase
     private function bell(User $user): array
     {
         return $user->notifications()->get()->filter(fn ($n) => $n->data['kind'] === 'issue')->map(fn ($n) => $n->data['title'])->values()->all();
+    }
+
+    public function test_a_tenant_with_an_email_is_emailed_about_the_issue_instead_of_texted(): void
+    {
+        $this->tenant->update(['email' => 'ngo@example.com']);
+
+        $this->actingAs($this->admin)->post('/issues', $this->form())->assertSessionHasNoErrors();
+
+        Mail::assertSent(BillingEmail::class, fn (BillingEmail $m) => $m->hasTo('ngo@example.com') && str_contains($m->render(), 'Water leak'));
+        $this->assertSame([], $this->sms->sent);
     }
 
     public function test_the_tenant_is_texted_when_an_issue_is_opened_and_closed_only(): void
@@ -126,7 +137,8 @@ class IssueNotificationTest extends TestCase
         $this->assertSame(['+237600000001'], array_column($this->sms->sent, 0));
         $this->assertCount(1, $this->bell($this->admin));
         $this->assertSame([], $this->bell($this->manager));
-        Mail::assertSent(BillingEmail::class, fn (BillingEmail $m) => $m->hasTo($this->admin->email) && str_contains($m->render(), 'Water leak'));
+        // Administrators get SMS, never emails.
+        Mail::assertNothingSent();
 
         $this->get('/tenant/issues')->assertInertia(fn ($p) => $p->has('dbIssues', 1));
     }

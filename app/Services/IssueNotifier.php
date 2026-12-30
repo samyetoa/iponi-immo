@@ -4,11 +4,9 @@ namespace App\Services;
 
 use App\Enums\IssueStatus;
 use App\Enums\LeaseStatus;
-use App\Mail\BillingEmail;
 use App\Models\Issue;
 use App\Models\IssueComment;
 use App\Models\Lease;
-use App\Models\MessagingProvider;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Notifications\BillingEvent;
@@ -16,7 +14,6 @@ use App\Services\Sms\SmsSender;
 use Closure;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\App;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -24,16 +21,16 @@ use Throwable;
  * Tells the other side what happens to a shop issue. Issues are between the administrators and the tenant of the
  * shop: zone managers and other staff are never told.
  *
- * - Opened by the administration: the tenant gets the bell and an SMS.
- * - Reported by the tenant: every administrator gets the bell, an SMS and an email.
- * - Closed (Resolved): the tenant gets the bell and an SMS. In progress or reopened: the bell only.
+ * - Opened by the administration: the tenant gets the bell and a message (email if they gave one, else SMS).
+ * - Reported by the tenant: every administrator gets the bell and an SMS (administrators get no emails).
+ * - Closed (Resolved): the tenant gets the bell and a message. In progress or reopened: the bell only.
  * - Reply: the bell only, on the other side. Internal notes are never announced.
  *
  * Never fails the caller: an SMS or email that cannot be sent is reported.
  */
 class IssueNotifier
 {
-    public function __construct(private readonly SmsSender $sms, private readonly MessagingGate $gate) {}
+    public function __construct(private readonly SmsSender $sms, private readonly Messenger $messenger) {}
 
     public function opened(Issue $issue): void
     {
@@ -57,20 +54,16 @@ class IssueNotifier
 
     public function reported(Issue $issue, Tenant $tenant): void
     {
-        $title = __('Problem reported · :tenant', ['tenant' => $tenant->business_name]);
-        $text = __('Iponi Immo: :tenant reported a problem in shop :shop: ":title".', [...$this->about($issue), 'tenant' => Str::limit($tenant->business_name, 40)]);
+        $title = __('Problem reported · :tenant', ['tenant' => $tenant->displayName()]);
+        $text = __('Iponi Immo: :tenant reported a problem in shop :shop: ":title".', [...$this->about($issue), 'tenant' => Str::limit($tenant->displayName(), 40)]);
 
         foreach ($this->administrators() as $admin) {
             $this->bell($admin, $title, $this->detail($issue, $issue->title), 'red');
-            // The hidden emergency account is not a person on duty: bell only.
-            if ($admin->is_super_admin) {
+            // The hidden emergency account is not a person on duty, and an administrator can turn SMS alerts off: bell only.
+            if ($admin->is_super_admin || ! $admin->sms_alerts) {
                 continue;
             }
             $this->text($admin, $text);
-            $this->email($admin, $title, [
-                'name' => $admin->name, 'tenant' => $tenant->business_name, 'phone' => $tenant->user?->phone, 'shop' => $issue->shop->code,
-                'title' => $issue->title, 'detail' => $issue->detail, 'category' => $issue->category->value, 'photos' => count($issue->photos ?? []),
-            ]);
         }
     }
 
@@ -97,7 +90,7 @@ class IssueNotifier
     /**
      * The tenant in the shop now, if they can see the issue: they only see those opened since they moved in.
      *
-     * @param  Closure(): array{string, string, string, ?string}  $message  title, detail, tone and SMS (null: no SMS), in the tenant's language
+     * @param  Closure(): array{string, string, string, ?string}  $message  title, detail, tone and message text (null: bell only), in the tenant's language
      */
     private function tellTenant(Issue $issue, Closure $message): void
     {
@@ -113,7 +106,8 @@ class IssueNotifier
             [$title, $detail, $tone, $sms] = $message();
             $this->bell($tenant->user, $title, $detail, $tone);
             if ($sms !== null) {
-                $this->text($tenant->user, $sms);
+                $user = $tenant->user;
+                $this->quietly(fn () => $this->messenger->send($user, $title, $sms));
             }
         } finally {
             App::setLocale($previous);
@@ -146,17 +140,6 @@ class IssueNotifier
     {
         if ($user->phone) {
             $this->quietly(fn () => $this->sms->send($user->phone, $message));
-        }
-    }
-
-    /** @param  array<string, mixed>  $data */
-    private function email(User $user, string $subject, array $data): void
-    {
-        // While PAYMENT_MAIL_TEST_TO is set, every email goes to that address (as in BillingNotifier).
-        $to = config('services.payment_mail_test_to') ?: $user->email;
-        if ($to) {
-            $this->quietly(fn () => $this->gate->send(MessagingProvider::EMAIL, $to, $subject,
-                fn () => Mail::to($to)->send(new BillingEmail($subject, 'emails.issue-reported', $data))));
         }
     }
 

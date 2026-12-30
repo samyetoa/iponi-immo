@@ -225,7 +225,7 @@ watch(errorCount, (n) => n && resetCaptcha());
             <p
                 class="mt-1 px-4 text-center text-[12px] leading-[1.5] text-white/50"
             >
-                {{ $t("We'll send a 6-digit SMS code to confirm it's you.") }}
+                {{ $t("We'll send you a 6-character code to confirm it's you.") }}
             </p>
         </Form>
     </AuthDarkShell>

@@ -27,7 +27,7 @@ const custom = ref('');
 const editing = ref(false);
 
 const tenantName = (i: { tenantId: string }) =>
-    getTenantById(i.tenantId)?.businessName ?? '—';
+    getTenantById(i.tenantId)?.contactName ?? '—';
 const total = computed(() =>
     targets.value.reduce((a, i) => a + balanceOf(i), 0),
 );

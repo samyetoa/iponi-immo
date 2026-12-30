@@ -8,7 +8,7 @@
 @endphp
 <body style="margin:0; padding:24px 12px; background:#ffffff; font-family:'Segoe UI',Arial,sans-serif; color:#1f2937;">
 <div style="max-width:520px; margin:0 auto; font-size:15px; line-height:1.7;">
-    <p style="margin:0 0 16px;">Hello {{ $r->tenant_contact_name ?: $r->tenant_business_name }},</p>
+    <p style="margin:0 0 16px;">Hello {{ $r->tenantName() }},</p>
 
     <p style="margin:0 0 16px;">
         Thank you, we have received your payment of <strong>{{ $money($r->amount_paid) }}</strong>

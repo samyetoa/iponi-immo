@@ -51,8 +51,8 @@ const metaRows = computed<string[][]>(() => ({
 const parties = computed<string[][]>(() => props.doc === 'commission'
     ? [['From', props.company ?? 'Company', 'Management statement'], ['Beneficiary', 'Name', 'Commission on rents']]
     : props.doc === 'receipt'
-        ? [['From', props.company ?? 'Company', 'Zone manager'], ['Received from', s.value?.tenant ?? 'Tenant', 'Contact, email']]
-        : [['From', props.company ?? 'Company', 'Zone, issued by'], ['Bill to', s.value?.tenant ?? 'Tenant', 'Contact, email, phone']]);
+        ? [['From', props.company ?? 'Company', 'Zone manager'], ['Received from', s.value?.tenant ?? 'Tenant', 'Email']]
+        : [['From', props.company ?? 'Company', 'Zone, issued by'], ['Bill to', s.value?.tenant ?? 'Tenant', 'Email, phone']]);
 const facts = computed<string[][]>(() => ({
     invoice: [['Shop', s.value?.shop ?? 'A-12'], ['Lease term', 'start - end'], ['Cycle', 'Monthly'], ['Rent', s.value?.rent ? money(s.value.rent) : '-']],
     receipt: [['Shop', s.value?.shop ?? 'A-12'], ['Method', 'Cash'], ['Reference', 'BF-1013'], ['Invoice', 'INV']],

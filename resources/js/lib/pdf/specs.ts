@@ -1,3 +1,4 @@
+import { trans, transChoice } from 'laravel-vue-i18n';
 import type { DocSpec, Section } from './engine';
 import { money } from './engine';
 
@@ -42,7 +43,7 @@ interface Inv {
 }
 interface Ten {
     id: string;
-    businessName: string;
+    contactName: string;
     category: string;
     email: string;
     joinedDate: string;
@@ -85,9 +86,8 @@ const fmtDate = (s: string, withTime = false) => {
     return `${m[3]}/${m[2]}/${m[1]}${withTime && m[4] ? ` ${m[4]}:${m[5]}` : ''}`;
 };
 const balance = (i: Inv) => Math.max(0, i.amountDue - i.amountPaid);
-const months = (n: number) => `${n} month${n === 1 ? '' : 's'}`;
 const sinceOf = (t?: Ten) =>
-    t ? `${t.category ? t.category + ' · ' : ''}Customer since ${t.joinedDate ? `${t.joinedDate.slice(5, 7)}/${t.joinedDate.slice(0, 4)}` : '-'}` : null;
+    t ? `${t.category ? t.category + ' · ' : ''}${trans('Customer since :date', { date: t.joinedDate ? `${t.joinedDate.slice(5, 7)}/${t.joinedDate.slice(0, 4)}` : '-' })}` : null;
 
 const paymentsSection = (d: AppData, inv: Inv, m: (n: number) => string): Section => {
     const list = d.receipts
@@ -95,10 +95,10 @@ const paymentsSection = (d: AppData, inv: Inv, m: (n: number) => string): Sectio
         .sort((a, b) => a.paidAt.localeCompare(b.paidAt));
 
     return {
-        title: 'Payments on this invoice',
-        columns: [['Receipt', 2.2, 'left'], ['Date', 1.7, 'left'], ['Method', 1.8, 'left'], ['Reference', 2, 'left'], ['Amount', 2, 'right'], ['Balance after', 2, 'right']],
+        title: trans('Payments on this invoice'),
+        columns: [[trans('Receipt'), 2.2, 'left'], [trans('Date'), 1.7, 'left'], [trans('Method'), 1.8, 'left'], [trans('Reference'), 2, 'left'], [trans('Amount'), 2, 'right'], [trans('Balance after'), 2, 'right']],
         rows: list.map((r) => [r.receiptNumber, fmtDate(r.paidAt), r.paymentMethod, r.referenceId || '-', m(r.amountPaid), m(r.remainingBalance)]),
-        total: list.length > 1 ? ['Total paid', '', '', '', m(list.reduce((a, r) => a + r.amountPaid, 0)), ''] : null,
+        total: list.length > 1 ? [trans('Total paid'), '', '', '', m(list.reduce((a, r) => a + r.amountPaid, 0)), ''] : null,
     };
 };
 
@@ -108,10 +108,10 @@ const openInvoicesSection = (d: AppData, inv: Inv, m: (n: number) => string): Se
         .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
 
     return {
-        title: 'Other open invoices of this tenant',
-        columns: [['Invoice', 2.2, 'left'], ['Period', 3, 'left'], ['Shop', 1.2, 'left'], ['Due date', 1.8, 'left'], ['Balance', 2, 'right']],
+        title: trans('Other open invoices of this tenant'),
+        columns: [[trans('Invoice'), 2.2, 'left'], [trans('Period'), 3, 'left'], [trans('Shop'), 1.2, 'left'], [trans('Due date'), 1.8, 'left'], [trans('Balance'), 2, 'right']],
         rows: open.map((i) => [i.invoiceNumber, i.periodLabel, i.shopCode || '-', fmtDate(i.dueDate), m(balance(i))]),
-        total: open.length > 1 ? ['Total outstanding', '', '', '', m(open.reduce((a, i) => a + balance(i), 0))] : null,
+        total: open.length > 1 ? [trans('Total outstanding'), '', '', '', m(open.reduce((a, i) => a + balance(i), 0))] : null,
     };
 };
 
@@ -127,7 +127,7 @@ export const receiptSpecs = (d: AppData, receipts: Rec[], currency: string): Doc
         const caution = inv ? inv.items.filter((i) => i.description.startsWith('Caution deposit')).reduce((a, i) => a + i.amount, 0) : 0;
 
         // Rent is paid first, then the caution: split this payment over the two.
-        let rows: string[][] = [[`Rent payment - ${r.periodLabel}`, r.invoiceNumber, m(r.amountPaid)]];
+        let rows: string[][] = [[trans('Rent payment - :period', { period: r.periodLabel }), r.invoiceNumber, m(r.amountPaid)]];
         if (caution > 0 && inv) {
             const rentTotal = inv.amountDue - caution;
             const before = inv.amountDue - r.previousBalance;
@@ -135,63 +135,62 @@ export const receiptSpecs = (d: AppData, receipts: Rec[], currency: string): Doc
             const cautionPart = r.amountPaid - rentPart;
             const cm = lease && lease.monthlyRent > 0 ? Math.round((caution / lease.monthlyRent) * 10) / 10 : 0;
             rows = [
-                rentPart > 0 ? [`Rent - ${r.periodLabel}`, r.invoiceNumber, m(rentPart)] : null,
-                cautionPart > 0 ? [`Caution deposit (${months(cm)}, refundable)`, r.invoiceNumber, m(cautionPart)] : null,
+                rentPart > 0 ? [trans('Rent - :period', { period: r.periodLabel }), r.invoiceNumber, m(rentPart)] : null,
+                cautionPart > 0 ? [transChoice('Caution deposit (:count month, refundable)|Caution deposit (:count months, refundable)', cm === 1 ? 1 : 2, { count: String(cm) }), r.invoiceNumber, m(cautionPart)] : null,
             ].filter((x): x is string[] => !!x);
         }
 
         const sections: Section[] = inv ? [paymentsSection(d, inv, m), openInvoicesSection(d, inv, m)] : [];
         const notes: [string, string][] = [
             [
-                'Acknowledgement',
+                trans('Acknowledgement'),
                 settled
-                    ? `We confirm receipt of the payment above. Invoice ${r.invoiceNumber} is now fully settled and no further amount is due for ${r.periodLabel}.`
-                    : `We confirm receipt of the payment above. A balance of ${m(r.remainingBalance)} remains on invoice ${r.invoiceNumber} and is still due.`,
+                    ? trans('We confirm receipt of the payment above. Invoice :invoice is now fully settled and no further amount is due for :period.', { invoice: r.invoiceNumber, period: r.periodLabel })
+                    : trans('We confirm receipt of the payment above. A balance of :amount remains on invoice :invoice and is still due.', { amount: m(r.remainingBalance), invoice: r.invoiceNumber }),
             ],
         ];
         if (caution > 0) {
-            notes.push(['Caution deposit', 'The caution is refundable: it is returned when the subscription ends and the shop is left in good condition, less the cost of any damage.']);
+            notes.push([trans('Caution deposit'), trans('The caution is refundable: it is returned when the subscription ends and the shop is left in good condition, less the cost of any damage.')]);
         }
-        notes.push(['Validity', 'This receipt was generated by the management and is valid without a signature. Keep it as proof of payment.']);
+        notes.push([trans('Validity'), trans('This receipt was generated by the management and is valid without a signature. Keep it as proof of payment.')]);
 
         return {
             doc: 'receipt',
-            title: 'RECEIPT',
+            title: trans('RECEIPT'),
             number: r.receiptNumber,
-            badge: settled ? ['PAID IN FULL', 'green'] : ['PARTIAL PAYMENT', 'amber'],
+            badge: settled ? [trans('PAID IN FULL'), 'green'] : [trans('PARTIAL PAYMENT'), 'amber'],
             meta: [
-                ['Payment date', fmtDate(r.paidAt, true)],
-                ['Invoice', r.invoiceNumber],
-                ['Billing period', r.periodLabel],
-                ['Method', r.paymentMethod],
+                [trans('Payment date'), fmtDate(r.paidAt, true)],
+                [trans('Invoice'), r.invoiceNumber],
+                [trans('Billing period'), r.periodLabel],
+                [trans('Method'), r.paymentMethod],
             ],
-            from: { name: d.company, lines: [`Zone: ${r.complexName}`, `Received by ${r.issuedBy || 'BoutikFlow Auto-Clearing'}`] },
+            from: { name: d.company, lines: [trans('Zone: :name', { name: r.complexName }), trans('Received by :name', { name: r.issuedBy || trans('BoutikFlow Auto-Clearing') })] },
             to: {
-                heading: 'Received from',
-                name: r.tenantBusinessName,
+                heading: trans('Received from'),
+                name: r.tenantContactName,
                 lines: [
-                    r.tenantContactName ? `Attn: ${r.tenantContactName}` : '',
                     tenant?.email ?? '',
-                    r.payerPhone ? `Paid from ${r.payerPhone}` : '',
+                    r.payerPhone ? trans('Paid from :phone', { phone: r.payerPhone }) : '',
                     sinceOf(tenant) ?? '',
                 ].filter(Boolean),
             },
             facts: [
-                ['Shop', `${r.shopCode} - ${r.complexName}`],
-                ['Payment method', r.paymentMethod],
-                ['Reference', r.referenceId || '-'],
-                ['Invoice', r.invoiceNumber],
+                [trans('Shop'), `${r.shopCode} - ${r.complexName}`],
+                [trans('Payment method'), r.paymentMethod],
+                [trans('Reference'), r.referenceId || '-'],
+                [trans('Invoice'), r.invoiceNumber],
             ],
-            columns: [['Description', 5, 'left'], ['Invoice', 2, 'left'], ['Amount', 2, 'right']],
+            columns: [[trans('Description'), 5, 'left'], [trans('Invoice'), 2, 'left'], [trans('Amount'), 2, 'right']],
             rows,
             summary: [
-                ['Previous balance', m(r.previousBalance), false],
-                ['Amount paid', `- ${m(r.amountPaid)}`, false],
-                ['Remaining balance', m(r.remainingBalance), true],
+                [trans('Previous balance'), m(r.previousBalance), false],
+                [trans('Amount paid'), `- ${m(r.amountPaid)}`, false],
+                [trans('Remaining balance'), m(r.remainingBalance), true],
             ],
             sections,
             notes,
-            signatures: ['Received by', 'Tenant'],
+            signatures: [trans('Received by'), trans('Tenant')],
         } satisfies DocSpec;
     });
 };
@@ -247,47 +246,47 @@ export const occupancySpec = (
 
     return {
         doc: 'occupancy',
-        title: 'OCCUPANCY',
+        title: trans('OCCUPANCY'),
         number: fmtDate(todayIso),
-        badge: [`${rate} % OCCUPIED`, rate >= 80 ? 'green' : rate >= 50 ? 'amber' : 'red'],
+        badge: [trans(':rate % OCCUPIED', { rate: String(rate) }), rate >= 80 ? 'green' : rate >= 50 ? 'amber' : 'red'],
         meta: [
-            ['Report date', `${fmtDate(todayIso)} ${p2(today.getHours())}:${p2(today.getMinutes())}`],
-            ['Scope', scopeName],
-            ['Zones', String(zones.length)],
-            ['Prepared by', preparedBy],
+            [trans('Report date'), `${fmtDate(todayIso)} ${p2(today.getHours())}:${p2(today.getMinutes())}`],
+            [trans('Scope'), scopeName],
+            [trans('Zones'), String(zones.length)],
+            [trans('Prepared by'), preparedBy],
         ],
-        from: { name: d.company, lines: ['Shop occupation statement'] },
-        to: { heading: 'Coverage', name: scopeName, lines: [`${tot.shops} shops in ${zones.length} zone${zones.length === 1 ? '' : 's'}`] },
-        facts: [['Shops', String(tot.shops)], ['Occupied', String(tot.occupied)], ['Available', String(free)], ['Occupancy', `${rate} %`]],
-        columns: [['Zone', 4, 'left'], ['Shops', 1, 'right'], ['Occupied', 1.4, 'right'], ['Available', 1.4, 'right'], ['Rate', 1.1, 'right'], ['Area rented', 2.3, 'right'], ['Rent roll', 2.6, 'right']],
+        from: { name: d.company, lines: [trans('Shop occupation statement')] },
+        to: { heading: trans('Coverage'), name: scopeName, lines: [transChoice(':shops shops in :count zone|:shops shops in :count zones', zones.length, { shops: String(tot.shops) })] },
+        facts: [[trans('Shops'), String(tot.shops)], [trans('Occupied'), String(tot.occupied)], [trans('Available'), String(free)], [trans('Occupancy'), `${rate} %`]],
+        columns: [[trans('Zone'), 4, 'left'], [trans('Shops'), 1, 'right'], [trans('Occupied'), 1.4, 'right'], [trans('Available'), 1.4, 'right'], [trans('Rate'), 1.1, 'right'], [trans('Area rented'), 2.3, 'right'], [trans('Rent roll'), 2.6, 'right']],
         rows,
         summary: [
-            ['Monthly rent roll', m(tot.roll), false],
-            ['Potential rent', m(tot.potential), false],
-            ['Rent not earned', m(Math.max(0, tot.potential - tot.roll)), true],
+            [trans('Monthly rent roll'), m(tot.roll), false],
+            [trans('Potential rent'), m(tot.potential), false],
+            [trans('Rent not earned'), m(Math.max(0, tot.potential - tot.roll)), true],
         ],
         sections: [
             {
-                title: 'Rent collection by zone',
-                columns: [['Zone', 4, 'left'], ['Billed', 2.4, 'right'], ['Collected', 2.4, 'right'], ['Outstanding', 2.4, 'right'], ['Rate', 1.4, 'right'], ['Late', 1, 'right']],
+                title: trans('Rent collection by zone'),
+                columns: [[trans('Zone'), 4, 'left'], [trans('Billed'), 2.4, 'right'], [trans('Collected'), 2.4, 'right'], [trans('Outstanding'), 2.4, 'right'], [trans('Rate'), 1.4, 'right'], [trans('Late'), 1, 'right']],
                 rows: collect,
-                total: collect.length > 1 ? ['Total', m(billedAll), m(paidAll), m(Math.max(0, billedAll - paidAll)), billedAll ? `${Math.round((paidAll / billedAll) * 100)} %` : '-', ''] : null,
+                total: collect.length > 1 ? [trans('Total'), m(billedAll), m(paidAll), m(Math.max(0, billedAll - paidAll)), billedAll ? `${Math.round((paidAll / billedAll) * 100)} %` : '-', ''] : null,
             },
             {
-                title: 'Subscriptions ending within 90 days',
-                columns: [['Shop', 1.4, 'left'], ['Tenant', 4, 'left'], ['Zone', 3, 'left'], ['Ends', 1.8, 'left'], ['Days left', 1.4, 'right'], ['Rent', 2.2, 'right']],
-                rows: expiring.map((l) => [l.shopCode, d.tenants.find((t) => t.id === l.tenantId)?.businessName ?? '-', l.complexName, fmtDate(l.endDate), String(daysLeft(l.endDate)), m(l.monthlyRent)]),
+                title: trans('Subscriptions ending within 90 days'),
+                columns: [[trans('Shop'), 1.4, 'left'], [trans('Tenant'), 4, 'left'], [trans('Zone'), 3, 'left'], [trans('Ends'), 1.8, 'left'], [trans('Days left'), 1.4, 'right'], [trans('Rent'), 2.2, 'right']],
+                rows: expiring.map((l) => [l.shopCode, d.tenants.find((t) => t.id === l.tenantId)?.contactName ?? '-', l.complexName, fmtDate(l.endDate), String(daysLeft(l.endDate)), m(l.monthlyRent)]),
             },
             {
-                title: 'Available shops',
-                columns: [['Shop', 1.4, 'left'], ['Zone', 4, 'left'], ['Area', 1.6, 'left'], ['Floor', 2.2, 'left'], ['Monthly rent', 2.4, 'right'], ['Caution', 1.4, 'right']],
-                rows: available.map((x) => [x.code, x.complexName, `${x.areaSqm} m2`, x.floor || '-', m(x.monthlyRent), `${x.cautionMonths ?? 2} mo.`]),
+                title: trans('Available shops'),
+                columns: [[trans('Shop'), 1.4, 'left'], [trans('Zone'), 4, 'left'], [trans('Area'), 1.6, 'left'], [trans('Floor'), 2.2, 'left'], [trans('Monthly rent'), 2.4, 'right'], [trans('Caution'), 1.4, 'right']],
+                rows: available.map((x) => [x.code, x.complexName, `${x.areaSqm} m2`, x.floor || '-', m(x.monthlyRent), trans(':count mo.', { count: String(x.cautionMonths ?? 2) })]),
             },
         ],
         notes: [
-            ['How to read this report', 'A shop counts as occupied while it has an active subscription. The occupancy rate is occupied shops divided by all shops of the zone. The rent roll is the monthly rent of the occupied shops; the potential rent is what the zone would bring if every shop were let.'],
+            [trans('How to read this report'), trans('A shop counts as occupied while it has an active subscription. The occupancy rate is occupied shops divided by all shops of the zone. The rent roll is the monthly rent of the occupied shops; the potential rent is what the zone would bring if every shop were let.')],
         ],
-        signatures: ['Prepared by', 'Approved by'],
+        signatures: [trans('Prepared by'), trans('Approved by')],
     };
 };
 
@@ -318,31 +317,31 @@ export const collectionsSpec = (
 
     return {
         doc: 'collection',
-        title: 'COLLECTIONS',
+        title: trans('COLLECTIONS'),
         number: opts.label,
-        badge: [`${pct(t.collected, billed)} COLLECTED`, t.collected >= billed && billed > 0 ? 'green' : 'amber'],
-        meta: [['Period', opts.label], ['Zone', opts.zoneName], ['Collectors', String(rows.length)], ['Prepared by', opts.preparedBy]],
-        from: { name: opts.company, lines: ['Collections by collector'] },
-        to: { heading: 'Scope', name: opts.zoneName, lines: [opts.label] },
-        facts: [['Billed', m(billed)], ['Collected', m(t.collected)], ['Outstanding', m(left)], ['Receipts', String(t.receipts)]],
-        columns: [['Collector', 3.4, 'left'], ['Cash', 2, 'right'], ['Mobile Money', 2.2, 'right'], ['Bank', 2, 'right'], ['Collected', 2.2, 'right'], ['Share', 1, 'right']],
+        badge: [trans(':rate COLLECTED', { rate: pct(t.collected, billed) }), t.collected >= billed && billed > 0 ? 'green' : 'amber'],
+        meta: [[trans('Period'), opts.label], [trans('Zone'), opts.zoneName], [trans('Collectors'), String(rows.length)], [trans('Prepared by'), opts.preparedBy]],
+        from: { name: opts.company, lines: [trans('Collections by collector')] },
+        to: { heading: trans('Scope'), name: opts.zoneName, lines: [opts.label] },
+        facts: [[trans('Billed'), m(billed)], [trans('Collected'), m(t.collected)], [trans('Outstanding'), m(left)], [trans('Receipts'), String(t.receipts)]],
+        columns: [[trans('Collector'), 3.4, 'left'], [trans('Cash'), 2, 'right'], [trans('Mobile Money'), 2.2, 'right'], [trans('Bank'), 2, 'right'], [trans('Collected'), 2.2, 'right'], [trans('Share'), 1, 'right']],
         rows: rows.length
             ? rows.map((r) => [r.zones.length ? `${r.name} (${r.zones.join(', ')})` : r.name, m(r.cash), m(r.momo), m(r.bank), m(r.collected), pct(r.collected, t.collected)])
-            : [['No collections for this period.', '', '', '', '', '']],
+            : [[trans('No collections for this period.'), '', '', '', '', '']],
         summary: [
-            ['Billed in period', m(billed), false],
-            ['Collected', `- ${m(t.collected)}`, false],
-            ['Outstanding', m(left), true],
+            [trans('Billed in period'), m(billed), false],
+            [trans('Collected'), `- ${m(t.collected)}`, false],
+            [trans('Outstanding'), m(left), true],
         ],
         sections: [
             {
-                title: 'Totals by payment method',
-                columns: [['Method', 4, 'left'], ['Amount', 3, 'right'], ['Share', 2, 'right']],
-                rows: [['Cash', t.cash], ['Mobile Money', t.momo], ['Bank transfer', t.bank]].map(([k, v]) => [String(k), m(Number(v)), t.collected ? `${Math.round((Number(v) / t.collected) * 100)} %` : '0 %']),
-                total: ['Total', m(t.collected), t.collected ? '100 %' : '0 %'],
+                title: trans('Totals by payment method'),
+                columns: [[trans('Method'), 4, 'left'], [trans('Amount'), 3, 'right'], [trans('Share'), 2, 'right']],
+                rows: [[trans('Cash'), t.cash], [trans('Mobile Money'), t.momo], [trans('Bank transfer'), t.bank]].map(([k, v]) => [String(k), m(Number(v)), t.collected ? `${Math.round((Number(v) / t.collected) * 100)} %` : '0 %']),
+                total: [trans('Total'), m(t.collected), t.collected ? '100 %' : '0 %'],
             },
         ],
-        notes: [['Reading this report', `Amounts in ${opts.currency}. "Collected" is the money received by each collector over the period; the share is the part of all collected money. Tenants can pay the zone manager or an administrator, so the billed total is a target of the zones, not of one collector.`]],
-        signatures: ['Collector', 'Manager'],
+        notes: [[trans('Reading this report'), trans('Amounts in :currency. "Collected" is the money received by each collector over the period; the share is the part of all collected money. Tenants can pay the zone manager or an administrator, so the billed total is a target of the zones, not of one collector.', { currency: opts.currency })]],
+        signatures: [trans('Collector'), trans('Manager')],
     };
 };

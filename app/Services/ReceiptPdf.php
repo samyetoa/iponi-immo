@@ -18,12 +18,12 @@ class ReceiptPdf
         foreach ($receipts as $r) {
             $r->loadMissing('issuer', 'invoice.lease.tenant.user', 'invoice.lease.shop');
             $tenant = $r->invoice?->lease?->tenant;
-            $method = is_object($r->payment_method) ? $r->payment_method->value : (string) $r->payment_method;
+            $method = __(is_object($r->payment_method) ? $r->payment_method->value : (string) $r->payment_method);
             $settled = $r->remaining_balance <= 0;
             $lease = $r->invoice?->lease;
             $caution = $r->invoice ? $r->invoice->loadMissing('items')->cautionAmount() : 0;
             // Rent is paid first, then the caution: split this payment over the two.
-            $rows = [['Rent payment - '.$r->period_label, $r->invoice_number, $m($r->amount_paid)]];
+            $rows = [[__('Rent payment - :period', ['period' => $r->period_label]), $r->invoice_number, $m($r->amount_paid)]];
             if ($caution > 0 && $r->invoice) {
                 $rentTotal = $r->invoice->amount_due - $caution;
                 $before = $r->invoice->amount_due - $r->previous_balance;
@@ -31,41 +31,41 @@ class ReceiptPdf
                 $cautionPart = $r->amount_paid - $rentPart;
                 $cm = $lease && $lease->monthly_rent > 0 ? round($caution / $lease->monthly_rent, 1) + 0 : 0;
                 $rows = array_values(array_filter([
-                    $rentPart > 0 ? ['Rent - '.$r->period_label, $r->invoice_number, $m($rentPart)] : null,
-                    $cautionPart > 0 ? ['Caution deposit ('.$cm.' month'.($cm == 1 ? '' : 's').', refundable)', $r->invoice_number, $m($cautionPart)] : null,
+                    $rentPart > 0 ? [__('Rent - :period', ['period' => $r->period_label]), $r->invoice_number, $m($rentPart)] : null,
+                    $cautionPart > 0 ? [trans_choice('Caution deposit (:count month, refundable)|Caution deposit (:count months, refundable)', $cm == 1 ? 1 : 2, ['count' => $cm]), $r->invoice_number, $m($cautionPart)] : null,
                 ]));
             }
 
             $specs[] = [
-                'doc' => 'receipt', 'title' => 'RECEIPT', 'number' => $r->receipt_number,
-                'badge' => [$settled ? 'PAID IN FULL' : 'PARTIAL PAYMENT', $settled ? 'green' : 'amber'],
+                'doc' => 'receipt', 'title' => __('RECEIPT'), 'number' => $r->receipt_number,
+                'badge' => [$settled ? __('PAID IN FULL') : __('PARTIAL PAYMENT'), $settled ? 'green' : 'amber'],
                 'meta' => [
-                    ['Payment date', $r->paid_at->format('d/m/Y H:i')], ['Invoice', $r->invoice_number], ['Billing period', $r->period_label],
-                    ['Method', $method],
+                    [__('Payment date'), $r->paid_at->format('d/m/Y H:i')], [__('Invoice'), $r->invoice_number], [__('Billing period'), $r->period_label],
+                    [__('Method'), $method],
                 ],
-                'from' => ['name' => $app['company'], 'lines' => array_values(array_filter(['Zone: '.$r->zone_name, 'Received by '.($r->issuer->name ?? 'BoutikFlow Auto-Clearing')]))],
-                'to' => ['heading' => 'Received from', 'name' => $r->tenant_business_name, 'lines' => array_values(array_filter([
-                    $r->tenant_contact_name ? 'Attn: '.$r->tenant_contact_name : null, $tenant?->user?->email, $r->payer_phone ? 'Paid from '.$r->payer_phone : null,
-                    $tenant ? ($tenant->category ? $tenant->category.' · ' : '').'Customer since '.($tenant->joined_date?->format('m/Y') ?? '-') : null,
+                'from' => ['name' => $app['company'], 'lines' => array_values(array_filter([__('Zone: :name', ['name' => $r->zone_name]), __('Received by :name', ['name' => $r->issuer->name ?? __('BoutikFlow Auto-Clearing')])]))],
+                'to' => ['heading' => __('Received from'), 'name' => $r->tenantName(), 'lines' => array_values(array_filter([
+                    $tenant?->user?->email, $r->payer_phone ? __('Paid from :phone', ['phone' => $r->payer_phone]) : null,
+                    $tenant ? ($tenant->category ? $tenant->category.' · ' : '').__('Customer since :date', ['date' => $tenant->joined_date?->format('m/Y') ?? '-']) : null,
                 ]))],
-                'facts' => [['Shop', $r->shop_code.' - '.$r->zone_name], ['Payment method', $method], ['Reference', (string) ($r->reference_id ?: '-')], ['Invoice', $r->invoice_number]],
-                'columns' => [['Description', 5, 'left'], ['Invoice', 2, 'left'], ['Amount', 2, 'right']],
+                'facts' => [[__('Shop'), $r->shop_code.' - '.$r->zone_name], [__('Payment method'), $method], [__('Reference'), (string) ($r->reference_id ?: '-')], [__('Invoice'), $r->invoice_number]],
+                'columns' => [[__('Description'), 5, 'left'], [__('Invoice'), 2, 'left'], [__('Amount'), 2, 'right']],
                 'rows' => $rows,
                 'summary' => [
-                    ['Previous balance', $m($r->previous_balance), false],
-                    ['Amount paid', '- '.$m($r->amount_paid), false],
-                    ['Remaining balance', $m($r->remaining_balance), true],
+                    [__('Previous balance'), $m($r->previous_balance), false],
+                    [__('Amount paid'), '- '.$m($r->amount_paid), false],
+                    [__('Remaining balance'), $m($r->remaining_balance), true],
                 ],
                 'sections' => array_values(array_filter([
                     $r->invoice ? DocumentPdf::paymentsSection($r->invoice, $m) : null,
                     $r->invoice && $tenant ? DocumentPdf::openInvoicesSection($tenant, $r->invoice->id, $m) : null,
                 ])),
-                'notes' => [['Acknowledgement', $settled
-                    ? 'We confirm receipt of the payment above. Invoice '.$r->invoice_number.' is now fully settled and no further amount is due for '.$r->period_label.'.'
-                    : 'We confirm receipt of the payment above. A balance of '.$m($r->remaining_balance).' remains on invoice '.$r->invoice_number.' and is still due.'],
-                    ...($caution > 0 ? [['Caution deposit', 'The caution is refundable: it is returned when the subscription ends and the shop is left in good condition, less the cost of any damage.']] : []),
-                    ['Validity', 'This receipt was generated by '.$app['company'].' and is valid without a signature. Keep it as proof of payment.']],
-                'signatures' => ['Received by', 'Tenant'],
+                'notes' => [[__('Acknowledgement'), $settled
+                    ? __('We confirm receipt of the payment above. Invoice :invoice is now fully settled and no further amount is due for :period.', ['invoice' => $r->invoice_number, 'period' => $r->period_label])
+                    : __('We confirm receipt of the payment above. A balance of :amount remains on invoice :invoice and is still due.', ['amount' => $m($r->remaining_balance), 'invoice' => $r->invoice_number])],
+                    ...($caution > 0 ? [[__('Caution deposit'), __('The caution is refundable: it is returned when the subscription ends and the shop is left in good condition, less the cost of any damage.')]] : []),
+                    [__('Validity'), __('This receipt was generated by :company and is valid without a signature. Keep it as proof of payment.', ['company' => $app['company']])]],
+                'signatures' => [__('Received by'), __('Tenant')],
             ];
         }
 

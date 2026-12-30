@@ -81,7 +81,7 @@ const ACTIVITY = computed(() => [
             i: Banknote,
             c: COLORS.green,
             t: `Payment received · ${formatFCFA(r.amountPaid)}`,
-            s: `${r.tenantBusinessName} · ${r.shopCode}`,
+            s: `${r.tenantContactName} · ${r.shopCode}`,
         })),
     ...state.invoices
         .filter((i) => i.status === 'Overdue')
@@ -90,7 +90,7 @@ const ACTIVITY = computed(() => [
             i: TriangleAlert,
             c: COLORS.red,
             t: `${i.invoiceNumber} is overdue`,
-            s: `${getTenantById(i.tenantId)?.businessName} · ${i.daysLate} days`,
+            s: `${getTenantById(i.tenantId)?.contactName} · ${i.daysLate} days`,
         })),
     {
         i: UserPlus,
@@ -168,7 +168,7 @@ const staff = computed(() =>
                         :color="getTenantById(l.tenantId)?.accentColor"
                 /></template>
                 <span class="block truncate text-[16.5px] font-medium">{{
-                    getTenantById(l.tenantId)?.businessName
+                    getTenantById(l.tenantId)?.contactName
                 }}</span>
                 <span class="block truncate text-[13.5px] text-[#737373]">{{
                     $t('Shop :a · ends :b', {

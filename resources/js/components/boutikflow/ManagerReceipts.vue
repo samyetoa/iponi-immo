@@ -51,7 +51,7 @@ const activeFilterCount = computed(
             .length,
 );
 const tenantOpts = computed(() =>
-    [...new Set(state.receipts.map((r) => r.tenantBusinessName))].sort(),
+    [...new Set(state.receipts.map((r) => r.tenantContactName))].sort(),
 );
 const shopOpts = computed(() =>
     [...new Set(state.receipts.map((r) => r.shopCode))].sort(),
@@ -67,12 +67,12 @@ const filtered = computed(() => {
         .filter(
             (r) =>
                 inTab(r, tab.value) &&
-                (!tenantF.value || r.tenantBusinessName === tenantF.value) &&
+                (!tenantF.value || r.tenantContactName === tenantF.value) &&
                 (!shopF.value || r.shopCode === shopF.value) &&
                 (!fromF.value || r.paidAt.slice(0, 10) >= fromF.value) &&
                 (!toF.value || r.paidAt.slice(0, 10) <= toF.value) &&
                 (!s ||
-                    `${r.receiptNumber} ${r.tenantBusinessName} ${r.shopCode} ${r.invoiceNumber} ${r.referenceId}`
+                    `${r.receiptNumber} ${r.tenantContactName} ${r.shopCode} ${r.invoiceNumber} ${r.referenceId}`
                         .toLowerCase()
                         .includes(s)),
         );
@@ -162,7 +162,7 @@ const exportCsv = (only = false) => {
         ],
         ...src.map((r) => [
             r.receiptNumber,
-            r.tenantBusinessName,
+            r.tenantContactName,
             r.shopCode,
             r.invoiceNumber,
             r.periodLabel,
@@ -487,11 +487,11 @@ const exportCsv = (only = false) => {
                                 <td class="p-3.5">
                                     <div class="flex items-center gap-2.5">
                                         <AvatarInitialsComponent
-                                            :name="r.tenantBusinessName"
+                                            :name="r.tenantContactName"
                                             size="sm"
                                             variant="soft"
                                         /><span class="text-slate-700">{{
-                                            r.tenantBusinessName
+                                            r.tenantContactName
                                         }}</span>
                                     </div>
                                 </td>
@@ -554,7 +554,7 @@ const exportCsv = (only = false) => {
                                                                     '· :a · Shop :b',
                                                                     {
                                                                         a: String(
-                                                                            r.tenantBusinessName,
+                                                                            r.tenantContactName,
                                                                         ),
                                                                         b: String(
                                                                             r.shopCode,
@@ -592,7 +592,7 @@ const exportCsv = (only = false) => {
                                                             >
                                                                 <AvatarInitialsComponent
                                                                     :name="
-                                                                        r.tenantBusinessName
+                                                                        r.tenantContactName
                                                                     "
                                                                     size="sm"
                                                                     variant="soft"
@@ -602,7 +602,7 @@ const exportCsv = (only = false) => {
                                                                         class="text-[13px] font-medium"
                                                                     >
                                                                         {{
-                                                                            r.tenantBusinessName
+                                                                            r.tenantContactName
                                                                         }}
                                                                     </p>
                                                                     <p

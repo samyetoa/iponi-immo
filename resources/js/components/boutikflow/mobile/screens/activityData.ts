@@ -31,7 +31,7 @@ export function useActivityEvents() {
                 at: r.paidAt,
                 kind: 'payment',
                 title: 'Payment received',
-                who: r.tenantBusinessName,
+                who: r.tenantContactName,
                 shop: r.shopCode,
                 amount: r.amountPaid,
                 ref: r.receiptNumber,
@@ -43,7 +43,7 @@ export function useActivityEvents() {
                 at: l.startDate,
                 kind: 'lease',
                 title: 'Lease started',
-                who: getTenantById(l.tenantId)?.businessName ?? '—',
+                who: getTenantById(l.tenantId)?.contactName ?? '—',
                 shop: l.shopCode,
                 ref: l.id,
             }),
@@ -56,7 +56,7 @@ export function useActivityEvents() {
                     i.status === 'Overdue'
                         ? 'Invoice overdue'
                         : 'Invoice issued',
-                who: getTenantById(i.tenantId)?.businessName ?? '—',
+                who: getTenantById(i.tenantId)?.contactName ?? '—',
                 shop: i.shopCode,
                 amount: i.amountDue,
                 ref: i.invoiceNumber,

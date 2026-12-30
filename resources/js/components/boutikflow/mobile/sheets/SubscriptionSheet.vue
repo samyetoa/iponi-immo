@@ -61,7 +61,7 @@ const openShop = (id: string) => {
             />
             <div class="min-w-0 flex-1">
                 <h2 class="truncate text-[17px] leading-6 font-bold">
-                    {{ tenant?.businessName }}
+                    {{ tenant?.contactName }}
                 </h2>
                 <p class="text-[13px] text-[#737373]">
                     {{

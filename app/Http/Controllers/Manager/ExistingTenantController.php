@@ -8,7 +8,7 @@ use App\Models\Tenant;
 use App\Services\ActivityLogService;
 use App\Services\ExistingTenantImporter;
 use App\Services\ExistingTenantSpreadsheet;
-use App\Services\Sms\SmsSender;
+use App\Services\Messenger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -54,7 +54,7 @@ class ExistingTenantController extends BoutikFlowController
                 'zone' => $r->zone,
                 'tenantId' => $r->tenant_slug,
                 'businessName' => $r->business_name,
-                'contactName' => $r->contact_name,
+                'contactName' => $r->contact_name ?: $r->business_name,
                 'phone' => $r->phone ?? '',
                 'monthlyRent' => (int) $r->monthly_rent,
                 'billingCycle' => $r->billing_cycle,
@@ -73,9 +73,9 @@ class ExistingTenantController extends BoutikFlowController
 
         $tenantChoices = DB::table('tenants as t')
             ->leftJoin('users as u', 'u.id', '=', 't.user_id')
-            ->orderBy('t.business_name')
-            ->get(['t.slug', 't.business_name', 'u.phone'])
-            ->map(fn ($t) => ['id' => $t->slug, 'businessName' => $t->business_name, 'phone' => $t->phone ?? '']);
+            ->orderBy('t.contact_name')
+            ->get(['t.slug', 't.business_name', 't.contact_name', 'u.phone'])
+            ->map(fn ($t) => ['id' => $t->slug, 'contactName' => $t->contact_name ?: $t->business_name, 'phone' => $t->phone ?? '']);
 
         return $this->page('manager/ExistingTenants', 'existing-tenants', props: [
             'entered' => $entered,
@@ -97,7 +97,7 @@ class ExistingTenantController extends BoutikFlowController
     }
 
     /** Text tenants a new temporary password so they can sign in (they choose their own on first sign-in). */
-    public function sendSignIn(Request $request, SmsSender $sms, ActivityLogService $activity): RedirectResponse
+    public function sendSignIn(Request $request, Messenger $messenger, ActivityLogService $activity): RedirectResponse
     {
         $this->authorizeAdmin($request);
         $data = $request->validate(['tenants' => ['required', 'array', 'min:1', 'max:200'], 'tenants.*' => ['string', 'max:100']]);
@@ -106,23 +106,23 @@ class ExistingTenantController extends BoutikFlowController
         $failed = [];
         foreach (Tenant::with('user')->whereIn('slug', $data['tenants'])->get() as $tenant) {
             $user = $tenant->user;
-            if (! $user?->phone) {
-                $failed[] = $tenant->business_name;
+            if (! $user || (Messenger::channelFor($user) === Messenger::SMS && ! $user->phone)) {
+                $failed[] = $tenant->displayName();
 
                 continue;
             }
             $password = Str::password(10, symbols: false);
             try {
-                $sms->send($user->phone, __('Welcome to Iponi Immo. Sign in with this phone number and the password :password, then change it.', ['password' => $password], $tenant->language ?: null));
+                $messenger->send($user, __('Your Iponi Immo account', [], $tenant->language ?: null), __('Welcome to Iponi Immo. Sign in with this phone number and the password :password, then change it.', ['password' => $password], $tenant->language ?: null));
             } catch (\Throwable $e) {
                 report($e);
-                $failed[] = $tenant->business_name;
+                $failed[] = $tenant->displayName();
 
                 continue;
             }
             $user->update(['password' => $password, 'must_change_password' => true]);
             $tenant->update(['sign_in_sent_at' => now()]);
-            $activity->record('tenant.sign_in_sent', "Texted sign-in details to {$tenant->business_name}", $tenant);
+            $activity->record('tenant.sign_in_sent', "Texted sign-in details to {$tenant->displayName()}", $tenant);
             $sent++;
         }
 

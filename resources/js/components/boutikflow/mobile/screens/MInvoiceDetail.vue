@@ -72,7 +72,7 @@ const color = computed(() => invColor[inv.value.status]);
                 <span>{{ $t('Shop') }}</span><b>{{ inv.shopCode }}</b>
             </div>
             <div v-if="!tenantView" class="m-kv">
-                <span>{{ $t('Tenant') }}</span><b>{{ tenant?.businessName }}</b>
+                <span>{{ $t('Tenant') }}</span><b>{{ tenant?.contactName }}</b>
             </div>
             <div class="m-kv">
                 <span>{{ $t('Complex') }}</span><b>{{ inv.complexName }}</b>

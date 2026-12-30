@@ -160,7 +160,7 @@ const exportCsv = () => {
     ];
     const lines = sorted.value.map((x) => [
         x.receiptNumber,
-        x.tenantBusinessName,
+        x.tenantContactName,
         x.complexName,
         x.shopCode,
         x.paymentMethod,
@@ -379,7 +379,7 @@ const cardCls =
                                     >{{
                                         $t('Collected :a from :b', {
                                             a: String(formatFCFA(x.amountPaid)),
-                                            b: String(x.tenantBusinessName),
+                                            b: String(x.tenantContactName),
                                         })
                                     }}</span
                                 >
@@ -413,7 +413,7 @@ const cardCls =
                         <span class="flex items-baseline justify-between gap-3">
                             <span
                                 class="min-w-0 text-[14px] font-semibold break-words"
-                                >{{ x.tenantBusinessName }}</span
+                                >{{ x.tenantContactName }}</span
                             >
                             <span
                                 class="shrink-0 text-[14px] font-bold tabular-nums"

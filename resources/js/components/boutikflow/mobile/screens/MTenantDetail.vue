@@ -201,13 +201,13 @@ const H = 'text-[11.5px] font-semibold tracking-wide text-[#737373] uppercase';
 </script>
 
 <template>
-    <MPage :title="t.businessName" :large="false">
+    <MPage :title="t.contactName" :large="false">
         <div class="space-y-4 px-4 pt-2 pb-8">
             <!-- Identity -->
             <section class="flex items-center gap-3.5 px-1">
                 <div class="relative shrink-0">
                     <AvatarInitialsComponent
-                        :name="t.businessName"
+                        :name="t.contactName"
                         size="xl"
                         variant="solid"
                     />
@@ -220,10 +220,10 @@ const H = 'text-[11.5px] font-semibold tracking-wide text-[#737373] uppercase';
                     <h1
                         class="text-[21px] leading-tight font-bold tracking-tight break-words"
                     >
-                        {{ t.businessName }}
+                        {{ t.contactName }}
                     </h1>
                     <p class="text-[13px] text-[#737373]">
-                        {{ t.contactName }} · {{ $t(t.category) }}
+                        <template v-if="t.businessName">{{ t.businessName }} · </template>{{ $t(t.category) }}
                     </p>
                     <span
                         class="mt-1.5 inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-semibold"

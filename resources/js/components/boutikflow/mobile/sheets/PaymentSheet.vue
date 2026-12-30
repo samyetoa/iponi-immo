@@ -42,7 +42,7 @@ const openReceipt = () => {
                     {{ r.receiptNumber }}
                 </h2>
                 <p class="truncate text-[13px] text-[#737373]">
-                    {{ r.tenantBusinessName }} · {{ formatDate(r.paidAt) }}
+                    {{ r.tenantContactName }} · {{ formatDate(r.paidAt) }}
                 </p>
             </div>
             <b class="shrink-0 text-[15px] text-[#65a30d] tabular-nums"

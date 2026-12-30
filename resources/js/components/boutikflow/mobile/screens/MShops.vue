@@ -55,7 +55,7 @@ const activeFilters = computed(
 const filtered = computed(() => {
     const s = q.value.trim().toLowerCase();
     return state.shops.filter((x) => {
-        const name = getTenantById(x.tenantId)?.businessName ?? '';
+        const name = getTenantById(x.tenantId)?.contactName ?? '';
         return (
             inTab(x, tab.value) &&
             (!shopF.complex || x.complexId === shopF.complex) &&
@@ -139,7 +139,7 @@ const exportCsv = () => {
             s.floor,
             s.areaSqm,
             s.monthlyRent,
-            getTenantById(s.tenantId)?.businessName ?? '',
+            getTenantById(s.tenantId)?.contactName ?? '',
             shopLabel[s.status],
         ]),
     ]
@@ -313,7 +313,7 @@ const sel = useSelectMode();
                                     class="block truncate text-[12.5px] text-[#737373]"
                                     >{{
                                         getTenantById(s.tenantId)
-                                            ?.businessName ?? $t('— Vacant —')
+                                            ?.contactName ?? $t('— Vacant —')
                                     }}</span
                                 >
                             </span>
@@ -411,7 +411,7 @@ const sel = useSelectMode();
                                 {{ $t('Tenant') }}
                             </p>
                             <p class="font-medium">
-                                {{ getTenantById(s.tenantId)!.businessName }}
+                                {{ getTenantById(s.tenantId)!.contactName }}
                             </p>
                             <template v-if="leaseOf(s)">
                                 <div

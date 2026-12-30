@@ -10,7 +10,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\ActivityLogService;
 use App\Services\PhoneLoginCode;
-use App\Services\Sms\SmsSender;
+use App\Services\Messenger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -67,7 +67,7 @@ class UserController extends BoutikFlowController
     /**
      * Create a back-office account (requires "Manage users").
      */
-    public function store(Request $request, SmsSender $sms): RedirectResponse
+    public function store(Request $request, Messenger $messenger): RedirectResponse
     {
         abort_unless($request->user()?->hasPermission('Manage users'), 403);
 
@@ -79,6 +79,7 @@ class UserController extends BoutikFlowController
             'role' => ['required', Rule::exists('roles', 'name')->whereNot('name', 'Tenant')],
             'password' => ['required', 'string', Password::default(), 'max:100'],
             'active' => ['sometimes', 'boolean'],
+            'smsAlerts' => ['sometimes', 'boolean'],
         ]);
         $this->authorizeAdministratorChange($request, null, $data['role']);
         $data = $this->withEmail($data);
@@ -87,6 +88,7 @@ class UserController extends BoutikFlowController
             'name' => $data['name'], 'title' => $data['title'] ?? null, 'email' => $data['email'],
             'phone' => PhoneLoginCode::normalizePhone($data['phone']), 'password' => $data['password'],
             'role_id' => Role::where('name', $data['role'])->value('id'), 'active' => $data['active'] ?? true,
+            'sms_alerts' => $data['smsAlerts'] ?? true,
             // The texted password is temporary: they choose their own when they first sign in.
             'must_change_password' => true,
         ]);
@@ -96,12 +98,13 @@ class UserController extends BoutikFlowController
         // does not undo the account (it is reported; the password can be given another way).
         $sent = true;
         try {
-            $sms->send($user->phone, __('Welcome to Iponi Immo. Sign in with this phone number and the password :password, then change it.', ['password' => $data['password']]));
+            $messenger->send($user, __('Your Iponi Immo account'), __('Welcome to Iponi Immo. Sign in with this phone number and the password :password, then change it.', ['password' => $data['password']]));
         } catch (\Throwable $e) {
             report($e);
             $sent = false;
         }
-        Inertia::flash('welcomeSms', ['name' => $user->name, 'phone' => $user->phone, 'sent' => $sent]);
+        $channel = Messenger::channelFor($user);
+        Inertia::flash('welcomeSms', ['name' => $user->name, 'phone' => $channel === Messenger::EMAIL ? $user->email : $user->phone, 'channel' => $channel, 'sent' => $sent]);
 
         return back();
     }
@@ -109,7 +112,7 @@ class UserController extends BoutikFlowController
     /**
      * Update a user's details and active flag (requires "Manage users").
      */
-    public function update(Request $request, User $user, SmsSender $sms): RedirectResponse
+    public function update(Request $request, User $user, Messenger $messenger): RedirectResponse
     {
         abort_unless($request->user()?->hasPermission('Manage users'), 403);
 
@@ -119,6 +122,7 @@ class UserController extends BoutikFlowController
             'email' => $this->optionalEmailRules($user->id),
             'phone' => $this->phoneRules($user->id),
             'active' => ['sometimes', 'boolean'],
+            'smsAlerts' => ['sometimes', 'boolean'],
             'role' => ['sometimes', Rule::exists('roles', 'name')->whereNot('name', 'Tenant')],
             'password' => ['nullable', 'string', Password::default(), 'max:100'],
         ]);
@@ -148,15 +152,21 @@ class UserController extends BoutikFlowController
         }
 
         $data['phone'] = PhoneLoginCode::normalizePhone($data['phone']);
+        if (array_key_exists('smsAlerts', $data)) {
+            $data['sms_alerts'] = (bool) $data['smsAlerts'];
+        }
+        unset($data['smsAlerts']);
         $user->update($this->withEmail($data, $user));
+        // A tenant is shown by the name on their tenant record: keep both the same.
+        $user->tenant?->update(['contact_name' => $user->name]);
 
-        // A new password set here is texted to the user's (possibly new) phone; a tenant gets it in their language.
+        // A new password set here goes to the user's (possibly new) phone, or by email to a tenant who gave one, in their language.
         // A failed SMS does not undo the change (it is reported).
         if (isset($data['password'])) {
             $message = __('Iponi Immo: your password has been reset. Sign in with this phone number and the temporary password :password, then choose a new one.',
                 ['password' => $data['password']], $user->tenant?->language ?: null);
             try {
-                $sms->send($user->phone, $message);
+                $messenger->send($user->fresh(), __('Your Iponi Immo password', [], $user->tenant?->language ?: null), $message);
             } catch (\Throwable $e) {
                 report($e);
             }
@@ -286,6 +296,7 @@ class UserController extends BoutikFlowController
             'phone' => $user->phone ?? '',
             'role' => $user->role->name ?? '',
             'active' => $user->active,
+            'smsAlerts' => (bool) ($user->sms_alerts ?? true),
             'last' => $user->last_seen_at?->toDateString() ?? '',
             'joined' => $user->created_at?->toDateString() ?? '',
         ];

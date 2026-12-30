@@ -102,21 +102,18 @@ class ExistingTenantImporter
                     if (! $tenant) {
                         $fail('phone', __('This phone number belongs to a staff account.'));
                     }
-                } elseif (isset($newTenants[$phone]) && $newTenants[$phone] !== mb_strtolower($text('businessName'))) {
-                    $fail('phone', __('This phone number is already used for another business in this list.'));
-                }
-                if (! $tenant && $text('businessName') === '') {
-                    $fail('businessName', __('Enter the business name.'));
+                } elseif (isset($newTenants[$phone]) && $newTenants[$phone] !== mb_strtolower($text('contactName'))) {
+                    $fail('phone', __('This phone number is already used for another tenant in this list.'));
                 }
                 if (! $tenant && $text('contactName') === '') {
-                    $fail('contactName', __('Enter the contact person.'));
+                    $fail('contactName', __('Enter the tenant name.'));
                 }
                 $email = $text('email', 150);
                 if (! $tenant && $email !== '' && (! filter_var($email, FILTER_VALIDATE_EMAIL) || User::where('email', $email)->exists())) {
                     $fail('email', __('This email is not valid or is already used.'));
                 }
                 if (! $tenant && $phone !== '') {
-                    $newTenants[$phone] = mb_strtolower($text('businessName'));
+                    $newTenants[$phone] = mb_strtolower($text('contactName'));
                 }
             }
 
@@ -175,7 +172,7 @@ class ExistingTenantImporter
     /** @param  array<string, mixed>  $plan */
     private function createTenant(array $plan): Tenant
     {
-        $slug = 'ten-'.(Str::slug($plan['businessName']) ?: 'tenant').'-'.Str::lower(Str::random(5));
+        $slug = 'ten-'.(Str::slug($plan['contactName']) ?: 'tenant').'-'.Str::lower(Str::random(5));
         $user = User::create([
             'name' => $plan['contactName'], 'phone' => $plan['phone'],
             'email' => $plan['email'] ?: 'tenant-'.Str::after($slug, 'ten-').'@boutikflow.invalid',
@@ -183,7 +180,7 @@ class ExistingTenantImporter
             'password' => Str::password(16), 'role_id' => Role::where('name', 'Tenant')->value('id'),
             'active' => true, 'email_verified_at' => now(), 'must_change_password' => true,
         ]);
-        $initials = collect(preg_split('/\s+/', $plan['businessName']))->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->join('');
+        $initials = collect(preg_split('/\s+/', $plan['contactName']))->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->join('');
 
         return Tenant::create([
             'slug' => $slug, 'user_id' => $user->id, 'business_name' => $plan['businessName'], 'contact_name' => $plan['contactName'],
@@ -226,8 +223,8 @@ class ExistingTenantImporter
         }
 
         $this->billing->syncShopStatus($shop);
-        $this->activity->record('lease.imported', "Entered existing tenant {$tenant->business_name} in shop {$shop->code}", $lease, [
-            'shop' => $shop->code, 'tenant' => $tenant->business_name, 'monthly_rent' => $plan['rent'],
+        $this->activity->record('lease.imported', "Entered existing tenant {$tenant->displayName()} in shop {$shop->code}", $lease, [
+            'shop' => $shop->code, 'tenant' => $tenant->displayName(), 'monthly_rent' => $plan['rent'],
             'paid_up_to' => $plan['paidUpTo']->toDateString(), 'opening_balance' => $plan['debt'], 'caution' => $plan['caution'],
         ], $by);
 

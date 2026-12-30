@@ -37,7 +37,7 @@ const { getTenantById } = useBoutikFlowStore();
         <span class="block truncate text-[16.5px] font-medium">{{
             tenantView
                 ? `Shop ${inv.shopCode}`
-                : getTenantById(inv.tenantId)?.businessName
+                : getTenantById(inv.tenantId)?.contactName
         }}</span>
         <span class="block truncate text-[13.5px] text-[#737373]">{{
             tenantView

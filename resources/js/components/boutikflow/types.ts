@@ -55,7 +55,9 @@ export interface Complex {
 
 export interface Tenant {
     id: string;
+    /** The company, optional ('' when none). */
     businessName: string;
+    /** The tenant's own name: the one shown everywhere. */
     contactName: string;
     phone: string;
     email: string;

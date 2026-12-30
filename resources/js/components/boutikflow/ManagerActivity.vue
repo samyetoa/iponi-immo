@@ -230,7 +230,11 @@ const related = (e: Ev) =>
         .slice(0, 4);
 const tenantTotals = (e: Ev) => {
     const inv = state.invoices.filter(
-        (i) => (getTenantById(i.tenantId)?.businessName ?? '') === e.tenant,
+        (i) => {
+            const t = getTenantById(i.tenantId);
+            // Older log lines name the company.
+            return !!t && [t.contactName, t.businessName].includes(e.tenant);
+        },
     );
     const due = inv.reduce((a, i) => a + i.amountDue, 0);
     const paid = inv.reduce((a, i) => a + i.amountPaid, 0);

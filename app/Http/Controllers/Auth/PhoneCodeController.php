@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Messenger;
 use App\Services\PhoneLoginCode;
+use App\Services\TooManyCodes;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -25,7 +27,8 @@ class PhoneCodeController extends Controller
         }
 
         return Inertia::render('auth/PhoneCode', [
-            'phone' => $this->mask($user->phone),
+            // Where the code went: the email of a tenant who gave one, otherwise the phone.
+            'phone' => Messenger::channelFor($user) === Messenger::EMAIL ? $this->maskEmail($user->email) : $this->mask($user->phone),
             'length' => PhoneLoginCode::LENGTH,
             'status' => $request->session()->get('status'),
         ]);
@@ -40,13 +43,16 @@ class PhoneCodeController extends Controller
         }
 
         $data = $request->validate([
-            'code' => ['required', 'digits:'.PhoneLoginCode::LENGTH],
+            'code' => ['required', 'string', 'size:'.PhoneLoginCode::LENGTH, 'alpha_num:ascii'],
         ]);
 
-        if (! $this->codes->verify($user, $data['code'])) {
-            throw ValidationException::withMessages([
-                'code' => __('The code is invalid or has expired.'),
-            ]);
+        $result = $this->codes->verify($user, $data['code']);
+        if ($result !== 'ok') {
+            throw ValidationException::withMessages(['code' => match ($result) {
+                'locked' => __('Too many wrong codes. For your security, try again in :minutes minutes.', ['minutes' => (int) ceil($this->codes->lockedFor($user) / 60)]),
+                'wrong' => trans_choice('Wrong code. :count try left.|Wrong code. :count tries left.', $left = $this->codes->attemptsLeft($user), ['count' => $left]),
+                default => __('The code is invalid or has expired. Request a new code.'),
+            }]);
         }
 
         $remember = (bool) $request->session()->pull('phone_login.remember', false);
@@ -78,6 +84,12 @@ class PhoneCodeController extends Controller
             return redirect()->route('login');
         }
 
+        if ($this->codes->lockedFor($user) > 0) {
+            throw ValidationException::withMessages([
+                'code' => __('Too many wrong codes. For your security, try again in :minutes minutes.', ['minutes' => (int) ceil($this->codes->lockedFor($user) / 60)]),
+            ]);
+        }
+
         if (! $this->codes->canResend($user)) {
             throw ValidationException::withMessages([
                 'code' => __('Please wait a moment before requesting a new code.'),
@@ -86,11 +98,15 @@ class PhoneCodeController extends Controller
 
         try {
             $this->codes->issue($user);
+        } catch (TooManyCodes $e) {
+            throw ValidationException::withMessages([
+                'code' => __('Too many sign-in codes were sent to you. Try again in :minutes minutes.', ['minutes' => $e->minutes()]),
+            ]);
         } catch (\Throwable $e) {
             report($e);
 
             throw ValidationException::withMessages([
-                'code' => __('We could not send the SMS code to this number. Please try again in a few minutes.'),
+                'code' => __('We could not send your sign-in code. Please try again in a few minutes.'),
             ]);
         }
 
@@ -102,6 +118,13 @@ class PhoneCodeController extends Controller
         $id = $request->session()->get('phone_login.id');
 
         return $id ? User::find($id) : null;
+    }
+
+    private function maskEmail(string $email): string
+    {
+        [$name, $domain] = explode('@', $email, 2) + [1 => ''];
+
+        return mb_substr($name, 0, 2).str_repeat('•', max(1, mb_strlen($name) - 2)).'@'.$domain;
     }
 
     private function mask(?string $phone): string

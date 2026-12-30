@@ -21,6 +21,12 @@ class Receipt extends Model
         ];
     }
 
+    /** The tenant's name as it was when the receipt was issued (see Tenant::displayName). */
+    public function tenantName(): string
+    {
+        return $this->tenant_contact_name ?: $this->tenant_business_name;
+    }
+
     /**
      * @return BelongsTo<Payment, $this>
      */

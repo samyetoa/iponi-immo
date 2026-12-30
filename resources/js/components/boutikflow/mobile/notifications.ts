@@ -36,7 +36,7 @@ export function useNotifications() {
                     i.status === 'Overdue'
                         ? trans(':a is :b days overdue', { a: i.invoiceNumber, b: String(i.daysLate) })
                         : trans(':a due soon', { a: i.invoiceNumber }),
-                detail: `${role.value === 'manager' ? getTenantById(i.tenantId)?.businessName + ' · ' : ''}${trans('Shop :a', { a: i.shopCode })} · ${formatFCFA(i.amountDue - i.amountPaid)}`,
+                detail: `${role.value === 'manager' ? getTenantById(i.tenantId)?.contactName + ' · ' : ''}${trans('Shop :a', { a: i.shopCode })} · ${formatFCFA(i.amountDue - i.amountPaid)}`,
                 at: i.dueDate,
                 tone: i.status === 'Overdue' ? 'red' : 'orange',
                 screen: 'MInvoiceDetail',
@@ -49,7 +49,7 @@ export function useNotifications() {
             out.push({
                 id: `rec-${r.id}`,
                 title: trans('Payment received · :receipt', { receipt: r.receiptNumber }),
-                detail: `${r.tenantBusinessName} · ${formatFCFA(r.amountPaid)}`,
+                detail: `${r.tenantContactName} · ${formatFCFA(r.amountPaid)}`,
                 at: r.paidAt,
                 tone: 'green',
                 screen: 'MReceiptDetail',

@@ -123,8 +123,8 @@ const openEdit = (z: Zone) => {
         location: z.location,
         address: z.address,
         town: z.town,
-        lat: String(z.lat),
-        lng: String(z.lng),
+        lat: z.lat === null ? '' : String(z.lat),
+        lng: z.lng === null ? '' : String(z.lng),
         managerId: z.managerId,
     });
     open.value = true;
@@ -218,8 +218,9 @@ const save = () => {
         location: form.location.trim(),
         address: form.address.trim(),
         town: form.town.trim(),
-        lat: Number(form.lat) || 0,
-        lng: Number(form.lng) || 0,
+        // Coordinates are optional: left empty, the zone has no location.
+        lat: form.lat.trim() === '' ? null : Number(form.lat),
+        lng: form.lng.trim() === '' ? null : Number(form.lng),
         managerId: form.managerId,
     };
     if (editingId.value) {
@@ -409,6 +410,7 @@ const save = () => {
                     </div>
                     <div class="flex gap-2">
                         <a
+                            v-if="selected.lat !== null && selected.lng !== null"
                             :href="mapLink(selected.lat, selected.lng)"
                             target="_blank"
                             rel="noopener"
@@ -475,8 +477,7 @@ const save = () => {
                                 {{ $t('Coordinates') }}
                             </dt>
                             <dd class="font-medium text-slate-800 tabular-nums">
-                                {{ selected.lat.toFixed(4) }},
-                                {{ selected.lng.toFixed(4) }}
+                                {{ selected.lat !== null && selected.lng !== null ? `${selected.lat.toFixed(4)}, ${selected.lng.toFixed(4)}` : $t('Not set') }}
                             </dd>
                         </div>
                         <div class="col-span-2">
@@ -639,7 +640,7 @@ const save = () => {
                     <div class="mb-1 flex items-center justify-between">
                         <label :class="labelCls" class="!mb-0">{{
                             $t('Coordinates')
-                        }}</label>
+                        }} <span class="font-normal text-slate-400">({{ $t('optional') }})</span></label>
                         <button
                             type="button"
                             :disabled="locating"

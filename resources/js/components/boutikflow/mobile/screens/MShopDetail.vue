@@ -106,7 +106,7 @@ const occupants = computed<Occupant[]>(() => {
     if (lease.value && tenant.value)
         list.push({
             key: lease.value.id,
-            name: tenant.value.businessName,
+            name: tenant.value.contactName,
             contact: tenant.value.contactName,
             tenantId: tenant.value.id,
             from: lease.value.startDate,
@@ -426,7 +426,7 @@ const log = computed<Log[]>(() => {
         out.push({
             at: r.paidAt,
             text: `Rent received ${formatFCFA(r.amountPaid)}`,
-            sub: `${r.receiptNumber} · ${r.tenantBusinessName}`,
+            sub: `${r.receiptNumber} · ${r.tenantContactName}`,
             color: '#34C759',
             icon: Banknote,
         }),
@@ -544,7 +544,7 @@ const H = 'text-[11.5px] font-semibold tracking-wide text-[#737373] uppercase';
 
             <MReportHero
                 :label="$t('Monthly rent')"
-                :pill="tenant ? tenant.businessName : $t('Vacant')"
+                :pill="tenant ? tenant.contactName : $t('Vacant')"
                 :value="formatFCFA(shop.monthlyRent)"
                 :context="
                     lease
@@ -577,18 +577,17 @@ const H = 'text-[11.5px] font-semibold tracking-wide text-[#737373] uppercase';
                 @click="push('MTenantDetail', { id: tenant!.id })"
             >
                 <AvatarInitialsComponent
-                    :name="tenant!.businessName"
+                    :name="tenant!.contactName"
                     size="md"
                     variant="solid"
                     class="shrink-0"
                 />
                 <span class="min-w-0 flex-1"
                     ><span class="block truncate text-[15px] font-semibold">{{
-                        tenant!.businessName
+                        tenant!.contactName
                     }}</span
                     ><span class="block truncate text-[12.5px] text-[#737373]"
-                        >{{ tenant!.contactName }} ·
-                        {{ $t('Occupied by') }}</span
+                        >{{ $t('Occupied by') }}</span
                     ></span
                 >
                 <ChevronRight :size="18" class="text-[#c4c6cc]" />
@@ -1111,7 +1110,7 @@ const H = 'text-[11.5px] font-semibold tracking-wide text-[#737373] uppercase';
                         <p class="text-[12.5px] text-[#737373]">
                             {{ zone.address }} · {{ zone.town }}
                         </p>
-                        <p class="text-[11.5px] text-[#a3a3a3] tabular-nums">
+                        <p v-if="zone.lat !== null && zone.lng !== null" class="text-[11.5px] text-[#a3a3a3] tabular-nums">
                             {{ zone.lat.toFixed(4) }}, {{ zone.lng.toFixed(4) }}
                         </p>
                         <div class="mt-3 flex items-center gap-2 text-[13px]">

@@ -66,7 +66,7 @@ const others = computed(() =>
 );
 const userName = (id: string) =>
     id.startsWith('tenant:')
-        ? (getTenantById(id.slice(7))?.businessName ?? 'Tenant')
+        ? (getTenantById(id.slice(7))?.contactName ?? 'Tenant')
         : (users.find((u) => u.id === id)?.name ?? '—');
 
 // ── Stage track (same pattern as the ticket page) ──
@@ -948,7 +948,7 @@ const ref8 = computed(() =>
                                     {{ $t('Occupant') }}
                                 </dt>
                                 <dd class="truncate text-slate-900">
-                                    {{ tenant?.businessName ?? $t('Vacant') }}
+                                    {{ tenant?.contactName ?? $t('Vacant') }}
                                 </dd>
                             </div>
                         </dl>

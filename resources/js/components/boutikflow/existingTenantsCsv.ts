@@ -24,8 +24,8 @@ export type ExistingRow = {
 /** Column titles of the template, in order, and the field each fills. */
 export const COLUMNS: [string, keyof ExistingRow][] = [
     ['Shop code', 'shopCode'],
-    ['Business name', 'businessName'],
-    ['Contact person', 'contactName'],
+    ['Tenant name', 'contactName'],
+    ['Company (optional)', 'businessName'],
     ['Phone', 'phone'],
     ['Email', 'email'],
     ['Language (fr/en)', 'language'],
@@ -59,6 +59,9 @@ export const emptyRow = (): ExistingRow => ({
 });
 
 
+/** Titles used by templates downloaded earlier. */
+const OLD_TITLES: Partial<Record<keyof ExistingRow, string>> = { contactName: 'Contact person', businessName: 'Business name' };
+
 /** Read a CSV file's text into rows. Columns are found by their title, so their order does not matter. */
 export function parseCsv(text: string): ExistingRow[] {
     const clean = text.replace(/^\ufeff/, '');
@@ -76,7 +79,7 @@ export function parseTable(cells: string[][]): ExistingRow[] {
     const norm = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '');
     const header = table[0]!.map(norm);
     const index = COLUMNS.map(([title, key]) => {
-        const at = header.findIndex((h) => h === norm(title) || h === norm(key) || (h.length > 3 && norm(title).startsWith(h)));
+        const at = header.findIndex((h) => h === norm(title) || h === norm(key) || h === norm(OLD_TITLES[key] ?? title) || (h.length > 3 && norm(title).startsWith(h)));
         return [key, at] as const;
     });
 
@@ -175,4 +178,4 @@ export type Entered = {
     signInSentAt: string | null;
 };
 export type FreeShop = { code: string; zone: string | null; monthlyRent: number };
-export type TenantChoice = { id: string; businessName: string; phone: string };
+export type TenantChoice = { id: string; contactName: string; phone: string };

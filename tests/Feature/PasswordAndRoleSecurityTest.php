@@ -142,7 +142,8 @@ class PasswordAndRoleSecurityTest extends TestCase
 
     public function test_only_an_administrator_resets_a_tenants_forgotten_password(): void
     {
-        $tenant = $this->user('Tenant');
+        // No email address: the new password goes out by SMS.
+        $tenant = $this->user('Tenant', ['email' => 'reset'.User::NO_EMAIL_DOMAIN]);
         $url = "/configuration/users/{$tenant->id}";
         $body = ['name' => $tenant->name, 'email' => $tenant->email, 'phone' => $tenant->phone, 'password' => 'ResetPass42'];
 

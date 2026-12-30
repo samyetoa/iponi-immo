@@ -846,7 +846,7 @@ export function useBoutikFlowStore() {
         let tenantName = '';
 
         if (!tenantId && payload.newTenant) {
-            const words = payload.newTenant.businessName
+            const words = payload.newTenant.contactName
                 .trim()
                 .split(/\s+/)
                 .slice(0, 2);
@@ -854,7 +854,7 @@ export function useBoutikFlowStore() {
                 .map((w) => w[0]?.toUpperCase() ?? '')
                 .join('');
             const created: Tenant = {
-                id: `ten-${payload.newTenant.businessName
+                id: `ten-${payload.newTenant.contactName
                     .trim()
                     .toLowerCase()
                     .normalize('NFD')
@@ -874,9 +874,9 @@ export function useBoutikFlowStore() {
             };
             state.tenants.unshift(created);
             tenantId = created.id;
-            tenantName = created.businessName;
+            tenantName = created.contactName;
         } else if (tenantId) {
-            tenantName = getTenantById(tenantId)?.businessName ?? 'Tenant';
+            tenantName = getTenantById(tenantId)?.contactName ?? 'Tenant';
         }
 
         if (!tenantId) return null;
@@ -1059,8 +1059,8 @@ export function useBoutikFlowStore() {
             shopCode: invoice.shopCode,
             complexName: invoice.complexName,
             tenantId: invoice.tenantId,
-            tenantBusinessName: tenant?.businessName ?? 'Commercial Tenant',
-            tenantContactName: tenant?.contactName ?? 'Authorized Signatory',
+            tenantBusinessName: tenant?.businessName ?? '',
+            tenantContactName: tenant?.contactName ?? 'Tenant',
             periodLabel: invoice.periodLabel,
             amountPaid: appliedAmount,
             previousBalance,
@@ -1098,7 +1098,7 @@ export function useBoutikFlowStore() {
 
         pushToast(
             `Payment recorded · ${receiptNumber}`,
-            `${formatFCFA(appliedAmount)} received from ${newReceipt.tenantBusinessName}`,
+            `${formatFCFA(appliedAmount)} received from ${newReceipt.tenantContactName}`,
             'emerald',
         );
 
@@ -1143,7 +1143,7 @@ export function useBoutikFlowStore() {
         const settled = receipts.filter((r) => r.remainingBalance === 0).length;
         pushToast(
             `Payment recorded · ${formatFCFA(total)}`,
-            `${receipts[0]?.tenantBusinessName}${payload.shopId ? ` · shop ${receipts[0]?.shopCode}` : ''}: applied to ${receipts.length} invoice${receipts.length > 1 ? 's' : ''}, ${settled} fully settled`,
+            `${receipts[0]?.tenantContactName}${payload.shopId ? ` · shop ${receipts[0]?.shopCode}` : ''}: applied to ${receipts.length} invoice${receipts.length > 1 ? 's' : ''}, ${settled} fully settled`,
             'emerald',
         );
         return receipts;

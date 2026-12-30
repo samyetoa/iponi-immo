@@ -28,8 +28,8 @@ if (editing)
         location: editing.location,
         address: editing.address,
         town: editing.town,
-        lat: String(editing.lat),
-        lng: String(editing.lng),
+        lat: editing.lat === null ? '' : String(editing.lat),
+        lng: editing.lng === null ? '' : String(editing.lng),
     });
 
 const canSubmit = computed(() => f.name.trim().length > 0);
@@ -75,8 +75,8 @@ function submit() {
         location: f.location.trim(),
         address: f.address.trim(),
         town: f.town.trim(),
-        lat: Number(f.lat) || 0,
-        lng: Number(f.lng) || 0,
+        lat: f.lat === '' ? null : Number(f.lat),
+        lng: f.lng === '' ? null : Number(f.lng),
         managerId: f.managerId,
     };
     const onError = (e: Record<string, string>) => {

@@ -123,7 +123,7 @@ const filtered = computed(() => {
                     ? f.shops.length > 0
                     : f.shops.length === 0)) &&
             (!s ||
-                `${t.businessName} ${t.contactName} ${t.email} ${t.phone}`
+                `${t.contactName} ${t.businessName} ${t.email} ${t.phone}`
                     .toLowerCase()
                     .includes(s))
         );
@@ -174,22 +174,22 @@ const exportCsv = (only = false) => {
             : filtered.value;
     const csv = [
         [
-            'Business',
-            'Contact',
+            'Tenant',
             'Phone',
             'Email',
             'Category',
             'Since',
             'Balance',
+            'Company',
         ],
         ...src.map((t) => [
-            t.businessName,
             t.contactName,
             t.phone,
             t.email,
             t.category,
             t.joinedDate,
             figures(t.id).balance,
+            t.businessName,
         ]),
     ]
         .map((r) => r.map((c) => `"${c}"`).join(','))
@@ -364,7 +364,7 @@ const payChartOptions = computed<ApexOptions>(() =>
                 </button>
                 <ChevronRight class="h-4 w-4 shrink-0 text-slate-300" />
                 <span class="truncate font-semibold text-slate-900">{{
-                    tenant.businessName
+                    tenant.contactName
                 }}</span>
             </nav>
             <div class="flex flex-wrap gap-2">
@@ -395,7 +395,7 @@ const payChartOptions = computed<ApexOptions>(() =>
         <section class="flex flex-wrap items-center gap-5 pt-1">
             <div class="relative shrink-0">
                 <AvatarInitialsComponent
-                    :name="tenant.businessName"
+                    :name="tenant.contactName"
                     size="xl"
                     variant="solid"
                 />
@@ -409,7 +409,7 @@ const payChartOptions = computed<ApexOptions>(() =>
                     <h1
                         class="text-[24px] leading-tight font-semibold tracking-[-0.02em] text-slate-900"
                     >
-                        {{ tenant.businessName }}
+                        {{ tenant.contactName }}
                     </h1>
                     <span
                         class="inline-flex h-6 items-center gap-1.5 rounded-full bg-slate-100 px-2.5 text-[12px] font-medium text-slate-700"
@@ -437,9 +437,7 @@ const payChartOptions = computed<ApexOptions>(() =>
                 <p
                     class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-slate-500"
                 >
-                    <span class="font-medium text-slate-700">{{
-                        tenant.contactName
-                    }}</span>
+                    <span v-if="tenant.businessName">{{ tenant.businessName }}</span>
                     <a
                         :href="`mailto:${tenant.email}`"
                         class="text-bf-accent hover:underline"
@@ -993,7 +991,7 @@ const payChartOptions = computed<ApexOptions>(() =>
                     v-model="q"
                     :class="inputCls"
                     class="!pl-9"
-                    :placeholder="$t('Business, contact, phone, email…')"
+                    :placeholder="$t('Name, phone, email…')"
                 />
             </div>
         </div>
@@ -1131,7 +1129,7 @@ const payChartOptions = computed<ApexOptions>(() =>
                                 />
                             </th>
                             <th class="p-3.5 text-left">
-                                {{ $t('Business') }}
+                                {{ $t('Tenant') }}
                             </th>
                             <th class="p-3.5 text-left">{{ $t('Contact') }}</th>
                             <th class="p-3.5 text-left">
@@ -1162,28 +1160,28 @@ const payChartOptions = computed<ApexOptions>(() =>
                                     type="checkbox"
                                     class="bf-check"
                                     :checked="selected.has(t.id)"
-                                    :aria-label="`Select ${t.businessName}`"
+                                    :aria-label="`Select ${t.contactName}`"
                                     @change="toggleSel(t.id)"
                                 />
                             </td>
                             <td class="p-3.5">
                                 <div class="flex items-center gap-3">
                                     <AvatarInitialsComponent
-                                        :name="t.businessName"
+                                        :name="t.contactName"
                                         size="sm"
                                         variant="soft"
                                     /><span
                                         class="font-medium text-slate-900"
-                                        >{{ t.businessName }}</span
+                                        >{{ t.contactName }}</span
                                     >
                                 </div>
                             </td>
                             <td class="p-3.5">
-                                <p class="text-slate-700">
-                                    {{ t.contactName }}
-                                </p>
-                                <p class="text-xs text-slate-400 tabular-nums">
+                                <p class="text-slate-700 tabular-nums">
                                     {{ t.phone }}
+                                </p>
+                                <p class="text-xs text-slate-400">
+                                    {{ t.email.endsWith('.invalid') ? '' : t.email }}
                                 </p>
                             </td>
                             <td class="p-3.5 text-slate-600">
@@ -1226,20 +1224,20 @@ const payChartOptions = computed<ApexOptions>(() =>
                                 >
                                     <button
                                         class="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-bf-accent"
-                                        :aria-label="`Edit ${t.businessName}`"
+                                        :aria-label="`Edit ${t.contactName}`"
                                         :title="$t('Edit tenant')"
                                         @click="editId = t.id"
                                     >
                                         <Pencil class="h-4 w-4" /></button
                                     ><button
                                         class="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-bf-accent"
-                                        :aria-label="`Open ${t.businessName}`"
+                                        :aria-label="`Open ${t.contactName}`"
                                         :title="$t('Open tenant')"
                                         @click="tenantDetailId = t.id"
                                     >
                                         <ArrowRight class="h-4 w-4" />
                                     </button>
-                                    <RowDeleteButton type="tenant" :id="t.id" :name="t.businessName" />
+                                    <RowDeleteButton type="tenant" :id="t.id" :name="t.contactName" />
                                 </div>
                             </td>
                         </tr>

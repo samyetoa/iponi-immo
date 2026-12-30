@@ -562,7 +562,7 @@ const complexOptions: { id: ComplexId; label: string }[] = [
                                         background:
                                             STATUS_COLOR[shop.status] + '14',
                                     }"
-                                    :title="`${shop.code} · ${statusStyles[shop.status].label}${shop.tenantId ? ' · ' + getTenantById(shop.tenantId)?.businessName : ''}`"
+                                    :title="`${shop.code} · ${statusStyles[shop.status].label}${shop.tenantId ? ' · ' + getTenantById(shop.tenantId)?.contactName : ''}`"
                                     @click="openShopDrawer(shop.id)"
                                 >
                                     {{ shop.code }}
@@ -633,7 +633,7 @@ const complexOptions: { id: ComplexId; label: string }[] = [
                         >
                             <div class="relative">
                                 <AvatarInitialsComponent
-                                    :name="r.t.businessName"
+                                    :name="r.t.contactName"
                                     size="sm"
                                     variant="soft"
                                 /><span
@@ -649,12 +649,12 @@ const complexOptions: { id: ComplexId; label: string }[] = [
                                 <p
                                     class="truncate text-[13px] font-medium text-slate-900"
                                 >
-                                    {{ r.t.businessName }}
+                                    {{ r.t.contactName }}
                                 </p>
                                 <p
                                     class="truncate text-[11.5px] text-slate-400"
                                 >
-                                    {{ r.t.contactName }}
+                                    {{ r.t.phone }}
                                 </p>
                             </div>
                             <span
@@ -710,7 +710,7 @@ const complexOptions: { id: ComplexId; label: string }[] = [
                         class="group flex items-center gap-3 py-2.5"
                     >
                         <AvatarInitialsComponent
-                            :name="item.tenant?.businessName ?? 'Tenant'"
+                            :name="item.tenant?.contactName ?? 'Tenant'"
                             size="sm"
                             variant="soft"
                         />
@@ -718,7 +718,7 @@ const complexOptions: { id: ComplexId; label: string }[] = [
                             <p
                                 class="truncate text-[13px] font-medium text-slate-900"
                             >
-                                {{ item.tenant?.businessName }}
+                                {{ item.tenant?.contactName }}
                             </p>
                             <p
                                 class="mt-0.5 flex items-center gap-1.5 text-[11.5px] text-slate-400"
@@ -758,7 +758,7 @@ const complexOptions: { id: ComplexId; label: string }[] = [
                             type="button"
                             class="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 transition hover:bg-bf-accent/10 hover:text-bf-accent"
                             :title="$t('Record payment')"
-                            :aria-label="`Record payment for ${item.tenant?.businessName}`"
+                            :aria-label="`Record payment for ${item.tenant?.contactName}`"
                             @click="openPaymentDrawer(item.invoice.id)"
                         >
                             <Banknote class="h-4 w-4" />

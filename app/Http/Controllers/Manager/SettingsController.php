@@ -120,19 +120,19 @@ class SettingsController extends BoutikFlowController
 
         return [
             'invoice' => $inv ? [
-                'number' => $inv->invoice_number, 'tenant' => $inv->lease?->tenant?->business_name, 'shop' => $inv->lease?->shop?->code,
+                'number' => $inv->invoice_number, 'tenant' => $inv->lease?->tenant?->displayName(), 'shop' => $inv->lease?->shop?->code,
                 'period' => $inv->period_label, 'date' => $fmt($inv->due_date),
                 'rows' => $inv->items->map(fn ($i) => ['label' => $i->description, 'amount' => (int) $i->amount])->values(),
                 'total' => (int) $inv->amount_due,
             ] : null,
             'receipt' => $rec ? [
-                'number' => $rec->receipt_number, 'tenant' => $rec->tenant_business_name, 'shop' => $rec->shop_code,
+                'number' => $rec->receipt_number, 'tenant' => $rec->tenantName(), 'shop' => $rec->shop_code,
                 'period' => $rec->period_label, 'date' => $fmt($rec->paid_at),
                 'rows' => [['label' => $rec->period_label.' - '.$rec->invoice_number, 'amount' => (int) $rec->amount_paid]],
                 'total' => (int) $rec->amount_paid,
             ] : null,
             'subscription' => $lease ? [
-                'number' => 'Shop '.$lease->shop?->code, 'tenant' => $lease->tenant?->business_name, 'landlord' => $lease->shop?->zone?->name,
+                'number' => 'Shop '.$lease->shop?->code, 'tenant' => $lease->tenant?->displayName(), 'landlord' => $lease->shop?->zone?->name,
                 'rent' => (int) $lease->monthly_rent, 'deposit' => (int) $lease->security_deposit,
                 'start' => $fmt($lease->start_date), 'end' => $fmt($lease->end_date),
             ] : null,

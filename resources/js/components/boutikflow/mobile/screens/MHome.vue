@@ -509,7 +509,7 @@ const title = 'text-[16px] leading-6 font-bold';
                         "
                     >
                         <AvatarInitialsComponent
-                            :name="item.tenant?.businessName ?? 'Tenant'"
+                            :name="item.tenant?.contactName ?? 'Tenant'"
                             size="md"
                             variant="soft"
                             class="shrink-0"
@@ -517,7 +517,7 @@ const title = 'text-[16px] leading-6 font-bold';
                         <span class="min-w-0 flex-1">
                             <span
                                 class="block truncate text-[14.5px] font-medium"
-                                >{{ item.tenant?.businessName }}</span
+                                >{{ item.tenant?.contactName }}</span
                             >
                             <span
                                 class="flex items-center gap-1.5 text-[12px] text-[#737373]"

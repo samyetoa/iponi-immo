@@ -11,7 +11,7 @@ const props = defineProps<{ open: boolean; user: AppUser | null; roles: RoleRow[
 const emit = defineEmits<{ close: [] }>();
 const { pushToast } = useBoutikFlowStore();
 
-const blank = () => ({ name: '', title: '', email: '', phone: '', role: '', password: '', active: true });
+const blank = () => ({ name: '', title: '', email: '', phone: '', role: '', password: '', active: true, smsAlerts: true });
 const form = reactive(blank());
 const errors = ref<Record<string, string>>({});
 const saving = ref(false);
@@ -24,7 +24,7 @@ watch(
         errors.value = {};
         showPassword.value = false;
         Object.assign(form, props.user
-            ? { name: props.user.name, title: props.user.title, email: props.user.email, phone: props.user.phone, role: props.user.role, password: '', active: props.user.active }
+            ? { name: props.user.name, title: props.user.title, email: props.user.email, phone: props.user.phone, role: props.user.role, password: '', active: props.user.active, smsAlerts: props.user.smsAlerts ?? true }
             : { ...blank(), role: props.roles[0]?.name ?? '' });
     },
     { immediate: true },
@@ -124,6 +124,10 @@ const ico = 'pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/
                 <input v-model="form.active" type="checkbox" class="h-4 w-4 accent-bf-accent" :disabled="!!user && user.id === selfId" />
             </label>
             <p v-if="errors.active" class="text-xs text-rose-600">{{ errors.active }}</p>
+            <label v-if="!tenant && form.role === 'Administrator'" class="flex items-center justify-between gap-4 rounded-xl border border-slate-200 p-3.5">
+                <span><span class="block text-[13px] font-medium text-slate-900">{{ $t('SMS alerts') }}</span><span class="block text-[12px] text-slate-500">{{ $t('Texted when a payment is received, a subscription is created or a tenant reports a problem.') }}</span></span>
+                <input v-model="form.smsAlerts" type="checkbox" class="h-4 w-4 accent-bf-accent" />
+            </label>
         </form>
         <template #footer>
             <button type="submit" form="user-form" :disabled="saving" :class="btnPrimary" class="w-full !rounded-xl disabled:opacity-45">

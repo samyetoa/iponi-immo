@@ -151,12 +151,22 @@ onMounted(() => {
     removeFinish = router.on('finish', () => (loading.value = false));
     // A new tenant (lease) or user gets their password by SMS: say whether it went out.
     removeFlash = router.on('flash', (e) => {
-        const w = (e.detail.flash as { welcomeSms?: { name: string; phone: string; sent: boolean } }).welcomeSms;
+        const w = (e.detail.flash as { welcomeSms?: { name: string; phone: string; channel?: 'sms' | 'email'; sent: boolean } }).welcomeSms;
         if (!w) return;
+        // A tenant who gave an email gets the password by email, everyone else by SMS.
+        const byEmail = w.channel === 'email';
         if (w.sent)
-            pushToast(trans('Password sent by SMS'), trans(':name will receive their sign-in password on :phone.', { name: w.name, phone: w.phone }), 'emerald');
+            pushToast(
+                trans(byEmail ? 'Password sent by email' : 'Password sent by SMS'),
+                trans(byEmail ? ':name will receive their sign-in password at :phone.' : ':name will receive their sign-in password on :phone.', { name: w.name, phone: w.phone }),
+                'emerald',
+            );
         else
-            pushToast(trans('The password SMS could not be sent'), trans(':name was saved, but the SMS to :phone failed. To send it again, set a new password for them in Users & User Roles.', { name: w.name, phone: w.phone }), 'amber');
+            pushToast(
+                trans(byEmail ? 'The password email could not be sent' : 'The password SMS could not be sent'),
+                trans(byEmail ? ':name was saved, but the email to :phone failed. To send it again, set a new password for them in Users & User Roles.' : ':name was saved, but the SMS to :phone failed. To send it again, set a new password for them in Users & User Roles.', { name: w.name, phone: w.phone }),
+                'amber',
+            );
     });
 });
 let removeFlash: (() => void) | undefined;

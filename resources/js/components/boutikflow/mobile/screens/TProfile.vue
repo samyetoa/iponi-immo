@@ -165,7 +165,7 @@ const saveProfile = () => {
             phone: form.phone.trim(),
             email: form.email.trim(),
         },
-        () => pushToast('Profile updated', t.value.businessName, 'emerald'),
+        () => pushToast('Profile updated', t.value.contactName, 'emerald'),
         (m) => pushToast(m, undefined, 'amber'),
     );
 };
@@ -212,7 +212,7 @@ const tile =
             <section class="flex items-center gap-4 px-1 pt-1">
                 <div class="relative shrink-0">
                     <AvatarInitialsComponent
-                        :name="t.businessName"
+                        :name="t.contactName"
                         size="xl"
                         variant="solid"
                     />
@@ -224,12 +224,12 @@ const tile =
                     <h1
                         class="text-[21px] leading-6 font-bold tracking-tight break-words"
                     >
-                        {{ t.businessName }}
+                        {{ t.contactName }}
                     </h1>
                     <p
                         class="mt-0.5 text-[13px] leading-5 break-words text-[#737373]"
                     >
-                        {{ t.contactName }} · {{ t.category }}
+                        {{ t.phone }}
                     </p>
                     <div class="mt-1.5 flex flex-wrap gap-1.5">
                         <span
@@ -372,17 +372,18 @@ const tile =
                     class="divide-y divide-[#f0f0f2] text-[13.5px]"
                 >
                     <div class="flex justify-between gap-3 px-4 py-3">
-                        <dt class="text-[#737373]">
-                            {{ $t('Business name') }}
-                        </dt>
-                        <dd class="text-right font-medium">
-                            {{ t.businessName }}
-                        </dd>
-                    </div>
-                    <div class="flex justify-between gap-3 px-4 py-3">
-                        <dt class="text-[#737373]">{{ $t('Contact name') }}</dt>
+                        <dt class="text-[#737373]">{{ $t('Full name') }}</dt>
                         <dd class="text-right font-medium">
                             {{ t.contactName }}
+                        </dd>
+                    </div>
+                    <div
+                        v-if="t.businessName"
+                        class="flex justify-between gap-3 px-4 py-3"
+                    >
+                        <dt class="text-[#737373]">{{ $t('Company') }}</dt>
+                        <dd class="text-right font-medium">
+                            {{ t.businessName }}
                         </dd>
                     </div>
                     <div class="flex justify-between gap-3 px-4 py-3">
@@ -519,7 +520,7 @@ const tile =
             >
                 <div>
                     <h2 class="text-[15px] font-bold">
-                        {{ $t('Business information') }}
+                        {{ $t('My information') }}
                     </h2>
                     <p class="mt-0.5 text-[12.5px] leading-5 text-[#737373]">
                         {{
@@ -529,9 +530,9 @@ const tile =
                         }}
                     </p>
                 </div>
-                <div>
+                <div v-if="t.businessName">
                     <label :class="label" for="pf-biz">{{
-                        $t('Business name')
+                        $t('Company')
                     }}</label>
                     <div class="relative">
                         <Briefcase :class="ico" /><input
@@ -545,7 +546,7 @@ const tile =
                 </div>
                 <div>
                     <label :class="label" for="pf-name">{{
-                        $t('Contact name')
+                        $t('Full name')
                     }}</label>
                     <div class="relative">
                         <UserIcon :class="ico" /><input
@@ -602,7 +603,7 @@ const tile =
                 <p class="text-[12px] leading-5 text-[#a3a3a3]">
                     {{
                         $t(
-                            'Business name and category are managed by the administration.',
+                            'Company and category are managed by the administration.',
                         )
                     }}
                 </p>

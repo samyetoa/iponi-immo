@@ -37,6 +37,8 @@ export type AppUser = {
     phone: string;
     role: string;
     active: boolean;
+    /** Administrators: texted about payments, new subscriptions and reported issues. */
+    smsAlerts?: boolean;
     last: string;
     joined: string;
 };

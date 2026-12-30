@@ -67,7 +67,7 @@ const cycles = computed(() => [
     ...new Set(filteredLeases.value.map((l) => l.billingCycle)),
 ]);
 
-const tenantName = (l: Lease) => getTenantById(l.tenantId)?.businessName ?? '—';
+const tenantName = (l: Lease) => getTenantById(l.tenantId)?.contactName ?? '—';
 const inTab = (l: Lease, t: Tab) => t === 'All' || l.status === t;
 const tabCount = (t: Tab) =>
     new Set(

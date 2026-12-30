@@ -26,7 +26,8 @@ class ReminderSendTest extends TestCase
     {
         $zone = Zone::firstOrCreate(['slug' => 'z'], ['name' => 'Zone', 'town' => 'Douala', 'lat' => 4, 'lng' => 9]);
         $shop = Shop::create(['zone_id' => $zone->id, 'code' => 'R-01', 'area_sqm' => 40, 'monthly_rent' => 100000, 'status' => ShopStatus::Paid, 'amenities' => []]);
-        $user = User::factory()->create(['phone' => '+237600000555', 'role_id' => Role::firstOrCreate(['name' => 'Tenant'])->id]);
+        // No email address: this tenant is told by SMS.
+        $user = User::factory()->create(['phone' => '+237600000555', 'email' => 'late'.User::NO_EMAIL_DOMAIN, 'role_id' => Role::firstOrCreate(['name' => 'Tenant'])->id]);
         $tenant = Tenant::create(['user_id' => $user->id, 'business_name' => 'Late Shop', 'contact_name' => 'Owner', 'joined_date' => '2026-10-01', 'language' => $language]);
         Lease::create([
             'shop_id' => $shop->id, 'tenant_id' => $tenant->id, 'monthly_rent' => 100000, 'billing_cycle' => BillingCycle::Monthly,

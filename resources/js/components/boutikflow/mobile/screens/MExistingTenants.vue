@@ -150,7 +150,7 @@ const label = 'mb-1 block text-[12.5px] font-medium text-[#737373]';
                 </div>
                 <p class="text-[12.5px] text-[#737373]">{{ $t('Nothing is saved until you confirm; if one row is wrong, nothing is saved.') }}</p>
                 <div v-for="(r, i) in imported" :key="i" class="rounded-xl p-3" :class="importErrors[i] ? 'bg-[#fef2f2]' : 'bg-[#f5f5f7]'">
-                    <p class="text-[14px] font-medium">{{ r.shopCode || '?' }} · {{ r.businessName || r.phone || '?' }}</p>
+                    <p class="text-[14px] font-medium">{{ r.shopCode || '?' }} · {{ r.contactName || r.phone || '?' }}</p>
                     <p class="text-[12.5px] text-[#737373]">{{ $t('Paid up to') }} {{ r.paidUpTo || '?' }} · {{ $t('Old debt') }} {{ r.oldDebt || 0 }}</p>
                     <p v-for="(m, k) in importErrors[i]" :key="k" class="text-[12.5px] text-[#ef4444]">{{ m }}</p>
                 </div>
@@ -180,18 +180,18 @@ const label = 'mb-1 block text-[12.5px] font-medium text-[#737373]';
                     <label :class="label">{{ $t('Tenant') }}</label>
                     <select v-model="form.tenantId" :class="field" required>
                         <option value="" disabled>{{ $t('Choose a tenant') }}</option>
-                        <option v-for="t in data?.tenantChoices" :key="t.id" :value="t.id">{{ t.businessName }}</option>
+                        <option v-for="t in data?.tenantChoices" :key="t.id" :value="t.id">{{ t.contactName }} · {{ t.phone }}</option>
                     </select>
                 </div>
                 <template v-else>
                     <div>
-                        <label :class="label">{{ $t('Business name') }}</label>
-                        <input v-model="form.businessName" :class="field" required />
-                        <p v-if="formErrors.businessName" class="mt-1 text-[12.5px] text-[#ef4444]">{{ formErrors.businessName }}</p>
+                        <label :class="label">{{ $t('Tenant name') }}</label>
+                        <input v-model="form.contactName" :class="field" required />
+                        <p v-if="formErrors.contactName" class="mt-1 text-[12.5px] text-[#ef4444]">{{ formErrors.contactName }}</p>
                     </div>
                     <div>
-                        <label :class="label">{{ $t('Contact person') }}</label>
-                        <input v-model="form.contactName" :class="field" required />
+                        <label :class="label">{{ $t('Company (optional)') }}</label>
+                        <input v-model="form.businessName" :class="field" />
                     </div>
                     <div>
                         <label :class="label">{{ $t('Phone') }}</label>
@@ -247,7 +247,7 @@ const label = 'mb-1 block text-[12.5px] font-medium text-[#737373]';
                 <div v-for="e in entered" :key="e.id" class="px-4 py-3">
                     <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0">
-                            <p class="truncate text-[15px] font-medium">{{ e.shopCode }} · {{ e.businessName }}</p>
+                            <p class="truncate text-[15px] font-medium">{{ e.shopCode }} · {{ e.contactName }}</p>
                             <p class="text-[12.5px] text-[#737373]">{{ formatFCFA(e.monthlyRent) }} · {{ $t('Paid up to') }} {{ formatDate(e.paidUpTo) }}</p>
                         </div>
                         <div class="shrink-0 text-right">

@@ -22,6 +22,12 @@ class Tenant extends Model
         ];
     }
 
+    /** The name shown everywhere: the tenant's own name. The company is optional and only used when no name was entered. */
+    public function displayName(): string
+    {
+        return $this->contact_name ?: $this->business_name;
+    }
+
     /**
      * @return BelongsTo<User, $this>
      */

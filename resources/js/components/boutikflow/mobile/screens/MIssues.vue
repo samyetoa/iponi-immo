@@ -459,7 +459,7 @@ const sel = useSelectMode();
                                     {{
                                         getTenantById(
                                             shopOf(r.shopId)?.tenantId ?? null,
-                                        )?.businessName ?? $t('Vacant')
+                                        )?.contactName ?? $t('Vacant')
                                     }}
                                 </dd>
                             </div>

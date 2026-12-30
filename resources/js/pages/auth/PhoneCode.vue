@@ -7,7 +7,7 @@ import {
     RotateCw,
     Smartphone,
 } from '@lucide/vue';
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import AuthDarkShell from '@/components/auth/AuthDarkShell.vue';
 import {
     InputOTP,
@@ -33,12 +33,16 @@ const props = defineProps<{
 const RESEND_SECONDS = 60;
 
 const code = ref<string>('');
+// Codes are case-insensitive: show what is typed in capitals, like in the SMS.
+watch(code, (v) => {
+    if (v !== v.toUpperCase()) code.value = v.toUpperCase();
+});
 const formRef = ref<{ submit: () => void } | null>(null);
 const resending = ref(false);
 const secondsLeft = ref(RESEND_SECONDS);
 let timer: ReturnType<typeof setInterval> | undefined;
 
-// One big dark tile per digit, in the same glass style as the login fields.
+// One big dark tile per character, in the same glass style as the login fields.
 const tile =
     'otp-tile h-[60px] min-w-0 max-w-[58px] flex-1 rounded-2xl border border-white/15 bg-white/[0.07] text-[26px] font-semibold text-white tabular-nums shadow-none transition-all duration-150 first:rounded-2xl first:border last:rounded-2xl aria-invalid:border-[#ff8a8a] aria-invalid:bg-[#ff8a8a]/10 aria-invalid:text-[#ff8a8a] data-[active=true]:z-10 data-[active=true]:border-white/60 data-[active=true]:bg-white/[0.13] data-[active=true]:ring-4 data-[active=true]:ring-white/10 data-[filled=true]:border-white/35 sm:h-[72px] sm:text-[30px]';
 const half = computed(() => Math.floor(props.length / 2));
@@ -88,7 +92,7 @@ const resend = (): void => {
     );
 };
 
-// Submit automatically as soon as the last digit is typed or pasted.
+// Submit automatically as soon as the last character is typed or pasted.
 const onComplete = (): void => formRef.value?.submit();
 
 onMounted(startTimer);
@@ -103,7 +107,7 @@ onBeforeUnmount(() => clearInterval(timer));
             {{ $t('Check your phone') }}
         </h1>
         <p class="mt-3 text-center text-[15px] leading-[1.6] text-white/80">
-            {{ $t('We sent a 6-digit code to') }}
+            {{ $t('We sent a 6-character code to') }}
         </p>
         <span class="mt-2 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.07] px-3.5 py-1 text-[14px] font-semibold tracking-wide text-white tabular-nums">
             <Smartphone class="size-3.5 text-white/60" :stroke-width="2" />
@@ -142,9 +146,11 @@ onBeforeUnmount(() => clearInterval(timer));
                     v-model="code"
                     :maxlength="props.length"
                     :disabled="processing"
-                    inputmode="numeric"
+                    inputmode="text"
+                    autocapitalize="characters"
                     autocomplete="one-time-code"
-                    pattern="^[0-9]+$"
+                    spellcheck="false"
+                    pattern="^[A-Za-z0-9]+$"
                     autofocus
                     class="w-full justify-center gap-2"
                     @complete="onComplete"

@@ -128,7 +128,7 @@ class PortalController extends BoutikFlowController
             'reported_by' => $request->user()->id, 'assigned_to' => Issue::defaultAssignee($request->user()),
             'photos' => $this->storePhotos($data['photos'] ?? []),
         ]);
-        $activity->record('issue.created', "Tenant {$tenant->business_name} reported \"{$issue->title}\" for shop {$shop->code}", $issue, ['category' => $issue->category, 'severity' => $issue->severity, 'shop' => $shop->code]);
+        $activity->record('issue.created', "Tenant {$tenant->displayName()} reported \"{$issue->title}\" for shop {$shop->code}", $issue, ['category' => $issue->category, 'severity' => $issue->severity, 'shop' => $shop->code]);
         $notifier->reported($issue, $tenant);
 
         return back();

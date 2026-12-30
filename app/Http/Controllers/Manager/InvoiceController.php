@@ -183,7 +183,7 @@ class InvoiceController extends BoutikFlowController
         [$payment, $receipt, $applied, $remaining] = $result;
 
         $activity->record('payment.recorded', "Recorded payment of {$applied} FCFA on invoice {$invoice->invoice_number}", $payment, [
-            'invoice' => $invoice->invoice_number, 'shop' => $invoice->lease->shop->code, 'tenant' => $invoice->lease->tenant->business_name,
+            'invoice' => $invoice->invoice_number, 'shop' => $invoice->lease->shop->code, 'tenant' => $invoice->lease->tenant->displayName(),
             'amount' => $applied, 'method' => $payment->payment_method, 'reference' => $payment->reference_id, 'remaining_balance' => $remaining,
         ]);
         $activity->record('receipt.issued', "Issued receipt {$receipt->receipt_number}", $receipt, [
@@ -191,7 +191,7 @@ class InvoiceController extends BoutikFlowController
         ]);
 
         $notifier->notifyPayment($receipt);
-        $notifier->emailPayment($receipt, $request->user()->name);
+        $notifier->notifyStaffPayment($receipt, $request->user()->name);
 
         return back();
     }

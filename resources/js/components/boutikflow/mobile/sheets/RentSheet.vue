@@ -83,8 +83,7 @@ const valid = computed(
             (s) => picks[s.id]!.rent > 0 && picks[s.id]!.months > 0,
         ) &&
         (form.customer !== '__new' ||
-            (form.businessName.trim() !== '' &&
-                form.contactName.trim() !== '')) &&
+            form.contactName.trim() !== '') &&
         form.activity.trim() !== '' &&
         !!form.startDate,
 );
@@ -357,7 +356,7 @@ const label = 'mb-1.5 block text-[13px] font-medium text-[#44474e]';
                         :key="t.id"
                         :value="t.id"
                     >
-                        {{ t.businessName }}
+                        {{ t.contactName }} · {{ t.phone }}
                     </option>
                 </select>
                 <div
@@ -365,14 +364,14 @@ const label = 'mb-1.5 block text-[13px] font-medium text-[#44474e]';
                     class="mt-2 grid grid-cols-2 gap-2"
                 >
                     <input
-                        v-model="form.businessName"
-                        :placeholder="$t('Business name')"
+                        v-model="form.contactName"
+                        :placeholder="$t('Tenant name')"
                         :class="field"
                         class="col-span-2"
                     />
                     <input
-                        v-model="form.contactName"
-                        :placeholder="$t('Contact person')"
+                        v-model="form.businessName"
+                        :placeholder="$t('Company (optional)')"
                         :class="field"
                     />
                     <input

@@ -115,7 +115,7 @@ const hits = computed<Hit[]>(() => {
     const tenantId = currentTenant.value.id;
     if (role.value === 'manager') {
         for (const s of state.shops) {
-            const t = getTenantById(s.tenantId)?.businessName ?? '';
+            const t = getTenantById(s.tenantId)?.contactName ?? '';
             if (
                 s.code.toLowerCase().includes(q) ||
                 t.toLowerCase().includes(q)
@@ -152,12 +152,12 @@ const hits = computed<Hit[]>(() => {
         if (role.value === 'tenant' && r.tenantId !== tenantId) continue;
         if (
             r.receiptNumber.toLowerCase().includes(q) ||
-            r.tenantBusinessName.toLowerCase().includes(q)
+            r.tenantContactName.toLowerCase().includes(q)
         ) {
             out.push({
                 key: r.id,
                 title: r.receiptNumber,
-                sub: `${r.tenantBusinessName} · ${formatFCFA(r.amountPaid)}`,
+                sub: `${r.tenantContactName} · ${formatFCFA(r.amountPaid)}`,
                 kind: 'Receipt',
                 run: () => openReceiptModal(r.id),
             });
@@ -327,7 +327,7 @@ const notifs = computed<Notif[]>(() => {
                     i.status === 'Overdue'
                         ? trans(':a is :b days overdue', { a: i.invoiceNumber, b: String(i.daysLate) })
                         : trans(':a due soon', { a: i.invoiceNumber }),
-                detail: `${role.value === 'manager' ? getTenantById(i.tenantId)?.businessName + ' · ' : ''}${trans('Shop :a', { a: i.shopCode })} · ${formatFCFA(i.amountDue - i.amountPaid)}`,
+                detail: `${role.value === 'manager' ? getTenantById(i.tenantId)?.contactName + ' · ' : ''}${trans('Shop :a', { a: i.shopCode })} · ${formatFCFA(i.amountDue - i.amountPaid)}`,
                 at: i.dueDate,
                 tone:
                     i.status === 'Overdue'
@@ -343,7 +343,7 @@ const notifs = computed<Notif[]>(() => {
             out.push({
                 id: `rec-${r.id}`,
                 title: trans('Payment received · :receipt', { receipt: r.receiptNumber }),
-                detail: `${r.tenantBusinessName} · ${formatFCFA(r.amountPaid)}`,
+                detail: `${r.tenantContactName} · ${formatFCFA(r.amountPaid)}`,
                 at: r.paidAt,
                 tone: 'bg-emerald-50 text-emerald-600',
                 run: () => openReceiptModal(r.id),
@@ -801,7 +801,7 @@ const countBadge =
                     :title="
                         role === 'manager'
                             ? 'My Profile'
-                            : currentTenant.businessName
+                            : currentTenant.contactName
                     "
                     @click="follow($event, goProfile)"
                 >

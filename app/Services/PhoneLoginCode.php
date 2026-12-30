@@ -3,12 +3,15 @@
 namespace App\Services;
 
 use App\Models\User;
-use App\Services\Sms\SmsSender;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\RateLimiter;
 
 class PhoneLoginCode
 {
     public const LENGTH = 6;
+
+    /** Letters and digits, without the ones easily mixed up when read from an SMS (0/O, 1/I/L). */
+    public const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
     public const TTL_MINUTES = 10;
 
@@ -16,7 +19,13 @@ class PhoneLoginCode
 
     public const RESEND_SECONDS = 60;
 
-    public function __construct(private SmsSender $sms) {}
+    /** Wrong codes allowed per account and per hour, whatever the number of codes sent: then the account is locked. */
+    public const MAX_FAILURES_PER_HOUR = 10;
+
+    /** SMS codes texted per account and per hour (each one costs money and can be used to flood a phone). */
+    public const MAX_SENDS_PER_HOUR = 5;
+
+    public function __construct(private Messenger $messenger) {}
 
     /**
      * The app is used in Cameroon: a number typed without its country code gets +237.
@@ -41,22 +50,31 @@ class PhoneLoginCode
         return str_starts_with($digits, '237') && strlen($digits) === 12 ? '+'.$digits : '+237'.$digits;
     }
 
+    /** @throws TooManyCodes when the hourly number of SMS for this account is used up */
     public function issue(User $user): void
     {
-        $code = $this->fixedCode() ?? str_pad((string) random_int(0, 10 ** self::LENGTH - 1), self::LENGTH, '0', STR_PAD_LEFT);
+        if (RateLimiter::tooManyAttempts($this->sendsKey($user), self::MAX_SENDS_PER_HOUR)) {
+            throw new TooManyCodes(RateLimiter::availableIn($this->sendsKey($user)));
+        }
+        RateLimiter::hit($this->sendsKey($user), 3600);
+
+        $code = $this->fixedCode() ?? self::randomCode();
 
         Cache::put($this->key($user), ['hash' => $this->hash($code), 'attempts' => 0], now()->addMinutes(self::TTL_MINUTES));
         Cache::put($this->sentKey($user), true, now()->addSeconds(self::RESEND_SECONDS));
 
         try {
-            $this->sms->send($user->phone, __('Your verification code is :code. It expires in :minutes minutes.', [
+            // A tenant who gave an email gets the code by email, everyone else by SMS (Messenger).
+            $locale = $user->tenant?->language ?: null;
+            $this->messenger->send($user, __('Your Iponi Immo sign-in code', [], $locale), __('Your verification code is :code. It expires in :minutes minutes.', [
                 'code' => $code,
                 'minutes' => self::TTL_MINUTES,
-            ]));
+            ], $locale));
         } catch (\Throwable $e) {
             // No code reached the phone: forget it, so trying again sends a new one straight away.
             Cache::forget($this->key($user));
             Cache::forget($this->sentKey($user));
+            RateLimiter::decrement($this->sendsKey($user), 3600);
 
             throw $e;
         }
@@ -67,25 +85,55 @@ class PhoneLoginCode
         return ! Cache::has($this->sentKey($user));
     }
 
-    /** Returns true on success; a code is single-use and dies after too many wrong tries. */
-    public function verify(User $user, string $input): bool
+    /** Seconds before this account may try a code again after too many wrong ones (0 = not locked). */
+    public function lockedFor(User $user): int
     {
+        return RateLimiter::tooManyAttempts($this->failuresKey($user), self::MAX_FAILURES_PER_HOUR)
+            ? max(1, RateLimiter::availableIn($this->failuresKey($user)))
+            : 0;
+    }
+
+    /**
+     * A code is single-use and dies after MAX_ATTEMPTS wrong tries; a locked account is refused even the right code.
+     *
+     * @return 'ok'|'wrong'|'expired'|'locked'
+     */
+    public function verify(User $user, string $input): string
+    {
+        if ($this->lockedFor($user) > 0) {
+            return 'locked';
+        }
+
         $entry = Cache::get($this->key($user));
 
         if (! $entry || $entry['attempts'] >= self::MAX_ATTEMPTS) {
-            return false;
+            return 'expired';
         }
 
-        if (hash_equals($entry['hash'], $this->hash($input))) {
+        if (hash_equals($entry['hash'], $this->hash(strtoupper(trim($input))))) {
             Cache::forget($this->key($user));
+            RateLimiter::clear($this->failuresKey($user));
 
-            return true;
+            return 'ok';
         }
 
         $entry['attempts']++;
         Cache::put($this->key($user), $entry, now()->addMinutes(self::TTL_MINUTES));
+        RateLimiter::hit($this->failuresKey($user), 3600);
 
-        return false;
+        if ($this->lockedFor($user) > 0) {
+            return 'locked';
+        }
+
+        return $entry['attempts'] >= self::MAX_ATTEMPTS ? 'expired' : 'wrong';
+    }
+
+    /** Wrong tries left on the current code. */
+    public function attemptsLeft(User $user): int
+    {
+        $entry = Cache::get($this->key($user));
+
+        return $entry ? max(0, self::MAX_ATTEMPTS - $entry['attempts']) : 0;
     }
 
     /** Testing aid: LOGIN_CODE_FIXED is honoured ONLY when APP_ENV=local. Never set it in production. */
@@ -96,6 +144,16 @@ class PhoneLoginCode
         return app()->environment('local') && is_string($fixed) && preg_match('/^\d{'.self::LENGTH.'}$/', $fixed)
             ? $fixed
             : null;
+    }
+
+    private static function randomCode(): string
+    {
+        $code = '';
+        for ($i = 0; $i < self::LENGTH; $i++) {
+            $code .= self::ALPHABET[random_int(0, strlen(self::ALPHABET) - 1)];
+        }
+
+        return $code;
     }
 
     private function hash(string $code): string
@@ -111,5 +169,15 @@ class PhoneLoginCode
     private function sentKey(User $user): string
     {
         return "phone-login-sent:{$user->id}";
+    }
+
+    private function sendsKey(User $user): string
+    {
+        return "phone-login-sends:{$user->id}";
+    }
+
+    private function failuresKey(User $user): string
+    {
+        return "phone-login-failures:{$user->id}";
     }
 }

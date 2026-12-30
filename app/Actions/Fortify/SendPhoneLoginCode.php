@@ -4,6 +4,7 @@ namespace App\Actions\Fortify;
 
 use App\Models\User;
 use App\Services\PhoneLoginCode;
+use App\Services\TooManyCodes;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -40,16 +41,27 @@ class SendPhoneLoginCode
             ]);
         }
 
+        // Locked after too many wrong codes: no new SMS until the lock ends.
+        if ($locked = $this->codes->lockedFor($user)) {
+            throw ValidationException::withMessages([
+                Fortify::username() => [__('Too many wrong codes. For your security, try again in :minutes minutes.', ['minutes' => (int) ceil($locked / 60)])],
+            ]);
+        }
+
         // Redoing this step must not send another SMS before the resend delay: the code already sent is still good.
         if ($this->codes->canResend($user)) {
             try {
                 $this->codes->issue($user);
+            } catch (TooManyCodes $e) {
+                throw ValidationException::withMessages([
+                    Fortify::username() => [__('Too many sign-in codes were sent to you. Try again in :minutes minutes.', ['minutes' => $e->minutes()])],
+                ]);
             } catch (\Throwable $e) {
                 // The SMS provider refused or is down: say so on the form instead of a server error.
                 report($e);
 
                 throw ValidationException::withMessages([
-                    Fortify::username() => [__('We could not send the SMS code to this number. Please try again in a few minutes.')],
+                    Fortify::username() => [__('We could not send your sign-in code. Please try again in a few minutes.')],
                 ]);
             }
         }

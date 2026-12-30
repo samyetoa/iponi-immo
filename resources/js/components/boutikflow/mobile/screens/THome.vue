@@ -152,7 +152,7 @@ const title = 'text-[16px] leading-6 font-bold';
                     </p>
                     <span
                         class="inline-flex h-9 max-w-[55%] shrink-0 items-center truncate rounded-full bg-white/20 px-3 text-[13px] font-medium"
-                        >{{ currentTenant.businessName }}</span
+                        >{{ currentTenant.contactName }}</span
                     >
                 </div>
 

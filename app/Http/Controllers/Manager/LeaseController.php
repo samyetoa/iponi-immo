@@ -17,7 +17,7 @@ use App\Services\ActivityLogService;
 use App\Services\BillingNotifier;
 use App\Services\InvoiceGenerator;
 use App\Services\PhoneLoginCode;
-use App\Services\Sms\SmsSender;
+use App\Services\Messenger;
 use App\Services\StringSanitizationService;
 use App\Support\Catalog;
 use App\Support\Sequence;
@@ -50,7 +50,7 @@ class LeaseController extends BoutikFlowController
     /**
      * Rent a shop: creates the subscription (and the tenant account when new) and its first invoice.
      */
-    public function store(Request $request, StringSanitizationService $sanitizer, ActivityLogService $activity, SmsSender $sms, BillingNotifier $notifier): RedirectResponse
+    public function store(Request $request, StringSanitizationService $sanitizer, ActivityLogService $activity, Messenger $messenger, BillingNotifier $notifier): RedirectResponse
     {
         abort_unless($request->user()->hasPermission('Manage leases'), 403);
 
@@ -66,7 +66,7 @@ class LeaseController extends BoutikFlowController
             'shopId' => ['required', 'string', 'regex:/^shop-[a-z0-9]+$/'],
             'tenantId' => ['required', 'string', 'max:100', 'regex:/^ten-[a-z0-9-]+$/'],
             'newTenant' => ['sometimes', 'nullable', 'array'],
-            'newTenant.businessName' => ['required_with:newTenant', 'string', 'max:150'],
+            'newTenant.businessName' => ['sometimes', 'nullable', 'string', 'max:150'],
             'newTenant.contactName' => ['required_with:newTenant', 'string', 'max:150'],
             // Compared as it is saved (+237...), so "671 17 89 65" and "+237671178965" are the same number.
             'newTenant.phone' => ['required_with:newTenant', 'string', 'max:20', function (string $attribute, mixed $value, \Closure $fail) {
@@ -83,7 +83,7 @@ class LeaseController extends BoutikFlowController
             'startDate' => ['required', 'date'],
             'securityDeposit' => ['required', 'integer', 'min:0', 'max:1000000000'],
             'monthsUpfront' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:60'],
-        ], [], ['shopId' => 'shop', 'monthlyRent' => 'monthly rent', 'billingCycle' => 'billing cycle', 'startDate' => 'start date', 'securityDeposit' => 'security deposit', 'newTenant.businessName' => 'business name', 'newTenant.contactName' => 'contact person']);
+        ], [], ['shopId' => 'shop', 'monthlyRent' => 'monthly rent', 'billingCycle' => 'billing cycle', 'startDate' => 'start date', 'securityDeposit' => 'security deposit', 'newTenant.businessName' => 'company', 'newTenant.contactName' => 'tenant name']);
 
         $shop = Shop::with('zone')->get()
             ->first(fn (Shop $s) => 'shop-'.strtolower(str_replace('-', '', $s->code)) === $validated['shopId']);
@@ -149,8 +149,8 @@ class LeaseController extends BoutikFlowController
 
             $shop->update(['status' => ShopStatus::DueSoon, 'monthly_rent' => $validated['monthlyRent']]);
 
-            $activity->record('lease.created', "Rented shop {$shop->code} to {$tenant->business_name}", $lease, [
-                'shop' => $shop->code, 'tenant' => $tenant->business_name, 'monthly_rent' => (int) $validated['monthlyRent'],
+            $activity->record('lease.created', "Rented shop {$shop->code} to {$tenant->displayName()}", $lease, [
+                'shop' => $shop->code, 'tenant' => $tenant->displayName(), 'monthly_rent' => (int) $validated['monthlyRent'],
                 'billing_cycle' => $validated['billingCycle'], 'start_date' => $start->toDateString(), 'security_deposit' => (int) $validated['securityDeposit'],
             ]);
             $activity->record('invoice.created', "Issued invoice {$number} for shop {$shop->code}", $invoice, [
@@ -164,23 +164,24 @@ class LeaseController extends BoutikFlowController
         // In the tenant's language; the manager is told whether it went out (if not: Existing tenants > Send sign-in).
         if ($temporaryPassword !== null) {
             $tenant = $lease->tenant;
-            $phone = $tenant->user->phone;
+            $user = $tenant->user;
+            $channel = Messenger::channelFor($user);
             $sent = true;
             try {
-                $sms->send($phone, __('Welcome to Iponi Immo. Sign in with this phone number and the password :password, then change it.', ['password' => $temporaryPassword], $tenant->language ?: null));
+                $messenger->send($user, __('Your Iponi Immo account', [], $tenant->language ?: null), __('Welcome to Iponi Immo. Sign in with this phone number and the password :password, then change it.', ['password' => $temporaryPassword], $tenant->language ?: null));
                 $tenant->update(['sign_in_sent_at' => now()]);
             } catch (\Throwable $e) {
                 report($e);
                 $sent = false;
             }
-            Inertia::flash('welcomeSms', ['name' => $tenant->business_name, 'phone' => $phone, 'sent' => $sent]);
+            Inertia::flash('welcomeSms', ['name' => $tenant->displayName(), 'phone' => $channel === Messenger::EMAIL ? $user->email : $user->phone, 'channel' => $channel, 'sent' => $sent]);
         }
 
         // Tell the tenant about the invoice (the upfront months to pay), like the scheduler does for every later one.
         $invoice = $lease->invoices()->latest('id')->first();
         if ($invoice) {
             $notifier->emailLease($invoice);
-            $notifier->notifyLease($invoice);
+            $notifier->notifyLease($invoice, $temporaryPassword !== null);
             $notifier->notifyInvoice($invoice);
         }
 
@@ -226,7 +227,7 @@ class LeaseController extends BoutikFlowController
             $shop->update(['status' => ShopStatus::Available]);
 
             $activity->record('lease.ended', "Ended the subscription of shop {$shop->code}: caution ".number_format($refund, 0, '', ' ').' FCFA returned', $lease, [
-                'shop' => $shop->code, 'tenant' => $lease->tenant->business_name, 'condition' => $validated['condition'],
+                'shop' => $shop->code, 'tenant' => $lease->tenant->displayName(), 'condition' => $validated['condition'],
                 'caution' => (int) $lease->security_deposit, 'deducted' => $deduction, 'refunded' => $refund,
             ]);
         });
@@ -241,7 +242,6 @@ class LeaseController extends BoutikFlowController
      */
     private function createTenant(string $slug, array $data, Carbon $joined, string $password): Tenant
     {
-        $business = $data['businessName'];
         $email = $data['email'] ?? null ?: 'tenant-'.Str::after($slug, 'ten-').'@boutikflow.invalid';
 
         if (User::where('email', $email)->exists()) {
@@ -256,10 +256,10 @@ class LeaseController extends BoutikFlowController
             'must_change_password' => true,
         ]);
 
-        $initials = collect(preg_split('/\s+/', trim($business)))->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->join('');
+        $initials = collect(preg_split('/\s+/', trim($data['contactName'])))->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->join('');
 
         return Tenant::create([
-            'slug' => $slug, 'user_id' => $user->id, 'business_name' => $business, 'contact_name' => $data['contactName'],
+            'slug' => $slug, 'user_id' => $user->id, 'business_name' => $data['businessName'] ?? '', 'contact_name' => $data['contactName'],
             'category' => ($data['category'] ?? null) ?: 'Retail', 'language' => $data['language'], 'joined_date' => $joined,
             'avatar_initials' => $initials ?: 'BT', 'accent_color' => '#0071E3',
         ]);

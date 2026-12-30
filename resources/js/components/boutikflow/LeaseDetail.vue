@@ -478,7 +478,7 @@ const openTenant = () => {
                 </button>
                 <ChevronRight class="h-4 w-4 shrink-0 text-slate-300" />
                 <span class="truncate font-semibold text-slate-900">{{
-                    tenant?.businessName
+                    tenant?.contactName
                 }}</span>
             </nav>
             <div class="flex flex-wrap gap-2">
@@ -496,7 +496,7 @@ const openTenant = () => {
         <section class="flex flex-wrap items-center gap-5 pt-1">
             <div class="relative shrink-0">
                 <AvatarInitialsComponent
-                    :name="tenant?.businessName ?? '?'"
+                    :name="tenant?.contactName ?? '?'"
                     size="xl"
                     variant="solid"
                 />
@@ -510,7 +510,7 @@ const openTenant = () => {
                     <h1
                         class="text-[24px] leading-tight font-semibold tracking-[-0.02em] text-slate-900"
                     >
-                        {{ tenant?.businessName }}
+                        {{ tenant?.contactName }}
                     </h1>
                     <span
                         class="inline-flex h-6 items-center rounded-full bg-slate-100 px-2.5 text-[12px] font-medium text-slate-700"
@@ -1098,14 +1098,11 @@ const openTenant = () => {
                     </h2>
                     <div class="flex items-center gap-3">
                         <AvatarInitialsComponent
-                            :name="tenant.businessName"
+                            :name="tenant.contactName"
                             size="md"
                         />
                         <div class="min-w-0">
                             <p class="truncate text-[13px] font-semibold">
-                                {{ tenant.businessName }}
-                            </p>
-                            <p class="text-[12px] text-slate-500">
                                 {{ tenant.contactName }}
                             </p>
                         </div>

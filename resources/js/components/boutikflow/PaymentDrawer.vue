@@ -77,7 +77,7 @@ const submit = () => {
         >
             <div class="rounded-xl bg-slate-50 p-4">
                 <p class="text-xs text-slate-500">
-                    {{ getTenantById(invoice.tenantId)?.businessName }} ·
+                    {{ getTenantById(invoice.tenantId)?.contactName }} ·
                     {{ invoice.periodLabel }}
                 </p>
                 <p class="mt-1 text-2xl font-semibold tabular-nums">

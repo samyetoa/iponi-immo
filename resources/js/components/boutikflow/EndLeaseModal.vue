@@ -61,7 +61,7 @@ const submit = () => {
     <SlideOver
         :open="!!shopId && !!lease"
         :title="$t('End subscription & return caution')"
-        :subtitle="shop && tenant ? `${$t('Shop')} ${shop.code} · ${tenant.businessName}` : ''"
+        :subtitle="shop && tenant ? `${$t('Shop')} ${shop.code} · ${tenant.contactName}` : ''"
         @close="emit('close')"
     >
         <form id="end-lease-form" class="space-y-5" @submit.prevent="submit">

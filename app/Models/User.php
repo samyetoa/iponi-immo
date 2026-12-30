@@ -26,6 +26,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $title
  * @property string|null $admin_type
  * @property bool $collects_commission
+ * @property bool $sms_alerts
  * @property bool $active
  * @property bool $must_change_password
  * @property bool $is_super_admin
@@ -39,7 +40,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'phone', 'password', 'role_id', 'admin_type', 'collects_commission', 'title', 'active', 'must_change_password', 'last_seen_at'])]
+#[Fillable(['name', 'email', 'phone', 'password', 'role_id', 'admin_type', 'collects_commission', 'title', 'active', 'sms_alerts', 'must_change_password', 'last_seen_at'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -57,6 +58,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'active' => 'boolean',
+            'sms_alerts' => 'boolean',
             'must_change_password' => 'boolean',
             'is_super_admin' => 'boolean',
             'collects_commission' => 'boolean',
