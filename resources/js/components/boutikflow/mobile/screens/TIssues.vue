@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ArrowRight, Camera, ChevronDown, Search, X } from '@lucide/vue';
+import { ArrowRight, Camera, ChevronDown, Plus, Search, X } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import MPage from '../MPage.vue';
 import MPager from '../MPager.vue';
-import { push, vibrate } from '../nav';
+import { openSheet, push, vibrate } from '../nav';
 import { formatDate } from '../../shared';
 import {
     reports,
@@ -349,5 +349,19 @@ const awaiting = computed(
                 "
             />
         </section>
+
+        <template v-if="tenantShops.length" #bottom>
+            <div class="pointer-events-none flex justify-end px-4 pb-4">
+                <button
+                    data-no-ripple
+                    class="pointer-events-auto flex h-14 items-center gap-2 rounded-full bg-[#0071e3] px-5 text-[15px] font-semibold text-white shadow-[0_1px_3px_rgba(0,0,0,.3),0_4px_8px_3px_rgba(0,0,0,.15)] transition-colors active:bg-[#0062c4]"
+                    @click="openSheet('ReportProblemSheet')"
+                >
+                    <Plus :size="22" :stroke-width="2.2" />{{
+                        $t('Report a problem')
+                    }}
+                </button>
+            </div>
+        </template>
     </MPage>
 </template>

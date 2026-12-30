@@ -13,6 +13,7 @@ import {
     X,
 } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
+import { isAdmin } from '../../access';
 import AvatarInitialsComponent from '../../AvatarInitialsComponent.vue';
 import MPage from '../MPage.vue';
 import MPager from '../MPager.vue';
@@ -21,6 +22,7 @@ import { openSheet, push } from '../nav';
 import { TODAY, formatDate } from '../../shared';
 import {
     reports,
+    saveIssue,
     type ReportStatus,
     type Severity,
 } from '../../shopLogs';
@@ -123,6 +125,7 @@ const setStatus = (id: string, st: ReportStatus) => {
     if (x) {
         x.status = st;
         x.resolvedAt = st === 'Resolved' ? TODAY : undefined;
+        saveIssue(id, { status: st }, (m) => pushToast(m, undefined, 'amber'));
     }
 };
 const daysOpen = (r: Issue) =>
@@ -344,7 +347,7 @@ const sel = useSelectMode();
                         v-if="expanded === r.id"
                         class="space-y-4 border-t border-[#f0f0f2] bg-[#fafafb] px-4 py-4"
                     >
-                        <section>
+                        <section v-if="isAdmin">
                             <h3
                                 class="mb-1.5 text-[11.5px] font-semibold tracking-wide text-[#737373] uppercase"
                             >
@@ -547,7 +550,7 @@ const sel = useSelectMode();
         <template v-if="sel.on" #bottom>
             <MSelectBar :sel="sel" type="issue" :all-ids="rows.map((x) => x.id)" />
         </template>
-        <template v-else #bottom>
+        <template v-else-if="isAdmin" #bottom>
             <div class="pointer-events-none flex justify-end px-4 pb-4">
                 <button
                     data-no-ripple

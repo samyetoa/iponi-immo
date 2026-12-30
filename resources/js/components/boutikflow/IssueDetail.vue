@@ -9,7 +9,7 @@ import {
     Store,
 } from '@lucide/vue';
 import { computed, ref } from 'vue';
-import { actingUser } from './access';
+import { actingUser, isAdmin } from './access';
 import AvatarInitialsComponent from './AvatarInitialsComponent.vue';
 import PhotoLightbox from './PhotoLightbox.vue';
 import { TODAY, btnGhost, btnPrimary, card, formatDate } from './shared';
@@ -365,6 +365,7 @@ const ref8 = computed(() =>
                     <Pencil class="h-4 w-4" />{{ $t('Edit') }}
                 </button>
                 <button
+                    v-if="isAdmin"
                     :class="btnPrimary"
                     class="!rounded-xl"
                     @click="toggleResolve"
@@ -436,6 +437,7 @@ const ref8 = computed(() =>
                                 type="button"
                                 role="radio"
                                 :aria-checked="issue.status === s.key"
+                                :disabled="!isAdmin"
                                 class="group block w-full rounded-xl px-1 pt-1 pb-2 text-left"
                                 @click="setStage(s.key)"
                             >

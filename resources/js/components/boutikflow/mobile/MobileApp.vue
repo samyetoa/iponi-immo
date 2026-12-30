@@ -249,6 +249,7 @@ const FULL_SHEETS = new Set([
     'AddZoneSheet',
     'NewWorkOrderSheet',
     'RecordIssueSheet',
+    'ReportProblemSheet',
 ]);
 const fullSheet = computed(
     () => !!sheet.value && FULL_SHEETS.has(sheet.value.name),

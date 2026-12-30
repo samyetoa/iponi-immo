@@ -67,7 +67,14 @@ export function useNotifications() {
                 tone: (['red', 'orange', 'green'].includes(n.tone)
                     ? n.tone
                     : 'green') as MNotif['tone'],
-                screen: n.kind === 'payment' ? 'MPayments' : 'MInvoices',
+                screen:
+                    n.kind === 'payment'
+                        ? 'MPayments'
+                        : n.kind === 'issue'
+                          ? role.value === 'tenant'
+                              ? 'TIssues'
+                              : 'MIssues'
+                          : 'MInvoices',
                 props: {},
             });
         return out.sort((a, b) => (a.at < b.at ? 1 : -1));

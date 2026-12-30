@@ -116,6 +116,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('receipts/export/pdf', [PortalController::class, 'receiptsPdf'])->name('receipts.pdf');
         Route::get('receipts/{id}/pdf', [PortalController::class, 'receiptPdf'])->name('receipts.show.pdf');
         Route::get('receipts/{id}', [PortalController::class, 'receipt'])->name('receipts.show');
+        Route::post('issues', [PortalController::class, 'reportIssue'])->name('issues.store');
         Route::post('issues/{issue}/comments', [PortalController::class, 'comment'])->name('issues.comments.store');
         Route::patch('profile', [PortalController::class, 'updateProfile'])->name('profile.update');
         Route::put('profile/password', [PortalController::class, 'updatePassword'])->name('profile.password');

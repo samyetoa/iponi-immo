@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { ArrowRight, ChevronDown, Camera, Search } from '@lucide/vue';
+import { ArrowRight, ChevronDown, Camera, Plus, Search } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import PaginationComponent from './PaginationComponent.vue';
 import TenantIssueDetail from './TenantIssueDetail.vue';
-import { card, formatDate, inputCls } from './shared';
+import TenantReportProblem from './TenantReportProblem.vue';
+import { btnPrimary, card, formatDate, inputCls } from './shared';
 import {
     reports,
     type ReportStatus,
@@ -15,6 +16,7 @@ import { useBoutikFlowStore } from './useBoutikFlowStore';
 const props = defineProps<{ openId: string | null }>();
 const emit = defineEmits<{ (e: 'update:openId', v: string | null): void }>();
 const { tenantShops } = useBoutikFlowStore();
+const reporting = ref(false);
 
 const shopCode = (id: string) =>
     tenantShops.value.find((x) => x.id === id)?.code ?? '';
@@ -108,7 +110,8 @@ const awaiting = computed(
         @back="emit('update:openId', null)"
     />
     <div v-else class="space-y-6">
-        <div>
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div>
             <p
                 class="text-[12px] font-semibold tracking-wide text-bf-accent uppercase"
             >
@@ -120,11 +123,22 @@ const awaiting = computed(
             <p class="text-sm text-slate-500">
                 {{
                     $t(
-                        'Problems reported by the administration. Reply to keep them updated.',
+                        'Report a problem in your shop, follow it and reply to the administration.',
                     )
                 }}
             </p>
+          </div>
+          <button
+              v-if="tenantShops.length"
+              type="button"
+              :class="btnPrimary"
+              class="!rounded-xl"
+              @click="reporting = true"
+          >
+              <Plus class="h-4 w-4" />{{ $t('Report a problem') }}
+          </button>
         </div>
+        <TenantReportProblem :open="reporting" @close="reporting = false" />
 
         <StatStrip
             :lead="{ label: 'Open issues', value: openCount }"

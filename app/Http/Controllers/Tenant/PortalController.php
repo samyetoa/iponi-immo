@@ -4,26 +4,41 @@ namespace App\Http\Controllers\Tenant;
 
 use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
+use App\Concerns\StoresIssuePhotos;
+use App\Enums\IssueCategory;
+use App\Enums\IssueStatus;
+use App\Enums\Severity;
 use App\Http\Controllers\BoutikFlowController;
 use App\Models\Issue;
+use App\Models\Lease;
 use App\Models\Receipt;
 use App\Services\ActivityLogService;
+use App\Services\IssueNotifier;
 use App\Services\PhoneLoginCode;
 use App\Services\StringSanitizationService;
 use App\Support\Catalog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Response;
 
 /**
  * The tenant portal. Tenants only read their own data; the only things they can do are
- * comment on the issues of their shops, download their receipts as PDF and keep their own account up to date.
+ * report a problem in one of their shops, comment on the issues of their shops, download their receipts as PDF and keep their own account up to date.
  */
 class PortalController extends BoutikFlowController
 {
     use PasswordValidationRules;
     use ProfileValidationRules;
+    use StoresIssuePhotos;
+
+    private const MAX_PHOTOS = 6;
+
+    /** Each report texts and emails the administrators, so a tenant may only send a few an hour. */
+    private const REPORTS_PER_HOUR = 5;
 
     private function portal(string $component, string $tab, Request $request, array $props = []): Response
     {
@@ -75,8 +90,52 @@ class PortalController extends BoutikFlowController
         return $this->portal('tenant/Receipts', 'receipts', $request);
     }
 
+    /** Report a problem in a shop I rent now: it opens an issue and tells the administrators. */
+    public function reportIssue(Request $request, StringSanitizationService $sanitizer, ActivityLogService $activity, IssueNotifier $notifier): RedirectResponse
+    {
+        $tenant = $request->user()->tenant;
+        abort_unless($tenant !== null, 403);
+
+        $request->merge([
+            'title' => $sanitizer->sanitize($request->input('title')),
+            'detail' => $sanitizer->sanitize($request->input('detail')) ?: null,
+        ]);
+        $data = $request->validate([
+            'shopId' => ['required', 'string', 'regex:/^shop-[a-z0-9]+$/'],
+            'title' => ['required', 'string', 'max:255'],
+            'detail' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'category' => ['required', Rule::enum(IssueCategory::class)],
+            'severity' => ['required', Rule::enum(Severity::class)],
+            'photos' => ['sometimes', 'array', 'max:'.self::MAX_PHOTOS],
+            'photos.*' => ['string', 'starts_with:data:image/'],
+        ], [], ['shopId' => 'shop']);
+
+        $shop = $tenant->leases()->active()->whereDate('start_date', '<=', now())->with('shop.zone')->get()
+            ->map(fn (Lease $l) => $l->shop)
+            ->first(fn ($s) => 'shop-'.strtolower(str_replace('-', '', $s->code)) === $data['shopId']);
+        if (! $shop) {
+            throw ValidationException::withMessages(['shopId' => __('You can only report a problem in a shop you rent.')]);
+        }
+
+        $limit = 'issue-report:'.$tenant->id;
+        if (! RateLimiter::attempt($limit, self::REPORTS_PER_HOUR, fn () => true, 3600)) {
+            throw ValidationException::withMessages(['title' => __('You have sent several reports already. Try again in an hour, or reply on an open issue.')]);
+        }
+
+        $issue = Issue::create([
+            'shop_id' => $shop->id, 'title' => $data['title'], 'detail' => $data['detail'] ?? null,
+            'category' => $data['category'], 'severity' => $data['severity'], 'status' => IssueStatus::Open,
+            'reported_by' => $request->user()->id, 'assigned_to' => $shop->zone->manager_id,
+            'photos' => $this->storePhotos($data['photos'] ?? []),
+        ]);
+        $activity->record('issue.created', "Tenant {$tenant->business_name} reported \"{$issue->title}\" for shop {$shop->code}", $issue, ['category' => $issue->category, 'severity' => $issue->severity, 'shop' => $shop->code]);
+        $notifier->reported($issue, $tenant);
+
+        return back();
+    }
+
     /** Comment on an issue of one of my shops (always visible to the administration). */
-    public function comment(Request $request, StringSanitizationService $sanitizer, ActivityLogService $activity, Issue $issue): RedirectResponse
+    public function comment(Request $request, StringSanitizationService $sanitizer, ActivityLogService $activity, IssueNotifier $notifier, Issue $issue): RedirectResponse
     {
         $tenant = $request->user()->tenant;
         abort_unless($tenant && $issue->shop->leases()->where('tenant_id', $tenant->id)->exists(), 403);
@@ -84,8 +143,9 @@ class PortalController extends BoutikFlowController
         $request->merge(['text' => $sanitizer->sanitize($request->input('text'))]);
         $data = $request->validate(['text' => ['required', 'string', 'max:2000']]);
 
-        $issue->comments()->create(['user_id' => $request->user()->id, 'text' => $data['text'], 'internal' => false]);
+        $comment = $issue->comments()->create(['user_id' => $request->user()->id, 'text' => $data['text'], 'internal' => false]);
         $activity->record('issue.commented', "Tenant commented on issue \"{$issue->title}\"", $issue);
+        $notifier->replied($comment, fromTenant: true);
 
         return back();
     }

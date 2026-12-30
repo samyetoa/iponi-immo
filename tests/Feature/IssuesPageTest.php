@@ -101,7 +101,7 @@ class IssuesPageTest extends TestCase
 
         $this->actingAs($manager)->patch("/issues/{$foreign->id}", ['status' => 'Resolved'])->assertForbidden();
         $this->actingAs($manager)->post("/issues/{$foreign->id}/comments", ['text' => 'hi'])->assertForbidden();
-        $this->actingAs($manager)->post('/issues', ['shopId' => $key, 'title' => 'x', 'category' => 'Security', 'severity' => 'Low'])->assertSessionHasErrors('shopId');
+        $this->actingAs($manager)->post('/issues', ['shopId' => $key, 'title' => 'x', 'category' => 'Security', 'severity' => 'Low'])->assertForbidden(); // only administrators open issues
         $this->actingAs($this->admin())->post('/issues', ['shopId' => $key, 'title' => '', 'category' => 'Nope', 'severity' => 'Low'])->assertSessionHasErrors(['title', 'category']);
     }
 }

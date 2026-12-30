@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Manager;
 
+use App\Concerns\StoresIssuePhotos;
 use App\Enums\IssueCategory;
 use App\Enums\IssueStatus;
 use App\Enums\Severity;
@@ -9,6 +10,7 @@ use App\Http\Controllers\BoutikFlowController;
 use App\Models\Issue;
 use App\Models\Shop;
 use App\Services\ActivityLogService;
+use App\Services\IssueNotifier;
 use App\Services\StringSanitizationService;
 use App\Support\Catalog;
 use Illuminate\Http\RedirectResponse;
@@ -20,6 +22,8 @@ use Inertia\Response;
 
 class IssueController extends BoutikFlowController
 {
+    use StoresIssuePhotos;
+
     private const MAX_PHOTOS = 6;
 
     public function index(Request $request): Response
@@ -35,10 +39,10 @@ class IssueController extends BoutikFlowController
         ]);
     }
 
-    public function store(Request $request, StringSanitizationService $sanitizer, ActivityLogService $activity): RedirectResponse
+    /** Only administrators open issues here; tenants report theirs from their portal. */
+    public function store(Request $request, StringSanitizationService $sanitizer, ActivityLogService $activity, IssueNotifier $notifier): RedirectResponse
     {
-        // Read-only accounts (Viewer) may look at issues and work orders, not change them.
-        abort_if($request->user()->isReadOnly(), 403);
+        abort_unless($request->user()->isAdministrator(), 403);
         $request->merge([
             'title' => $sanitizer->sanitize($request->input('title')),
             'detail' => $sanitizer->sanitize($request->input('detail')) ?: null,
@@ -69,18 +73,20 @@ class IssueController extends BoutikFlowController
         ]);
 
         $activity->record('issue.created', "Recorded issue \"{$issue->title}\" for shop {$shop->code}", $issue, ['category' => $issue->category, 'severity' => $issue->severity, 'shop' => $shop->code]);
+        $notifier->opened($issue);
 
         return back();
     }
 
     /**
-     * Change the status, severity, assignee or the details of an issue.
+     * Change the status, severity, assignee or the details of an issue. Only administrators change the status.
      */
-    public function update(Request $request, StringSanitizationService $sanitizer, ActivityLogService $activity, Issue $issue): RedirectResponse
+    public function update(Request $request, StringSanitizationService $sanitizer, ActivityLogService $activity, IssueNotifier $notifier, Issue $issue): RedirectResponse
     {
         // Read-only accounts (Viewer) may look at issues and work orders, not change them.
         abort_if($request->user()->isReadOnly(), 403);
         abort_unless($request->user()->canAccessZone($issue->shop->zone_id), 403);
+        abort_if($request->has('status') && ! $request->user()->isAdministrator(), 403);
 
         foreach (['title', 'detail'] as $field) {
             if ($request->has($field)) {
@@ -122,11 +128,14 @@ class IssueController extends BoutikFlowController
         $issue->update($changes);
 
         $activity->record('issue.updated', "Updated issue \"{$issue->title}\"", $issue, ['changes' => $activity->changes($issue)]);
+        if ($issue->wasChanged('status')) {
+            $notifier->statusChanged($issue);
+        }
 
         return back();
     }
 
-    public function comment(Request $request, StringSanitizationService $sanitizer, ActivityLogService $activity, Issue $issue): RedirectResponse
+    public function comment(Request $request, StringSanitizationService $sanitizer, ActivityLogService $activity, IssueNotifier $notifier, Issue $issue): RedirectResponse
     {
         // Read-only accounts (Viewer) may look at issues and work orders, not change them.
         abort_if($request->user()->isReadOnly(), 403);
@@ -138,13 +147,14 @@ class IssueController extends BoutikFlowController
             'internal' => ['sometimes', 'boolean'],
         ]);
 
-        $issue->comments()->create([
+        $comment = $issue->comments()->create([
             'user_id' => $request->user()->id,
             'text' => $data['text'],
             'internal' => (bool) ($data['internal'] ?? false),
         ]);
 
         $activity->record('issue.commented', "Commented on issue \"{$issue->title}\"", $issue, ['internal' => (bool) ($data['internal'] ?? false)]);
+        $notifier->replied($comment, fromTenant: false);
 
         return back();
     }
@@ -169,29 +179,6 @@ class IssueController extends BoutikFlowController
         $new = array_filter($incoming, fn ($p) => str_starts_with($p, 'data:image/'));
 
         return array_slice([...$kept, ...$this->storePhotos($new)], 0, self::MAX_PHOTOS);
-    }
-
-    /**
-     * @param  list<string>  $dataUrls
-     * @return list<string>
-     */
-    private function storePhotos(array $dataUrls): array
-    {
-        $paths = [];
-        foreach ($dataUrls as $url) {
-            if (! preg_match('#^data:image/(jpeg|png|webp);base64,(.+)$#', $url, $m)) {
-                continue;
-            }
-            $bytes = base64_decode($m[2], true);
-            if ($bytes === false || strlen($bytes) > 4 * 1024 * 1024) {
-                continue;
-            }
-            $path = 'issues/'.bin2hex(random_bytes(12)).'.'.($m[1] === 'jpeg' ? 'jpg' : $m[1]);
-            Storage::disk('public')->put($path, $bytes);
-            $paths[] = $path;
-        }
-
-        return $paths;
     }
 
     private function shopFor(Request $request, string $key): Shop

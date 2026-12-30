@@ -12,13 +12,19 @@ import {
     X,
 } from '@lucide/vue';
 import { computed, ref } from 'vue';
-import { actingUser } from '../../access';
+import { actingUser, isAdmin } from '../../access';
 import AvatarInitialsComponent from '../../AvatarInitialsComponent.vue';
 import MPage from '../MPage.vue';
 import MReportHero from '../MReportHero.vue';
 import { push } from '../nav';
 import { TODAY, formatDate } from '../../shared';
-import { reports, type ReportStatus, type Severity } from '../../shopLogs';
+import {
+    reports,
+    saveComment,
+    saveIssue,
+    type ReportStatus,
+    type Severity,
+} from '../../shopLogs';
 import { useBoutikFlowStore } from '../../useBoutikFlowStore';
 import { users } from '../../usersData';
 import { zones } from '../../zonesData';
@@ -95,11 +101,19 @@ const SEVERITIES: { key: Severity; hint: string; color: string }[] = [
     { key: 'Low', hint: 'Minor or cosmetic', color: '#9ca3af' },
 ];
 
+const failed = (m: string) => pushToast(m, undefined, 'amber');
+const setSeverity = (sev: Severity) => {
+    const x = issue.value;
+    if (!x || x.severity === sev) return;
+    x.severity = sev;
+    saveIssue(x.id, { severity: sev }, failed);
+};
 const setStage = (st: ReportStatus) => {
     const x = issue.value;
     if (!x || x.status === st) return;
     x.status = st;
     x.resolvedAt = st === 'Resolved' ? TODAY : undefined;
+    saveIssue(x.id, { status: st }, failed);
     pushToast(
         st === 'Resolved'
             ? 'Issue resolved'
@@ -228,6 +242,7 @@ const send = () => {
         internal: mode.value === 'internal',
         at: new Date().toISOString(),
     });
+    saveComment(x.id, reply.value.trim(), mode.value === 'internal', failed);
     reply.value = '';
     pushToast(
         mode.value === 'internal' ? 'Note saved' : 'Comment added',
@@ -240,6 +255,7 @@ const staff = computed(() => users.filter((u) => u.active));
 const assign = (id: string) => {
     if (issue.value) {
         issue.value.assignedTo = id;
+        saveIssue(issue.value.id, { assignedTo: id }, failed);
         pushToast('Issue reassigned', userName(id), 'emerald');
     }
 };
@@ -325,6 +341,7 @@ const H = 'text-[11.5px] font-semibold tracking-wide text-[#737373] uppercase';
                         :key="s.key"
                         role="radio"
                         :aria-checked="issue.status === s.key"
+                        :disabled="!isAdmin"
                         class="rounded-xl p-1 text-left"
                         @click="setStage(s.key)"
                     >
@@ -382,6 +399,7 @@ const H = 'text-[11.5px] font-semibold tracking-wide text-[#737373] uppercase';
                 </section>
 
                 <button
+                    v-if="isAdmin"
                     class="m-ripple flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0071e3] text-[14px] font-semibold text-white active:bg-[#0062c4]"
                     @click="
                         setStage(
@@ -691,7 +709,7 @@ const H = 'text-[11.5px] font-semibold tracking-wide text-[#737373] uppercase';
                             :class="
                                 issue.severity === p.key ? 'bg-[#eef5fd]' : ''
                             "
-                            @click="issue.severity = p.key"
+                            @click="setSeverity(p.key)"
                         >
                             <span
                                 class="size-2.5 shrink-0 rounded-full"

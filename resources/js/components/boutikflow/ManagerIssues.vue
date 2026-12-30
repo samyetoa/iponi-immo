@@ -24,7 +24,8 @@ import AvatarInitialsComponent from './AvatarInitialsComponent.vue';
 import IssueDetail from './IssueDetail.vue';
 import SlideOver from './SlideOver.vue';
 import PhotoLightbox from './PhotoLightbox.vue';
-import { actingUser } from './access';
+import { actingUser, isAdmin } from './access';
+import { MAX_PHOTOS, compressPhoto } from './issuePhotos';
 import PaginationComponent from './PaginationComponent.vue';
 import {
     TODAY,
@@ -317,27 +318,6 @@ const submit = () => {
     modal.value = false;
 };
 // ── Photo evidence ──
-const MAX_PHOTOS = 6;
-/** Shrink a photo to at most 1280px (JPEG) so several fit in memory. */
-const compress = (file: File) =>
-    new Promise<string>((resolve, reject) => {
-        const img = new Image();
-        const url = URL.createObjectURL(file);
-        img.onload = () => {
-            const k = Math.min(1, 1280 / Math.max(img.width, img.height));
-            const c = document.createElement('canvas');
-            c.width = Math.round(img.width * k);
-            c.height = Math.round(img.height * k);
-            c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
-            URL.revokeObjectURL(url);
-            resolve(c.toDataURL('image/jpeg', 0.8));
-        };
-        img.onerror = () => {
-            URL.revokeObjectURL(url);
-            reject(new Error('not an image'));
-        };
-        img.src = url;
-    });
 const addPhotos = async (e: Event) => {
     const input = e.target as HTMLInputElement;
     const files = [...(input.files ?? [])]
@@ -345,7 +325,7 @@ const addPhotos = async (e: Event) => {
         .slice(0, MAX_PHOTOS - form.photos.length);
     for (const f of files) {
         try {
-            form.photos.push(await compress(f));
+            form.photos.push(await compressPhoto(f));
         } catch {
             pushToast('Could not read a photo', f.name, 'amber');
         }
@@ -408,7 +388,9 @@ const daysOpen = (r: Issue) =>
                 >
                     <Download class="h-4 w-4" />{{ $t('Export') }}
                 </button>
+                <!-- Only administrators open and close issues (the server refuses anyone else). -->
                 <button
+                    v-if="isAdmin"
                     :class="btnPrimary"
                     class="!rounded-xl"
                     @click="openNew"
@@ -781,6 +763,7 @@ const daysOpen = (r: Issue) =>
                                                             }}
                                                         </p>
                                                         <div
+                                                            v-if="isAdmin"
                                                             class="flex rounded-xl bg-white p-0.5 ring-1 ring-slate-200"
                                                         >
                                                             <button
@@ -1223,6 +1206,7 @@ const daysOpen = (r: Issue) =>
                     </p>
                     <div class="h-5 w-px bg-white/15" />
                     <button
+                        v-if="isAdmin"
                         class="h-8 rounded-xl px-3 text-[12.5px] font-medium text-white/85 transition hover:bg-white/10"
                         @click="bulkStatus('In progress')"
                     >
@@ -1235,6 +1219,7 @@ const daysOpen = (r: Issue) =>
                         {{ $t('Export selected') }}
                     </button>
                     <button
+                        v-if="isAdmin"
                         class="h-8 rounded-xl bg-white px-4 text-[12.5px] font-medium text-slate-900 transition hover:bg-slate-100"
                         @click="bulkStatus('Resolved')"
                     >
@@ -1354,7 +1339,7 @@ const daysOpen = (r: Issue) =>
                             </div>
                         </div>
                     </div>
-                    <div v-if="editingId">
+                    <div v-if="editingId && isAdmin">
                         <label :class="labelCls">{{ $t('Status') }}</label>
                         <div class="relative">
                             <CircleDot

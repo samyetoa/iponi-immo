@@ -138,10 +138,11 @@ class PasswordAndRoleSecurityTest extends TestCase
         $this->actingAs($viewer)->post('/issues', [])->assertForbidden();
         $this->actingAs($viewer)->post('/operations', [])->assertForbidden();
 
-        // Other staff may: their request reaches validation (empty form) instead of being refused.
+        // Other staff may create work orders: their request reaches validation (empty form) instead of being refused.
         $accountant = $this->user('Accountant');
-        $this->actingAs($accountant)->post('/issues', [])->assertSessionHasErrors('title');
         $this->actingAs($accountant)->post('/operations', [])->assertSessionHasErrors('title');
+        // Issues are opened by administrators only.
+        $this->actingAs($accountant)->post('/issues', [])->assertForbidden();
     }
 
     public function test_unknown_phones_cost_one_hash_like_known_ones(): void

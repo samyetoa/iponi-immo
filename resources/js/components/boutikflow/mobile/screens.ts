@@ -20,6 +20,7 @@ import ProfileFilterSheet from './sheets/ProfileFilterSheet.vue';
 import IssueFilterSheet from './sheets/IssueFilterSheet.vue';
 import UserFilterSheet from './sheets/UserFilterSheet.vue';
 import RecordIssueSheet from './sheets/RecordIssueSheet.vue';
+import ReportProblemSheet from './sheets/ReportProblemSheet.vue';
 import MCommissions from './screens/MCommissions.vue';
 import MCommissionDetail from './screens/MCommissionDetail.vue';
 import MCommissionRates from './screens/MCommissionRates.vue';
@@ -137,6 +138,7 @@ export const SHEETS: Record<string, Component> = {
     UserFilterSheet,
     ProfileFilterSheet,
     RecordIssueSheet,
+    ReportProblemSheet,
     OperationFilterSheet,
     RentSheet,
     CommissionPaySheet,
