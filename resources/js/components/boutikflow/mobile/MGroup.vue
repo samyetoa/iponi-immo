@@ -8,11 +8,11 @@ defineProps<{ header?: string; footer?: string; flush?: boolean }>();
             v-if="header"
             class="px-4 pt-2 pb-1 text-[14px] leading-5 font-medium text-[#0071e3]"
         >
-            {{ header }}
+            {{ $tr(header) }}
         </h3>
         <div class="overflow-hidden"><slot /></div>
         <p v-if="footer" class="px-4 pt-2 text-[13px] text-[#737373]">
-            {{ footer }}
+            {{ $tr(footer) }}
         </p>
     </section>
 </template>

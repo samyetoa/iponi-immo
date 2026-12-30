@@ -209,6 +209,22 @@ class UserController extends BoutikFlowController
     }
 
     /**
+     * Sign a user out everywhere: every open session ends on its next request and "remember me" stops working
+     * (requires "Manage users"). Your own session is ended with Sign out instead.
+     */
+    public function revokeSessions(Request $request, User $user): RedirectResponse
+    {
+        abort_unless($request->user()?->hasPermission('Manage users'), 403);
+        $this->authorizeAdministratorChange($request, $user, null);
+        abort_if($user->is($request->user()), 403);
+
+        $user->forceFill(['session_version' => $user->session_version + 1, 'remember_token' => Str::random(60)])->save();
+        app(ActivityLogService::class)->record('user.sessions', "Signed {$user->name} out of every device", $user);
+
+        return back();
+    }
+
+    /**
      * Change only a user's role, from the role menu of the users list (requires "Manage users").
      * Tenants keep the Tenant role, and you cannot change your own role.
      */

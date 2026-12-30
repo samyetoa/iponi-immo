@@ -1,3 +1,4 @@
+import { dateLocale } from '@/lib/dateLocale';
 export type CommissionBeneficiaryShare = {
     ref: number;
     startsOn: string;
@@ -48,7 +49,7 @@ export type CommissionZone = {
 };
 
 export const monthLabel = (k: string): string =>
-    new Date(`${k}-01T00:00:00`).toLocaleDateString(undefined, {
+    new Date(`${k}-01T00:00:00`).toLocaleDateString(dateLocale(), {
         month: 'long',
         year: 'numeric',
     });

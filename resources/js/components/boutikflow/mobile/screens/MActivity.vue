@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '@/lib/locale';
+import { trans, transChoice } from 'laravel-vue-i18n';
 import {
     ChevronDown,
     Download,
@@ -110,10 +112,10 @@ const toggle = (e: ActEv) => {
 const ago = (iso: string) => {
     const n = daysBetween(iso, TODAY);
     return n === 0
-        ? 'today'
+        ? trans('today')
         : n > 0
-          ? `${n} day${n > 1 ? 's' : ''} ago`
-          : `in ${-n} day${n < -1 ? 's' : ''}`;
+          ? transChoice(':a day ago|:a days ago', n, { a: String(n) })
+          : transChoice('in :a day|in :a days', -n, { a: String(-n) });
 };
 const related = (e: ActEv) =>
     events.value
@@ -149,7 +151,7 @@ const exportCsv = () => {
             e.ref,
         ]),
     ]
-        .map((r) => r.map((c) => `"${c}"`).join(','))
+        .map((r) => r.map((c) => `"${tr(c)}"`).join(','))
         .join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
@@ -329,7 +331,7 @@ function openFilters() {
                                 >
                                 <span
                                     class="block truncate text-[12.5px] text-[#737373]"
-                                    >{{ e.who }}</span
+                                    >{{ $tr(e.who) }}</span
                                 >
                             </span>
                             <span class="flex shrink-0 flex-col items-end">
@@ -444,7 +446,7 @@ function openFilters() {
                             <p
                                 class="mb-1 text-[11px] font-semibold tracking-wide text-[#737373] uppercase"
                             >
-                                {{ $t('Tenant account') }} · {{ e.who }}
+                                {{ $t('Tenant account') }} · {{ $tr(e.who) }}
                             </p>
                             <div class="flex justify-between">
                                 <span class="text-[#737373]">{{
@@ -506,7 +508,7 @@ function openFilters() {
                                             >{{ formatDate(r.at) }}</span
                                         ></span
                                     ><span class="text-[11.5px] text-[#737373]"
-                                        >{{ r.who
+                                        >{{ $tr(r.who)
                                         }}<template v-if="r.amount">
                                             ·
                                             {{ formatFCFA(r.amount) }}</template

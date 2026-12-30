@@ -379,7 +379,7 @@ const ste = () => {
                             :is="t.icon"
                             :size="28"
                             :stroke-width="2"
-                        /><span class="sr-only">{{ t.label }}</span></span
+                        /><span class="sr-only">{{ $tr(t.label) }}</span></span
                     >
                     <span
                         v-else
@@ -402,7 +402,7 @@ const ste = () => {
                         :class="
                             activeTab === t.key ? 'font-bold' : 'font-medium'
                         "
-                        >{{ t.label }}</span
+                        >{{ $tr(t.label) }}</span
                     >
                 </button>
             </nav>
@@ -427,7 +427,7 @@ const ste = () => {
                 >
                     <p class="text-[14px] font-semibold">{{ tt.title }}</p>
                     <p v-if="tt.description" class="text-[13px] text-white/70">
-                        {{ tt.description }}
+                        {{ $tr(tt.description) }}
                     </p>
                 </div>
             </TransitionGroup>

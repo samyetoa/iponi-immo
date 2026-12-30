@@ -63,7 +63,7 @@ const lbl = 'mb-1 block text-[12px] font-medium text-slate-600';
 <template>
     <div class="relative">
         <button :class="btnPrimary" class="!rounded-xl" :aria-expanded="open" @click="toggle">
-            <Printer class="h-4 w-4" />{{ label }}
+            <Printer class="h-4 w-4" />{{ $tr(label) }}
             <ChevronDown class="h-4 w-4" />
         </button>
         <template v-if="open">
@@ -97,13 +97,13 @@ const lbl = 'mb-1 block text-[12px] font-medium text-slate-600';
                                 <Calendar :class="ico" />
                                 <select v-model="month" :class="[inputCls, sel]" :disabled="!year">
                                     <option value="">{{ $t('All months') }}</option>
-                                    <option v-for="m in months" :key="m.v" :value="m.v">{{ m.label }}</option>
+                                    <option v-for="m in months" :key="m.v" :value="m.v">{{ $tr(m.label) }}</option>
                                 </select>
                             </div>
                         </div>
                     </div>
                     <p class="rounded-xl bg-slate-50 px-3 py-2 text-[12.5px] text-slate-500">
-                        {{ $t('Report for') }} <b class="font-semibold text-slate-800">{{ summary }}</b>
+                        {{ $t('Report for') }} <b class="font-semibold text-slate-800">{{ $tr(summary) }}</b>
                     </p>
                 </div>
                 <div class="grid grid-cols-2 gap-2.5 px-5 pb-5">

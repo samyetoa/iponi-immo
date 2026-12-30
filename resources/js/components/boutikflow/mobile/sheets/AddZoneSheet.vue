@@ -220,7 +220,7 @@ const label = 'mb-1.5 block text-[13px] font-medium text-[#44474e]';
                 }}</label>
                 <select id="az-mgr" v-model="f.managerId" :class="field">
                     <option v-for="u in managers" :key="u.id" :value="u.id">
-                        {{ u.name }} · {{ u.role }}
+                        {{ u.name }} · {{ $tr(u.role) }}
                     </option>
                 </select>
             </section>

@@ -68,7 +68,7 @@ const collectorRows = computed(() => {
     return [...byManager.values()]
         .map((r) => ({
             ...r,
-            name: users.find((u) => u.id === r.id)?.name ?? 'Unassigned',
+            name: users.find((u) => u.id === r.id)?.name ?? trans('Unassigned'),
             pct: r.billed
                 ? Math.min(100, Math.round((r.collected / r.billed) * 100))
                 : 0,
@@ -166,7 +166,7 @@ const floorStats = computed(() => {
                         ),
                 ),
             ),
-            note: `${area} m² total`,
+            note: trans(':a m² total', { a: String(area) }),
         },
     ];
 });
@@ -193,10 +193,10 @@ const ago = (m: number) =>
     m < 5
         ? 'Online now'
         : m < 60
-          ? `${m} min ago`
+          ? trans(':a min ago', { a: String(m) })
           : m < 1440
-            ? `${Math.round(m / 60)} h ago`
-            : `${Math.round(m / 1440)} d ago`;
+            ? trans(':a h ago', { a: String(Math.round(m / 60)) })
+            : trans(':a d ago', { a: String(Math.round(m / 1440)) });
 const recentTenants = computed(() =>
     state.tenants
         .filter((t) => t.lastSeen)
@@ -237,8 +237,8 @@ const yearTotal = computed(() =>
     collectedSeries.value.reduce((a, b) => a + b, 0),
 );
 const chartSeries = computed(() => [
-    { name: 'Collected', type: 'area', data: collectedSeries.value },
-    { name: 'Billed', type: 'line', data: billedSeries.value },
+    { name: trans('Collected'), type: 'area', data: collectedSeries.value },
+    { name: trans('Billed'), type: 'line', data: billedSeries.value },
 ]);
 const chartOptions = computed<ApexOptions>(() =>
     baseOptions({
@@ -338,7 +338,7 @@ const complexOptions: { id: ComplexId; label: string }[] = [
                 >
                     <span
                         class="h-1.5 w-1.5 rounded-full bg-emerald-500"
-                    />{{ cycleLabel }}
+                    />{{ $tr(cycleLabel) }}
                 </p>
                 <h1
                     class="text-[28px] font-semibold tracking-tight text-slate-900"
@@ -368,7 +368,7 @@ const complexOptions: { id: ComplexId; label: string }[] = [
                             :key="opt.id"
                             :value="opt.id"
                         >
-                            {{ opt.label }}
+                            {{ $tr(opt.label) }}
                         </option>
                     </select>
                     <ChevronDown
@@ -398,7 +398,7 @@ const complexOptions: { id: ComplexId; label: string }[] = [
             :lead="{
                 label: 'Monthly rent collected',
                 value: formatFCFA(kpis.totalCollected),
-                note: `${kpis.collectionRate}% of ${formatFCFA(kpis.totalExpected)}`,
+                note: $t(':a% of :b', { a: String(kpis.collectionRate), b: formatFCFA(kpis.totalExpected) }),
                 tone: 'text-bf-accent',
                 onClick: () => (managerTab = 'receipts'),
             }"
@@ -412,14 +412,14 @@ const complexOptions: { id: ComplexId; label: string }[] = [
                 {
                     label: 'Overdue arrears',
                     value: formatFCFA(kpis.totalArrears),
-                    note: `${kpis.overdueCount} late`,
+                    note: $t(':a late', { a: String(kpis.overdueCount) }),
                     tone: 'text-[#FF3B30]',
                     onClick: () => (managerTab = 'billing'),
                 },
                 {
                     label: 'Active tenants',
                     value: kpis.activeTenantCount,
-                    note: `+${kpis.newLeasesThisMonth} this month`,
+                    note: $t('+:a this month', { a: String(kpis.newLeasesThisMonth) }),
                     onClick: () => (managerTab = 'tenants'),
                 },
                 {
@@ -542,7 +542,7 @@ const complexOptions: { id: ComplexId; label: string }[] = [
                                         ><i
                                             class="h-2 w-2 rounded-full"
                                             :style="{ background: l.color }"
-                                        />{{ l.label }}</span
+                                        />{{ $tr(l.label) }}</span
                                     >
                                     <b
                                         class="font-semibold text-slate-900 tabular-nums"
@@ -562,7 +562,7 @@ const complexOptions: { id: ComplexId; label: string }[] = [
                                         background:
                                             STATUS_COLOR[shop.status] + '14',
                                     }"
-                                    :title="`${shop.code} · ${statusStyles[shop.status].label}${shop.tenantId ? ' · ' + getTenantById(shop.tenantId)?.contactName : ''}`"
+                                    :title="`${shop.code} · ${$tr(statusStyles[shop.status].label)}${shop.tenantId ? ' · ' + getTenantById(shop.tenantId)?.contactName : ''}`"
                                     @click="openShopDrawer(shop.id)"
                                 >
                                     {{ shop.code }}
@@ -581,16 +581,16 @@ const complexOptions: { id: ComplexId; label: string }[] = [
                             :class="i ? 'sm:border-l sm:border-slate-100' : ''"
                         >
                             <dt class="text-[11px] font-medium text-slate-500">
-                                {{ f.label }}
+                                {{ $tr(f.label) }}
                             </dt>
                             <dd
                                 class="mt-1 text-[14px] leading-tight font-semibold tabular-nums"
                                 :class="f.tone || 'text-slate-900'"
                             >
-                                {{ f.value
+                                {{ $tr(f.value)
                                 }}<span
                                     class="ml-1 text-[11px] font-normal text-slate-400"
-                                    >{{ f.note }}</span
+                                    >{{ $tr(f.note) }}</span
                                 >
                             </dd>
                         </div>
@@ -664,7 +664,7 @@ const complexOptions: { id: ComplexId; label: string }[] = [
                                         ? 'text-emerald-600'
                                         : 'text-slate-500'
                                 "
-                                >{{ ago(r.min) }}</span
+                                >{{ $tr(ago(r.min)) }}</span
                             >
                         </li>
                     </ul>
@@ -735,12 +735,12 @@ const complexOptions: { id: ComplexId; label: string }[] = [
                                     "
                                     >{{
                                         item.invoice.daysLate > 0
-                                            ? `${item.invoice.daysLate}d overdue`
-                                            : 'Partial'
+                                            ? $t(':ad overdue', { a: String(item.invoice.daysLate) })
+                                            : $t('Partial')
                                     }}</span
                                 >
                                 <span class="truncate"
-                                    >· {{ item.invoice.periodLabel }}</span
+                                    >· {{ $tr(item.invoice.periodLabel) }}</span
                                 >
                             </p>
                         </div>
@@ -758,7 +758,7 @@ const complexOptions: { id: ComplexId; label: string }[] = [
                             type="button"
                             class="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 transition hover:bg-bf-accent/10 hover:text-bf-accent"
                             :title="$t('Record payment')"
-                            :aria-label="`Record payment for ${item.tenant?.contactName}`"
+                            :aria-label="$t('Record payment for :a', { a: String(item.tenant?.contactName) })"
                             @click="openPaymentDrawer(item.invoice.id)"
                         >
                             <Banknote class="h-4 w-4" />

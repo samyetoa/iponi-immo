@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { dateLocale } from '@/lib/dateLocale';
 import { router } from '@inertiajs/vue3';
 import {
-    Bell, Building2, Calendar, Check, ChevronRight, Clock, Coins, FileText, Gauge, Globe, Hash, KeyRound, Mail,
+    Bell, Building2, Check, ChevronRight, Clock, Coins, FileText, Gauge, Hash, Mail,
     MessageSquare, Palette, Percent, Plug, Repeat, Save, Send, Type,
 } from '@lucide/vue';
 import type { ApexOptions } from 'apexcharts';
+import { trans } from 'laravel-vue-i18n';
 import { computed, reactive, ref } from 'vue';
 import VueApexCharts from 'vue3-apexcharts';
 import PaginationComponent from './PaginationComponent.vue';
@@ -21,8 +23,8 @@ type Recent = { id: number; channel: string; recipient: string; subject: string 
 type Channel = { series: number[]; failed: number[]; blocked: number[]; thisMonth: number; total: number; totalFailed: number };
 const props = defineProps<{
     appSettings: {
-        app: { company: string; currency: string; grace: number; penalty: number; commission: number; timezone: string; dateFormat: string };
-        notifications: { emailReminders: boolean; smsReminders: boolean; remindEveryDays: number };
+        app: { company: string; currency: string; grace: number; penalty: number; commission: number };
+        notifications: { emailReminders: boolean; remindEveryDays: number };
         pdf: { templates: { invoice: string; receipt: string; report: string; occupancy: string; collection: string; subscription: string; commission: string }; paper: string; orientation: string; accent: string; showLogo: boolean; showSignature: boolean; footer: string | null; invoicePrefix: string; receiptPrefix: string };
         providers: { sms: Provider; email: Provider };
     };
@@ -103,12 +105,13 @@ const save = (section: string, data: Record<string, unknown>) => {
     });
 };
 
-const SMS_DRIVERS = [['log', 'Log only (development)'], ['telnyx', 'Telnyx'], ['twilio', 'Twilio'], ['orange', 'Orange SMS'], ['mtn', 'MTN SMS'], ['africastalking', "Africa's Talking"]];
-const EMAIL_DRIVERS = [['resend', 'Resend']];
+// Who sends is set on the server; this page switches a channel on or off and limits it.
+const DRIVERS: Record<string, string> = { log: 'Log only (development)', telnyx: 'Telnyx', resend: 'Resend' };
+const driverName = (d: string) => trans(DRIVERS[d] ?? d);
 
 const channels = computed(() => [
-    { key: 'sms' as const, title: 'SMS', icon: MessageSquare, color: C.accent, drivers: SMS_DRIVERS, senderLabel: 'Sender ID', usage: props.usage.sms, p: prov.sms },
-    { key: 'email' as const, title: 'Email', icon: Mail, color: C.indigo, drivers: EMAIL_DRIVERS, senderLabel: 'From address', usage: props.usage.email, p: prov.email },
+    { key: 'sms' as const, title: 'SMS', icon: MessageSquare, color: C.accent, senderLabel: 'Sender ID', usage: props.usage.sms, p: prov.sms },
+    { key: 'email' as const, title: 'Email', icon: Mail, color: C.indigo, senderLabel: 'From address', usage: props.usage.email, p: prov.email },
 ]);
 const usedPct = (used: number, limit: number) => (limit ? Math.min(100, Math.round((used / limit) * 100)) : 0);
 
@@ -170,8 +173,6 @@ const docMeta = computed(() => DOCS.find((d) => d.id === docTab.value)!);
                     <span class="inline-flex h-6 items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 text-[12px] font-medium text-emerald-700"><i class="h-1.5 w-1.5 rounded-full bg-emerald-500" />{{ $t('Workspace') }}</span>
                 </div>
                 <p class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-slate-500">
-                    <span class="font-medium text-slate-700">{{ app.timezone }}</span>
-                    <span>{{ app.dateFormat }}</span>
                     <span>{{ $t('Late fee :a% after :b days', { a: String(app.penalty), b: String(app.grace) }) }}</span>
                 </p>
             </div>
@@ -213,10 +214,8 @@ const docMeta = computed(() => DOCS.find((d) => d.id === docTab.value)!);
                     <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                         <div class="sm:col-span-2"><label :class="lbl">{{ $t('Company name') }}</label><div class="relative"><Building2 :class="ico" /><input v-model="app.company" required :class="inputCls" class="!pl-9" /></div></div>
                         <div><label :class="lbl">{{ $t('Currency') }}</label><div class="relative"><Coins :class="ico" /><select v-model="app.currency" :class="inputCls" class="!pl-9"><option>FCFA</option><option>USD</option><option>EUR</option></select></div></div>
-                        <div><label :class="lbl">{{ $t('Time zone') }}</label><div class="relative"><Globe :class="ico" /><input v-model="app.timezone" :class="inputCls" class="!pl-9" placeholder="Africa/Douala" /></div></div>
                         <div><label :class="lbl">{{ $t('Grace days') }}</label><div class="relative"><Clock :class="ico" /><input v-model.number="app.grace" type="number" min="0" max="60" :class="inputCls" class="!pl-9" /></div></div>
                         <div><label :class="lbl">{{ $t('Late fee %') }}</label><div class="relative"><Percent :class="ico" /><input v-model.number="app.penalty" type="number" min="0" max="100" step="0.1" :class="inputCls" class="!pl-9" /></div></div>
-                        <div class="sm:col-span-2"><label :class="lbl">{{ $t('Date format') }}</label><div class="relative"><Calendar :class="ico" /><select v-model="app.dateFormat" :class="inputCls" class="!pl-9"><option>DD/MM/YYYY</option><option>MM/DD/YYYY</option><option>YYYY-MM-DD</option></select></div></div>
                     </div>
                 </form>
 
@@ -226,14 +225,13 @@ const docMeta = computed(() => DOCS.find((d) => d.id === docTab.value)!);
                         <div class="mb-5 flex items-center justify-between gap-3">
                             <div class="flex items-center gap-3">
                                 <span class="grid h-9 w-9 place-items-center rounded-full" :style="{ background: c.color + '1a', color: c.color }"><component :is="c.icon" class="h-4 w-4" /></span>
-                                <div><h2 class="text-[15px] font-semibold text-slate-900">{{ c.title }} {{ $t('provider') }}</h2><p class="mt-0.5 text-[12.5px] text-slate-500">{{ c.p.driver === 'log' ? $t('Messages are only written to the log.') : $t('Messages are sent through :a.', { a: c.p.driver }) }}</p></div>
+                                <div><h2 class="text-[15px] font-semibold text-slate-900">{{ c.title }} {{ $t('provider') }}</h2><p class="mt-0.5 text-[12.5px] text-slate-500">{{ c.p.driver === 'log' ? $t('Messages are only written to the log.') : $t('Messages are sent through :a.', { a: driverName(c.p.driver) }) }}</p></div>
                             </div>
                             <div class="inline-flex items-center gap-2"><Checkbox :id="`provider-enabled-${c.key}`" v-model="c.p.enabled" class="data-[state=checked]:border-bf-accent data-[state=checked]:bg-bf-accent" /><label :for="`provider-enabled-${c.key}`" class="cursor-pointer text-[12.5px] font-medium text-slate-600 select-none">{{ $t('Enabled') }}</label></div>
                         </div>
                         <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                            <div><label :class="lbl">{{ $t('Provider') }}</label><div class="relative"><Plug :class="ico" /><select v-model="c.p.driver" :class="inputCls" class="!pl-9"><option v-for="d in c.drivers" :key="d[0]" :value="d[0]">{{ d[1] }}</option></select></div></div>
-                            <div><label :class="lbl">{{ $t(c.senderLabel) }}</label><div class="relative"><Send :class="ico" /><input v-model="c.p.sender" required :class="inputCls" class="!pl-9" /></div></div>
-                            <div><label :class="lbl">{{ $t('API key') }}</label><div class="relative"><KeyRound :class="ico" /><input type="password" value="••••••••••••••••••••" disabled readonly tabindex="-1" aria-hidden="true" :class="inputCls" class="!pl-9 cursor-not-allowed opacity-60" /></div></div>
+                            <div><label :class="lbl">{{ $t('Provider') }}</label><div class="relative"><Plug :class="ico" /><input :value="driverName(c.p.driver)" disabled :class="inputCls" class="!pl-9 opacity-60" /></div></div>
+                            <div><label :class="lbl">{{ $t(c.senderLabel) }}</label><div class="relative"><Send :class="ico" /><input :value="c.p.sender" disabled :class="inputCls" class="!pl-9 opacity-60" /></div></div>
                             <div><label :class="lbl">{{ $t('Monthly limit') }}</label><div class="relative"><Gauge :class="ico" /><input v-model.number="c.p.monthlyLimit" type="number" min="0" :class="inputCls" class="!pl-9 tabular-nums" /></div></div>
                         </div>
                     </form>
@@ -254,7 +252,7 @@ const docMeta = computed(() => DOCS.find((d) => d.id === docTab.value)!);
                             <div class="min-w-0">
                                 <p class="truncate font-medium text-slate-800">{{ m.recipient }}</p>
                                 <p class="truncate text-[12px] text-slate-500">{{ m.subject }}</p>
-                                <p class="text-[11.5px] text-slate-400">{{ m.channel.toUpperCase() }} · {{ new Date(m.at).toLocaleString() }}<template v-if="m.error"> · {{ m.error }}</template></p>
+                                <p class="text-[11.5px] text-slate-400">{{ m.channel.toUpperCase() }} · {{ new Date(m.at).toLocaleString(dateLocale()) }}<template v-if="m.error"> · {{ m.error }}</template></p>
                             </div>
                             <span class="shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold" :class="statusCls(m.status)">{{ $t(m.status) }}</span>
                         </li>
@@ -267,8 +265,7 @@ const docMeta = computed(() => DOCS.find((d) => d.id === docTab.value)!);
                 <form v-else-if="active === 'notifications'" class="p-6" @submit.prevent="saveActive">
                     <div class="mb-5"><h2 class="text-[15px] font-semibold text-slate-900">{{ $t('Tenant reminders') }}</h2><p class="mt-0.5 text-[12.5px] text-slate-500">{{ $t('How tenants are told about what they owe.') }}</p></div>
                     <div class="divide-y divide-slate-100 rounded-xl border border-slate-200">
-                        <label class="flex items-center justify-between gap-4 p-4"><span class="flex items-center gap-3"><Mail class="h-4 w-4 text-slate-400" /><span><span class="block text-[13px] font-medium text-slate-900">{{ $t('Email reminders before due date') }}</span><span class="text-[12px] text-slate-500">{{ $t('Sent from the email provider.') }}</span></span></span><input v-model="notif.emailReminders" type="checkbox" class="h-4 w-4 accent-bf-accent" /></label>
-                        <label class="flex items-center justify-between gap-4 p-4"><span class="flex items-center gap-3"><MessageSquare class="h-4 w-4 text-slate-400" /><span><span class="block text-[13px] font-medium text-slate-900">{{ $t('SMS reminders to tenants') }}</span><span class="text-[12px] text-slate-500">{{ $t('Sent from the SMS provider.') }}</span></span></span><input v-model="notif.smsReminders" type="checkbox" class="h-4 w-4 accent-bf-accent" /></label>
+                        <label class="flex items-center justify-between gap-4 p-4"><span class="flex items-center gap-3"><Mail class="h-4 w-4 text-slate-400" /><span><span class="block text-[13px] font-medium text-slate-900">{{ $t('Send reminders by email') }}</span><span class="text-[12px] text-slate-500">{{ $t('To tenants who gave an email. When off, every tenant is reminded by SMS.') }}</span></span></span><input v-model="notif.emailReminders" type="checkbox" class="h-4 w-4 accent-bf-accent" /></label>
                     </div>
                     <div class="mt-5 max-w-xs"><label :class="lbl">{{ $t('Repeat reminder every (days)') }}</label><div class="relative"><Repeat :class="ico" /><input v-model.number="notif.remindEveryDays" type="number" min="1" max="90" :class="inputCls" class="!pl-9" /></div></div>
                 </form>
@@ -293,7 +290,7 @@ const docMeta = computed(() => DOCS.find((d) => d.id === docTab.value)!);
                     <div class="p-6">
                         <div class="mb-5"><h2 class="text-[15px] font-semibold text-slate-900">{{ $t('Page & branding') }}</h2><p class="mt-0.5 text-[12.5px] text-slate-500">{{ $t('Page and branding options for :a. Paper, orientation, colour and logo are shared by all documents.', { a: $t(docMeta.label).toLowerCase() }) }}</p></div>
                         <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                            <div><label :class="lbl">{{ $t('Paper size') }}</label><div class="relative"><FileText :class="ico" /><select v-model="pdf.paper" :class="inputCls" class="!pl-9"><option>A4</option><option>A5</option><option>Letter</option></select></div></div>
+                            <div><label :class="lbl">{{ $t('Paper size') }}</label><div class="relative"><FileText :class="ico" /><select v-model="pdf.paper" :class="inputCls" class="!pl-9"><option>A4</option><option>A5</option><option>{{ $t('Letter') }}</option></select></div></div>
                             <div><label :class="lbl">{{ $t('Orientation') }}</label><div class="relative"><FileText :class="ico" /><select v-model="pdf.orientation" :class="inputCls" class="!pl-9"><option value="portrait">{{ $t('Portrait') }}</option><option value="landscape">{{ $t('Landscape') }}</option></select></div></div>
                             <div v-if="DOC_FIELDS[docTab].prefix"><label :class="lbl">{{ $t(DOC_FIELDS[docTab].prefix === 'invoicePrefix' ? 'Invoice prefix' : 'Receipt prefix') }}</label><div class="relative"><Hash :class="ico" /><input v-model="pdf[DOC_FIELDS[docTab].prefix!]" required maxlength="8" :class="inputCls" class="!pl-9 uppercase" /></div></div>
                             <div><label :class="lbl">{{ $t('Accent colour') }}</label><div class="flex items-center gap-2"><input v-model="pdf.accent" type="color" class="h-10 w-12 shrink-0 cursor-pointer rounded-xl border border-slate-200 bg-white p-1" /><input v-model="pdf.accent" :class="inputCls" class="font-mono" maxlength="7" /></div></div>

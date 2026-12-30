@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trans } from 'laravel-vue-i18n';
 import {
     Banknote,
     Building2,
@@ -91,7 +92,7 @@ const submit = () => {
     if (
         state.shops.some((s) => s.code === code && s.id !== editingShopId.value)
     ) {
-        error.value = `Space code ${code} already exists.`;
+        error.value = trans('Space code :a already exists.', { a: String(code) });
         return;
     }
     error.value = '';
@@ -109,7 +110,7 @@ const submit = () => {
 <template>
     <SlideOver
         :open="open"
-        :title="editing ? `Edit Shop ${editing.code}` : $t('Add New Shop')"
+        :title="editing ? $t('Edit Shop :a', { a: String(editing.code) }) : $t('Add New Shop')"
         @close="open = false"
     >
         <form id="shop-form" class="space-y-5" @submit.prevent="submit">

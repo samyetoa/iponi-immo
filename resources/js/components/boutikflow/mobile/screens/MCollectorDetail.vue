@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { trans } from 'laravel-vue-i18n';
+import { tr } from '@/lib/locale';
 import { dateLocale } from '@/lib/dateLocale';
 import type { ApexOptions } from 'apexcharts';
 import { Banknote, Download, Mail, MapPin, Phone } from '@lucide/vue';
@@ -26,7 +28,7 @@ const collectorOf = (name: string) =>
 const mine = (name: string) => collectorOf(name) === props.id;
 
 const user = computed(() => users.find((u) => u.id === props.id) ?? null);
-const name = computed(() => user.value?.name ?? 'Unassigned');
+const name = computed(() => user.value?.name ?? trans('Unassigned'));
 const myZones = computed(() => zones.filter((z) => z.managerId === props.id));
 const receipts = computed(() =>
     state.receipts.filter((r) => inPeriod(r.paidAt) && mine(r.complexName)),
@@ -168,7 +170,7 @@ const exportCsv = () => {
         x.amountPaid,
     ]);
     const csv = [head, ...lines]
-        .map((l) => l.map((c) => `"${c}"`).join(','))
+        .map((l) => l.map((c) => `"${tr(c)}"`).join(','))
         .join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
@@ -327,7 +329,7 @@ const cardCls =
                     type="bar"
                     height="130"
                     :options="chartOptions"
-                    :series="[{ name: 'Collected', data: monthSeries }]"
+                    :series="[{ name: $t('Collected'), data: monthSeries }]"
                 />
             </div>
 
@@ -361,7 +363,7 @@ const cardCls =
                         <h3
                             class="mb-2 text-[11.5px] font-semibold tracking-wide text-[#737373] uppercase"
                         >
-                            {{ g.label }}
+                            {{ $tr(g.label) }}
                         </h3>
                         <button
                             v-for="x in g.items"
@@ -387,7 +389,7 @@ const cardCls =
                                     class="block text-[11.5px] leading-4 break-words text-[#737373]"
                                     >{{ x.receiptNumber }} ·
                                     {{ x.complexName }} · {{ x.shopCode }} ·
-                                    {{ x.paymentMethod }}</span
+                                    {{ $tr(x.paymentMethod) }}</span
                                 >
                             </span>
                         </button>
@@ -423,7 +425,7 @@ const cardCls =
                         <span
                             class="mt-0.5 block text-[12px] leading-4 break-words text-[#737373]"
                             >{{ x.complexName }} · {{ x.shopCode }} ·
-                            {{ x.paymentMethod }} ·
+                            {{ $tr(x.paymentMethod) }} ·
                             {{ formatDate(x.paidAt) }}</span
                         >
                         <span

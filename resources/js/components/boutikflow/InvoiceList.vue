@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trans } from 'laravel-vue-i18n';
 import { CircleCheck, CircleDashed, Clock, TriangleAlert } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { formatDate } from './shared';
@@ -32,9 +33,9 @@ const label = (i: Invoice) => {
     if (s === 'Paid') return 'Fully paid';
     if (s === 'Partial')
         return i.status === 'Overdue'
-            ? `Partly paid · overdue ${i.daysLate}d`
+            ? trans('Partly paid · overdue :ad', { a: String(i.daysLate) })
             : 'Partly paid';
-    if (s === 'Overdue') return `Overdue ${i.daysLate}d`;
+    if (s === 'Overdue') return trans('Overdue :ad', { a: String(i.daysLate) });
     return 'Not yet due';
 };
 const tone = (i: Invoice) =>
@@ -117,7 +118,7 @@ const toggle = (id: string) => {
                                     v-if="showShop"
                                     class="rounded bg-slate-100 px-1.5 font-semibold text-slate-600 tabular-nums"
                                     >{{ i.shopCode }}</span
-                                >{{ i.periodLabel }}
+                                >{{ $tr(i.periodLabel) }}
                             </p>
                         </td>
                         <td class="p-3.5">
@@ -234,7 +235,7 @@ const toggle = (id: string) => {
                                                                 class="truncate text-slate-500"
                                                             >
                                                                 {{
-                                                                    it.description
+                                                                    $tr(it.description)
                                                                 }}
                                                             </dt>
                                                             <dd

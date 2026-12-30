@@ -66,13 +66,13 @@ const open = (n: (typeof notifs.value)[number]) => {
                             ? 'text-[#525252]'
                             : 'font-semibold text-[#171717]'
                     "
-                    >{{ n.title }}</span
+                    >{{ $tr(n.title) }}</span
                 >
                 <span class="block truncate text-[13.5px] text-[#737373]">{{
-                    n.detail
+                    $tr(n.detail)
                 }}</span>
                 <span class="block text-[12px] text-[#737373]">{{
-                    ago(n.at)
+                    $tr(ago(n.at))
                 }}</span>
             </span>
             <i

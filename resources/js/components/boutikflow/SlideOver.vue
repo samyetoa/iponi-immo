@@ -24,10 +24,10 @@ defineEmits<{ close: [] }>();
                 >
                     <div>
                         <h2 class="text-lg font-semibold text-slate-900">
-                            {{ title }}
+                            {{ $tr(title) }}
                         </h2>
                         <p v-if="subtitle" class="text-sm text-slate-500">
-                            {{ subtitle }}
+                            {{ $tr(subtitle) }}
                         </p>
                     </div>
                     <button

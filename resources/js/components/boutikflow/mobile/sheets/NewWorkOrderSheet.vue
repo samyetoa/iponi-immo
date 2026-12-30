@@ -24,7 +24,7 @@ const canSubmit = computed(() => !!f.shopId && f.title.trim().length > 0);
 function submit() {
     if (!canSubmit.value) return pushToast('Enter a title', undefined, 'amber');
     const code = state.shops.find((s) => s.id === f.shopId)?.code;
-    createWorkOrder({ ...f, title: f.title.trim(), cost: Number(f.cost) || 0 });
+    createWorkOrder({ ...f, title: f.title.trim(), cost: Number(f.cost) || 0 }, (m) => pushToast('Could not save', m, 'amber'));
     pushToast('Work order created', `${code} · ${f.title.trim()}`, 'emerald');
     vibrate(30);
     closeSheet();

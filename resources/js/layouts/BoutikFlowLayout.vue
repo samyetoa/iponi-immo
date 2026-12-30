@@ -17,6 +17,10 @@ import {
     hydrateCatalog,
     type CatalogProps,
 } from '@/components/boutikflow/hydrateCatalog';
+import {
+    hydrateAutomation,
+    type AutomationProps,
+} from '@/components/boutikflow/automation';
 import { urlFor } from '@/components/boutikflow/routing';
 import ShopDrawer from '@/components/boutikflow/ShopDrawer.vue';
 import SideBar from '@/components/boutikflow/SideBar.vue';
@@ -59,6 +63,12 @@ const {
     leasesToBill,
     pushToast,
 } = useBoutikFlowStore();
+
+watch(
+    () => (page.props as unknown as { automation?: AutomationProps | null }).automation,
+    hydrateAutomation,
+    { immediate: true },
+);
 
 // Automatic invoicing: bill every subscription that has no invoice for the current period, now and whenever one appears (new lease, new period).
 watch(
@@ -152,6 +162,18 @@ onMounted(() => {
     removeFinish = router.on('finish', () => (loading.value = false));
     // A new tenant (lease) or user gets their password by SMS: say whether it went out.
     removeFlash = router.on('flash', (e) => {
+        const f = e.detail.flash as {
+            reminders?: { sent: number; failed: number };
+            statement?: { name: string; channel: 'sms' | 'email' | null };
+        };
+        if (f.reminders?.sent)
+            pushToast(trans(':count reminder(s) sent', { count: String(f.reminders.sent) }), undefined, 'emerald');
+        if (f.reminders?.failed)
+            pushToast(trans(':count reminder(s) could not be sent', { count: String(f.reminders.failed) }), trans('See the message log in Settings.'), 'amber');
+        if (f.statement?.channel)
+            pushToast(trans('Statement sent'), trans(f.statement.channel === 'email' ? 'By email to :name' : 'By SMS to :name', { name: f.statement.name }), 'emerald');
+        else if (f.statement)
+            pushToast(trans('The statement could not be sent'), f.statement.name, 'amber');
         const w = (e.detail.flash as { welcomeSms?: { name: string; phone: string; channel?: 'sms' | 'email'; sent: boolean } }).welcomeSms;
         if (!w) return;
         // A tenant who gave an email gets the password by email, everyone else by SMS.

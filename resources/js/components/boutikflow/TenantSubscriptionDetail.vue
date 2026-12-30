@@ -289,7 +289,7 @@ const EYEBROW =
                                 {{ i.invoiceNumber }}
                             </p>
                             <p class="text-xs text-slate-400">
-                                {{ i.periodLabel }} ·
+                                {{ $tr(i.periodLabel) }} ·
                                 {{ formatDate(i.dueDate) }}
                             </p>
                         </div>

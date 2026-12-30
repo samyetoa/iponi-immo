@@ -83,12 +83,12 @@ const sec =
                         {{ $t('Received by') }}
                     </p>
                     <p class="truncate text-[13px] leading-4 font-medium">
-                        {{ r.issuedBy
+                        {{ $tr(r.issuedBy)
                         }}<span
                             v-if="titleOf(r.issuedBy)"
                             class="font-normal text-[#a3a3a3]"
                         >
-                            · {{ titleOf(r.issuedBy) }}</span
+                            · {{ $tr(titleOf(r.issuedBy)) }}</span
                         >
                     </p>
                 </div>
@@ -143,7 +143,7 @@ const sec =
                 </div>
                 <div class="flex justify-between">
                     <dt class="text-[#737373]">{{ $t('Period') }}</dt>
-                    <dd class="font-medium">{{ r.periodLabel }}</dd>
+                    <dd class="font-medium">{{ $tr(r.periodLabel) }}</dd>
                 </div>
                 <div class="flex justify-between">
                     <dt class="text-[#737373]">{{ $t('State') }}</dt>

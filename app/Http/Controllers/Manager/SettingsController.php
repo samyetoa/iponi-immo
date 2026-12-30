@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Manager;
 
+use App\Enums\ReminderLevel;
 use App\Http\Controllers\BoutikFlowController;
 use App\Models\CommissionPayment;
 use App\Models\Invoice;
@@ -19,8 +20,8 @@ class SettingsController extends BoutikFlowController
 {
     /** Default values; anything saved in the settings table overrides them. */
     public const DEFAULTS = [
-        'app' => ['company' => 'BoutikFlow Property Management', 'currency' => 'FCFA', 'grace' => 5, 'penalty' => 2, 'commission' => 0, 'timezone' => 'Africa/Douala', 'dateFormat' => 'DD/MM/YYYY'],
-        'notifications' => ['emailReminders' => true, 'smsReminders' => false, 'remindEveryDays' => 14],
+        'app' => ['company' => 'BoutikFlow Property Management', 'currency' => 'FCFA', 'grace' => 5, 'penalty' => 2, 'commission' => 0],
+        'notifications' => ['emailReminders' => true, 'remindEveryDays' => 14],
         'pdf' => ['templates' => ['invoice' => 'classic', 'receipt' => 'classic', 'report' => 'classic', 'occupancy' => 'classic', 'collection' => 'classic', 'subscription' => 'classic', 'commission' => 'classic'], 'paper' => 'A4', 'orientation' => 'portrait', 'accent' => '#0071E3', 'showLogo' => true, 'showSignature' => true, 'footer' => 'Thank you for your payment.', 'invoicePrefix' => 'INV', 'receiptPrefix' => 'REC'],
     ];
 
@@ -53,12 +54,9 @@ class SettingsController extends BoutikFlowController
                 'grace' => ['required', 'integer', 'min:0', 'max:60'],
                 'penalty' => ['required', 'numeric', 'min:0', 'max:100'],
                 'commission' => ['required', 'numeric', 'min:0', 'max:100'],
-                'timezone' => ['required', 'timezone:all'],
-                'dateFormat' => ['required', 'in:DD/MM/YYYY,MM/DD/YYYY,YYYY-MM-DD'],
             ],
             'notifications' => [
                 'emailReminders' => ['required', 'boolean'],
-                'smsReminders' => ['required', 'boolean'],
                 'remindEveryDays' => ['required', 'integer', 'min:1', 'max:90'],
             ],
             'pdf' => [
@@ -79,12 +77,8 @@ class SettingsController extends BoutikFlowController
                 'receiptPrefix' => ['required', 'alpha_num', 'max:8'],
             ],
             'providers' => [
-                'sms.driver' => ['required', 'in:log,telnyx,twilio,orange,mtn,africastalking'],
-                'sms.sender' => ['required', 'string', 'max:40'],
                 'sms.enabled' => ['required', 'boolean'],
                 'sms.monthlyLimit' => ['required', 'integer', 'min:0', 'max:10000000'],
-                'email.driver' => ['required', 'in:resend'],
-                'email.sender' => ['required', 'email', 'max:120'],
                 'email.enabled' => ['required', 'boolean'],
                 'email.monthlyLimit' => ['required', 'integer', 'min:0', 'max:10000000'],
             ],
@@ -94,18 +88,35 @@ class SettingsController extends BoutikFlowController
 
         if ($section === 'providers') {
             foreach ([MessagingProvider::SMS, MessagingProvider::EMAIL] as $kind) {
-                $row = $data[$kind];
-                // The settings page edits the default provider of each channel; switching driver moves to (or creates) that one.
-                $provider = MessagingProvider::firstOrNew(['channel' => $kind, 'driver' => $row['driver']]);
-                $provider->fill([
-                    'sender' => $row['sender'], 'enabled' => $row['enabled'], 'monthly_limit' => $row['monthlyLimit'], 'is_default' => true,
-                ]);
-                $provider->save();
-                MessagingProvider::where('channel', $kind)->whereKeyNot($provider->id)->update(['is_default' => false]);
+                // Who sends (driver, sender) comes from the server's configuration; the page sets the switch and the limit.
+                $provider = MessagingProvider::default($kind) ?? new MessagingProvider(['channel' => $kind, 'is_default' => true, ...$this->connected($kind)]);
+                $provider->fill(['enabled' => $data[$kind]['enabled'], 'monthly_limit' => $data[$kind]['monthlyLimit']])->save();
             }
         } else {
             Setting::put($section, array_diff_key($data, ['section' => 1]));
         }
+
+        return back();
+    }
+
+    /** Save the switches of automatic invoicing (Invoices page) or automatic reminders (Reminders page). */
+    public function automation(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()->isAdministrator(), 403);
+
+        $section = $request->validate(['section' => ['required', 'in:billing,reminders']])['section'];
+        $data = $request->validate($section === 'billing' ? [
+            'auto' => ['required', 'boolean'],
+            'dueInDays' => ['required', 'integer', 'min:1', 'max:60'],
+        ] : [
+            'auto' => ['required', 'boolean'],
+            'friendlyAfter' => ['required', 'integer', 'min:1', 'max:365'],
+            'firmAfter' => ['required', 'integer', 'gt:friendlyAfter', 'max:365'],
+            'finalAfter' => ['required', 'integer', 'gt:firmAfter', 'max:365'],
+            'templates' => ['present', 'array:'.implode(',', array_column(ReminderLevel::cases(), 'value'))],
+            'templates.*' => ['string', 'max:480'],
+        ]);
+        Setting::put($section, $data);
 
         return back();
     }
@@ -149,13 +160,25 @@ class SettingsController extends BoutikFlowController
         return array_replace_recursive(self::DEFAULTS[$key], (array) Setting::get($key, []));
     }
 
+    /**
+     * The provider that really sends on this channel.
+     *
+     * @return array{driver: string, sender: string}
+     */
+    private function connected(string $channel): array
+    {
+        return $channel === MessagingProvider::SMS
+            ? ['driver' => (string) config('services.sms.driver', 'log'), 'sender' => (string) config('services.telnyx.from')]
+            : ['driver' => (string) config('mail.default'), 'sender' => (string) config('mail.from.address')];
+    }
+
     /** @return array<string, mixed> */
     private function providerData(string $channel): array
     {
         $p = MessagingProvider::default($channel);
 
         return [
-            'driver' => $p->driver ?? 'log', 'sender' => $p->sender ?? '', 'enabled' => $p->enabled ?? false,
+            ...$this->connected($channel), 'enabled' => $p->enabled ?? false,
             'monthlyLimit' => $p->monthly_limit ?? 0,
         ];
     }

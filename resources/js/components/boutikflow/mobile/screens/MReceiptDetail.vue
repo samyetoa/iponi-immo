@@ -7,7 +7,7 @@ import { formatDate } from '../../shared';
 import { formatFCFA, useBoutikFlowStore } from '../../useBoutikFlowStore';
 
 const props = defineProps<{ id: string }>();
-const { state, pushToast } = useBoutikFlowStore();
+const { state } = useBoutikFlowStore();
 const r = computed(() => state.receipts.find((x) => x.id === props.id)!);
 const rows = computed(() => [
     ['Receipt', r.value.receiptNumber],
@@ -27,7 +27,8 @@ const rows = computed(() => [
         <template #trailing>
             <button
                 class="p-1.5"
-                @click="pushToast('Receipt shared', r.receiptNumber, 'indigo')"
+                :aria-label="$t('Share')"
+                @click="exportReceiptsPdf([r.id], 'share')"
             >
                 <Share :size="22" />
             </button>
@@ -66,8 +67,8 @@ const rows = computed(() => [
                     :key="k"
                     class="flex justify-between gap-4"
                 >
-                    <dt class="text-[#737373]">{{ k }}</dt>
-                    <dd class="text-right font-semibold">{{ v }}</dd>
+                    <dt class="text-[#737373]">{{ $tr(k) }}</dt>
+                    <dd class="text-right font-semibold">{{ $tr(v) }}</dd>
                 </div>
                 <div class="my-1 h-px bg-black/10" />
                 <div class="flex justify-between">

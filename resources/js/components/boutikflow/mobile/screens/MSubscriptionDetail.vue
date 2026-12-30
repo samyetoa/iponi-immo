@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { dateLocale } from '@/lib/dateLocale';
+import { trans, transChoice } from 'laravel-vue-i18n';
+import { tr } from '@/lib/locale';
 import {
     Banknote,
     CircleCheck,
@@ -93,9 +96,9 @@ const nextInvoice = computed(() => {
 const human = (days: number) => {
     const m = Math.floor(days / 30),
         d = days % 30;
-    return m
-        ? `${m} month${m > 1 ? 's' : ''}${d ? ` ${d} d` : ''}`
-        : `${d} day${d === 1 ? '' : 's'}`;
+    if (!m) return transChoice(':a day|:a days', d, { a: String(d) });
+    const months = transChoice(':a month|:a months', m, { a: String(m) });
+    return d ? trans(':a :b d', { a: months, b: String(d) }) : months;
 };
 const renewalColor = (d: string) => {
     const n = daysBetween(TODAY, d);
@@ -104,12 +107,12 @@ const renewalColor = (d: string) => {
 const renewalText = (d: string) => {
     const n = daysBetween(TODAY, d);
     return n < 0
-        ? `Ended ${-n}d ago`
+        ? trans('Ended :ad ago', { a: String(-n) })
         : n === 0
           ? 'Today'
           : n <= 60
-            ? `Renew in ${n}d`
-            : `in ${human(n)}`;
+            ? trans('Renew in :ad', { a: String(n) })
+            : trans('in :a', { a: String(human(n)) });
 };
 const shopDebt = (id: string) =>
     invoices.value
@@ -191,14 +194,14 @@ const history = computed(() => {
     leases.value.forEach((l) => {
         ev.push({
             at: l.startDate,
-            text: `Lease started · Shop ${l.shopCode}`,
-            sub: `${l.billingCycle} billing · ${formatFCFA(l.monthlyRent)} / mo`,
+            text: trans('Lease started · Shop :a', { a: String(l.shopCode) }),
+            sub: trans(':a billing · :b / mo', { a: tr(l.billingCycle), b: formatFCFA(l.monthlyRent) }),
             color: '#0071E3',
             icon: Handshake,
         });
         ev.push({
             at: l.startDate,
-            text: `Security deposit received · Shop ${l.shopCode}`,
+            text: trans('Security deposit received · Shop :a', { a: String(l.shopCode) }),
             sub: formatFCFA(l.securityDeposit),
             color: '#34C759',
             icon: KeyRound,
@@ -206,8 +209,8 @@ const history = computed(() => {
         const n = daysBetween(TODAY, l.endDate);
         ev.push({
             at: l.endDate,
-            text: `${n < 0 ? 'Lease ended' : 'Lease ends'} · Shop ${l.shopCode}`,
-            sub: n < 0 ? `${-n} days ago` : `in ${n} days`,
+            text: trans(n < 0 ? 'Lease ended · Shop :a' : 'Lease ends · Shop :a', { a: l.shopCode }),
+            sub: n < 0 ? trans(':a days ago', { a: String(-n) }) : trans('in :a days', { a: String(n) }),
             color: '#FF9500',
             icon: Flag,
         });
@@ -215,16 +218,16 @@ const history = computed(() => {
     invoices.value.forEach((i) => {
         ev.push({
             at: i.dueDate,
-            text: `Invoice ${i.invoiceNumber} due`,
-            sub: `Shop ${i.shopCode} · ${i.periodLabel} · ${formatFCFA(i.amountDue)}`,
+            text: trans('Invoice :a due', { a: String(i.invoiceNumber) }),
+            sub: trans('Shop :a · :b · :c', { a: String(i.shopCode), b: tr(i.periodLabel), c: formatFCFA(i.amountDue) }),
             color: '#8e8e93',
             icon: FileText,
         });
         if (i.amountPaid < i.amountDue && daysBetween(i.dueDate, TODAY) > 0)
             ev.push({
                 at: TODAY,
-                text: `${i.invoiceNumber} overdue ${daysBetween(i.dueDate, TODAY)} days`,
-                sub: `${formatFCFA(i.amountDue - i.amountPaid)} still owed`,
+                text: trans(':a overdue :b days', { a: String(i.invoiceNumber), b: String(daysBetween(i.dueDate, TODAY)) }),
+                sub: trans(':a still owed', { a: formatFCFA(i.amountDue - i.amountPaid) }),
                 color: '#FF3B30',
                 icon: TriangleAlert,
             });
@@ -232,8 +235,8 @@ const history = computed(() => {
     receipts.value.forEach((r) =>
         ev.push({
             at: r.paidAt,
-            text: `Paid ${formatFCFA(r.amountPaid)}`,
-            sub: `Shop ${r.shopCode} · ${r.receiptNumber} · ${r.paymentMethod}`,
+            text: trans('Paid :a', { a: formatFCFA(r.amountPaid) }),
+            sub: trans('Shop :a · :b · :c', { a: String(r.shopCode), b: String(r.receiptNumber), c: tr(r.paymentMethod) }),
             color: '#34C759',
             icon: Banknote,
         }),
@@ -288,7 +291,7 @@ const billedSeries = computed(() =>
     ),
 );
 const longDate = (d: string) =>
-    new Date(d).toLocaleDateString(undefined, {
+    new Date(d).toLocaleDateString(dateLocale(), {
         day: 'numeric',
         month: 'long',
         year: 'numeric',
@@ -392,7 +395,7 @@ const h =
                     <dd
                         class="mt-1 text-[18px] leading-6 font-bold tabular-nums"
                     >
-                        {{ human(spent) }}
+                        {{ $tr(human(spent)) }}
                     </dd>
                 </div>
                 <div class="border-b border-[#f0f0f2] p-3.5">
@@ -465,7 +468,7 @@ const h =
                         v-for="(k, i) in monthKeys"
                         :key="k"
                         :class="i % 2 ? 'opacity-0' : ''"
-                        >{{ MONTHS[Number(k.slice(5, 7)) - 1] }}</span
+                        >{{ $tr(MONTHS[Number(k.slice(5, 7)) - 1]) }}</span
                     >
                 </div>
                 <p class="mt-2 flex gap-4 text-[11.5px] text-[#737373]">
@@ -605,7 +608,7 @@ const h =
                                 $t('Activity')
                             }}</span
                             ><b class="block truncate font-semibold">{{
-                                l.activity
+                                $tr(l.activity)
                             }}</b></span
                         >
                         <span class="min-w-0"
@@ -652,7 +655,7 @@ const h =
                                     {{ $t(e.text) }}
                                 </p>
                                 <p class="text-[12.5px] text-[#737373]">
-                                    {{ e.sub }}
+                                    {{ $tr(e.sub) }}
                                 </p>
                             </div>
                         </li>
@@ -700,15 +703,15 @@ const h =
                             >
                         </p>
                         <MPill :color="levelColor[r.level] ?? COLORS.grey">{{
-                            r.level
+                            $tr(r.level)
                         }}</MPill>
                     </div>
                     <p class="mt-1 line-clamp-2 text-[13px] text-[#525252]">
                         {{ r.message }}
                     </p>
                     <p class="mt-1.5 text-[11.5px] text-[#737373]">
-                        {{ formatDate(r.sentAt) }} · {{ r.channel }} ·
-                        {{ r.by }}
+                        {{ formatDate(r.sentAt) }} · {{ $tr(r.channel) }} ·
+                        {{ $tr(r.by) }}
                     </p>
                 </article>
                 <p
@@ -790,10 +793,10 @@ const h =
                 >
                     {{
                         left < 0
-                            ? `A lease ended ${-left} days ago`
+                            ? $t('A lease ended :a days ago', { a: String(-left) })
                             : left === 0
                               ? 'A lease ends today'
-                              : `Next renewal in ${human(left)}`
+                              : $t('Next renewal in :a', { a: String(human(left)) })
                     }}
                 </p>
             </section>

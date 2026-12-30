@@ -202,7 +202,7 @@ const zonesCount = computed(
                                 </p>
                             </td>
                             <td class="p-3.5 text-slate-600">
-                                {{ s.block }} · {{ s.floor }}
+                                {{ $tr(s.block) }} · {{ $tr(s.floor) }}
                             </td>
                             <td class="p-3.5 text-slate-600 tabular-nums">
                                 {{ s.areaSqm }} m²

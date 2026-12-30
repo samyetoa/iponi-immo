@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { trans } from 'laravel-vue-i18n';
+import { tr } from '@/lib/locale';
 import { dateLocale } from '@/lib/dateLocale';
 import {
     ArrowRight,
@@ -84,7 +86,7 @@ const rows = computed(() => {
             const user = users.find((u) => u.id === g.id);
             return {
                 ...g,
-                name: user?.name ?? 'No collector (online)',
+                name: user?.name ?? trans('No collector (online)'),
                 role: user?.role ?? '—',
                 phone: user?.phone,
                 zones: zones.filter((z) => g.zoneIds.has(z.id)),
@@ -183,7 +185,7 @@ const exportCsv = () => {
         r.pct,
     ]);
     const csv = [head, ...lines]
-        .map((l) => l.map((c) => `"${c}"`).join(','))
+        .map((l) => l.map((c) => `"${tr(c)}"`).join(','))
         .join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
@@ -292,8 +294,8 @@ const cardCls =
                             <span
                                 class="block text-[12.5px] leading-4 break-words text-[#737373]"
                                 >{{
-                                    r.zones.map((z) => z.name).join(', ') ||
-                                    r.role
+                                    $tr(r.zones.map((z) => z.name).join(', ') ||
+                                    r.role)
                                 }}</span
                             >
                         </span>

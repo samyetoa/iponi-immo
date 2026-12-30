@@ -68,7 +68,7 @@ const card = 'overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(0,0,0,
             <div :class="card" class="p-4">
                 <h2 class="text-[15px] font-bold">{{ $t('Billed vs collected') }}</h2>
                 <p class="mb-1 text-[12px] text-[#737373]">{{ $t('Last 12 months') }}</p>
-                <VueApexCharts type="area" height="220" :options="options" :series="[{ name: 'Billed', data: series.billed }, { name: 'Collected', data: series.collected }]" />
+                <VueApexCharts type="area" height="220" :options="options" :series="[{ name: $t('Billed'), data: series.billed }, { name: $t('Collected'), data: series.collected }]" />
             </div>
 
             <div :class="card" class="divide-y divide-[#f0f0f2]">

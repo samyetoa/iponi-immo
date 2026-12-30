@@ -50,6 +50,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('shops/{id}', [Manager\ShopController::class, 'show'])->name('shops.show');
         Route::get('tenants', [Manager\TenantController::class, 'index'])->name('tenants.index');
         Route::patch('tenants/{tenant:slug}', [Manager\TenantController::class, 'update'])->name('tenants.update');
+        Route::post('tenants/{tenant:slug}/statement', [Manager\TenantController::class, 'statement'])->middleware('throttle:20,1')->name('tenants.statement');
         Route::get('zones', [Manager\ZoneController::class, 'index'])->name('zones.index');
         Route::get('collections', [Manager\CollectionController::class, 'index'])->middleware('permission:View reports')->name('collections.index');
         Route::get('collections/report/pdf', [Manager\CollectionController::class, 'pdf'])->middleware('permission:View reports')->name('collections.pdf');
@@ -81,6 +82,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('stats', [Manager\StatsController::class, 'index'])->middleware('permission:View reports')->name('stats');
         Route::get('configuration/general', [Manager\SettingsController::class, 'index'])->name('configuration.general');
         Route::patch('configuration/general', [Manager\SettingsController::class, 'update'])->name('configuration.general.update');
+        Route::patch('configuration/automation', [Manager\SettingsController::class, 'automation'])->name('configuration.automation.update');
         Route::get('configuration/profile', [Manager\ProfileController::class, 'index'])->name('configuration.profile');
         Route::patch('configuration/profile', [Manager\ProfileController::class, 'update'])->name('configuration.profile.update');
         Route::put('configuration/profile/password', [Manager\ProfileController::class, 'updatePassword'])->name('configuration.profile.password');
@@ -89,6 +91,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('records/delete', Manager\DeleteController::class)->name('records.delete');
         Route::post('configuration/users/active', [Manager\UserController::class, 'setActive'])->name('configuration.users.active');
         Route::patch('configuration/users/{user}', [Manager\UserController::class, 'update'])->name('configuration.users.update');
+        Route::post('configuration/users/{user}/revoke-sessions', [Manager\UserController::class, 'revokeSessions'])->name('configuration.users.revoke-sessions');
         Route::post('configuration/users/{user}/role', [Manager\UserController::class, 'setRole'])->name('configuration.users.role');
         Route::post('configuration/roles/permissions', [Manager\UserController::class, 'setRolePermission'])->name('configuration.roles.permissions');
         Route::get('configuration/users', [Manager\UserController::class, 'index'])->name('configuration.users');

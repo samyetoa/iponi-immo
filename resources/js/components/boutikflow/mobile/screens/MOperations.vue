@@ -3,25 +3,33 @@ import MSelectBar from '../MSelectBar.vue';
 import MSelectToggle from '../MSelectToggle.vue';
 import { useSelectMode } from '../useSelectMode';
 import { ChevronDown, Plus, Search, SlidersHorizontal, X } from '@lucide/vue';
-import { computed, ref, watch } from 'vue';
+import { computed, onUnmounted, ref, watch } from 'vue';
 import MPage from '../MPage.vue';
 import MPager from '../MPager.vue';
 import { openSheet, push, vibrate } from '../nav';
+import { useServerPage } from '../serverData';
 import { opF } from '../operationFilters';
 import {
     STATUSES,
     isLate,
-    seedOperations,
+    hydrateOperations,
+    onOrdersSaved,
     setOrderStatus,
     workOrders,
 } from '../../operations';
-import type { OpStatus, Priority } from '../../operations';
+import { saveChecklist } from '../../operations';
+import type { OpStatus, Priority, WorkOrder } from '../../operations';
 import { formatDate } from '../../shared';
 import { formatFCFA, useBoutikFlowStore } from '../../useBoutikFlowStore';
 
 // Shop operations = the desktop "Shop operations" page: repairs, inspections, cleaning and move-in / move-out checks.
-const { state } = useBoutikFlowStore();
-seedOperations(state.shops.map((s) => s.id));
+const { state, pushToast } = useBoutikFlowStore();
+const fail = (m: string) => pushToast('Could not save', m, 'amber');
+// The same work orders as the desktop page, loaded when the screen opens and after every save.
+const server = useServerPage<{ dbOrders: WorkOrder[] }>('/operations', 'manager/Operations', ['dbOrders']);
+watch(server.data, (d) => d && hydrateOperations(d.dbOrders));
+onOrdersSaved(() => void server.reload());
+onUnmounted(() => onOrdersSaved(null));
 
 const shopOf = (id: string) => state.shops.find((s) => s.id === id);
 const orders = computed(() => workOrders.filter((w) => shopOf(w.shopId)));
@@ -103,7 +111,7 @@ const toggle = (id: string) => {
     expanded.value = n;
 };
 const setStatus = (id: string, s: OpStatus) => {
-    setOrderStatus(id, s);
+    setOrderStatus(id, s, fail);
     vibrate(8);
 };
 
@@ -449,9 +457,10 @@ const sel = useSelectMode();
                                     >
                                         <input
                                             v-model="c.done"
+                                            @change="saveChecklist(w, fail)"
                                             type="checkbox"
                                             class="size-5 shrink-0 accent-[#0071e3]"
-                                        />{{ c.label }}
+                                        />{{ $tr(c.label) }}
                                     </label>
                                 </li>
                             </ul>
@@ -502,7 +511,7 @@ const sel = useSelectMode();
 
         <!-- FAB: New work order -->
         <template v-if="sel.on" #bottom>
-            <MSelectBar :sel="sel" type="workOrder" :all-ids="rows.map((x) => x.id)" />
+            <MSelectBar :sel="sel" type="workOrder" :all-ids="rows.map((x) => x.id)" @deleted="server.reload()" />
         </template>
         <template v-else #bottom>
             <div class="pointer-events-none flex justify-end px-4 pb-4">

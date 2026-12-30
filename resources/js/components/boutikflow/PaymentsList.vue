@@ -71,7 +71,7 @@ const METHOD_DOT: Record<string, string> = {
                                     <span class="font-medium text-bf-accent">{{
                                         r.receiptNumber
                                     }}</span>
-                                    · {{ r.periodLabel }}
+                                    · {{ $tr(r.periodLabel) }}
                                 </p>
                             </td>
                             <td class="p-3.5">
@@ -91,7 +91,7 @@ const METHOD_DOT: Record<string, string> = {
                                         size="sm"
                                         variant="soft"
                                     /><span class="text-slate-700">{{
-                                        r.issuedBy
+                                        $tr(r.issuedBy)
                                     }}</span>
                                 </div>
                             </td>
@@ -358,7 +358,7 @@ const METHOD_DOT: Record<string, string> = {
                                                                     class="text-[13px] font-medium text-slate-900"
                                                                 >
                                                                     {{
-                                                                        r.issuedBy
+                                                                        $tr(r.issuedBy)
                                                                     }}
                                                                 </p>
                                                                 <p
@@ -376,7 +376,7 @@ const METHOD_DOT: Record<string, string> = {
                                                             class="mt-3 text-[11.5px] text-slate-500"
                                                         >
                                                             {{
-                                                                r.periodLabel
+                                                                $tr(r.periodLabel)
                                                             }}
                                                             · {{ r.shopCode }}
                                                         </p>

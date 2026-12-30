@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trans, transChoice } from 'laravel-vue-i18n';
 import { CircleCheck, LoaderCircle, Search, X } from '@lucide/vue';
 import { useSubmitLock } from './useSubmitLock';
 import { computed, reactive, ref, watch } from 'vue';
@@ -162,8 +163,8 @@ const submit = () => {
     unlock();
     closeShopDrawer();
     pushToast(
-        n === 1 ? 'Lease activated' : `${n} leases activated`,
-        `${n} invoice${n === 1 ? '' : 's'} issued.`,
+        n === 1 ? 'Lease activated' : trans(':a leases activated', { a: String(n) }),
+        transChoice(':a invoice issued.|:a invoices issued.', n, { a: String(n) }),
         'indigo',
     );
 };
@@ -173,7 +174,7 @@ const submit = () => {
     <SlideOver
         :open="open"
         :title="$t('Rent a Shop')"
-        subtitle="Create a new lease"
+        :subtitle="$t('Create a new lease')"
         @close="closeRentShopModal"
     >
         <form id="rent-form" class="space-y-4" @submit.prevent="submit">
@@ -476,7 +477,7 @@ const submit = () => {
                         "
                         @click="form.cycle = c"
                     >
-                        {{ c }}
+                        {{ $tr(c) }}
                     </button>
                 </div>
             </div>

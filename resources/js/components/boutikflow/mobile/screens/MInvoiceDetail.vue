@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Banknote, Share, Smartphone } from '@lucide/vue';
 import { computed } from 'vue';
+import { exportInvoicePdf } from '@/lib/pdf/exports';
 import MGroup from '../MGroup.vue';
 import MPage from '../MPage.vue';
 import ReceiptRow from '../ReceiptRow.vue';
@@ -10,7 +11,7 @@ import { formatDate } from '../../shared';
 import { formatFCFA, useBoutikFlowStore } from '../../useBoutikFlowStore';
 
 const props = defineProps<{ id: string; tenantView?: boolean }>();
-const { state, getTenantById, pushToast } = useBoutikFlowStore();
+const { state, getTenantById } = useBoutikFlowStore();
 
 const inv = computed(() => state.invoices.find((i) => i.id === props.id)!);
 const tenant = computed(() => getTenantById(inv.value.tenantId));
@@ -29,9 +30,8 @@ const color = computed(() => invColor[inv.value.status]);
         <template #trailing>
             <button
                 class="p-1.5"
-                @click="
-                    pushToast('Invoice PDF ready', inv.invoiceNumber, 'indigo')
-                "
+                :aria-label="$t('Share')"
+                @click="exportInvoicePdf(inv.id, 'share')"
             >
                 <Share :size="22" />
             </button>
@@ -49,7 +49,7 @@ const color = computed(() => invColor[inv.value.status]);
                     >{{ $t(inv.status) }}</span
                 >
                 <span class="text-[14px] font-semibold text-white/80">{{
-                    inv.periodLabel
+                    $tr(inv.periodLabel)
                 }}</span>
             </div>
             <p class="mt-5 text-[14px] font-semibold text-white/80">
@@ -61,7 +61,7 @@ const color = computed(() => invColor[inv.value.status]);
             <p class="mt-3 text-[14.5px] font-semibold">
                 {{
                     inv.daysLate > 0 && !paid
-                        ? `${inv.daysLate} days late · `
+                        ? $t(':a days late · ', { a: String(inv.daysLate) })
                         : ''
                 }}{{ $t('Due :a', { a: formatDate(inv.dueDate) }) }}
             </p>
@@ -85,7 +85,7 @@ const color = computed(() => invColor[inv.value.status]);
 
         <MGroup header="Charges">
             <div v-for="it in inv.items" :key="it.description" class="m-kv">
-                <span class="pr-3">{{ it.description }}</span
+                <span class="pr-3">{{ $tr(it.description) }}</span
                 ><b>{{ formatFCFA(it.amount) }}</b>
             </div>
             <div class="m-kv">
@@ -111,8 +111,8 @@ const color = computed(() => invColor[inv.value.status]);
                         :size="20"
                     />{{
                         tenantView
-                            ? `Pay ${formatFCFA(balance)}`
-                            : 'Record payment'
+                            ? $t('Pay :a', { a: formatFCFA(balance) })
+                            : $t('Record payment')
                     }}
                 </button>
             </div>

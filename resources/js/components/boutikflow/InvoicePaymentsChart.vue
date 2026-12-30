@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trans } from 'laravel-vue-i18n';
 import type { ApexOptions } from 'apexcharts';
 import { computed } from 'vue';
 import VueApexCharts from 'vue3-apexcharts';
@@ -34,8 +35,8 @@ const billed = computed(() =>
 );
 const total = computed(() => paid.value.reduce((a, b) => a + b, 0));
 const series = computed(() => [
-    { name: 'Paid', type: 'area', data: paid.value },
-    { name: 'Billed', type: 'line', data: billed.value },
+    { name: trans('Paid'), type: 'area', data: paid.value },
+    { name: trans('Billed'), type: 'line', data: billed.value },
 ]);
 const options = computed<ApexOptions>(() =>
     baseOptions({

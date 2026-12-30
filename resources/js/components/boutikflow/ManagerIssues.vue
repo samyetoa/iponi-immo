@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '@/lib/locale';
+import { transChoice } from 'laravel-vue-i18n';
 import BulkDeleteButton from './BulkDeleteButton.vue';
 import RowDeleteButton from './RowDeleteButton.vue';
 import {
@@ -180,7 +182,7 @@ const bulkStatus = (st: ReportStatus) => {
     const ids = [...selected.value];
     ids.forEach((id) => setStatus(id, st));
     pushToast(
-        `${ids.length} issue${ids.length > 1 ? 's' : ''} marked ${st.toLowerCase()}`,
+        transChoice(':a issue marked :b|:a issues marked :b', ids.length, { a: String(ids.length), b: String(st.toLowerCase()) }),
         undefined,
         'emerald',
     );
@@ -213,7 +215,7 @@ const exportCsv = (only = false) => {
             r.resolvedAt ?? '',
         ]),
     ]
-        .map((r) => r.map((c) => `"${c ?? ''}"`).join(','))
+        .map((r) => r.map((c) => `"${tr(c ?? '')}"`).join(','))
         .join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
@@ -401,7 +403,7 @@ const daysOpen = (r: Issue) =>
             :lead="{
                 label: 'Open issues',
                 value: tabCount('Open') + tabCount('In progress'),
-                note: `${shopsAffected} shops affected`,
+                note: $t(':a shops affected', { a: String(shopsAffected) }),
             }"
             :items="[
                 {
@@ -534,7 +536,7 @@ const daysOpen = (r: Issue) =>
                                     :key="c"
                                     :value="c"
                                 >
-                                    {{ c }}
+                                    {{ $tr(c) }}
                                 </option>
                             </select>
                         </div>
@@ -551,7 +553,7 @@ const daysOpen = (r: Issue) =>
                                     :key="s"
                                     :value="s"
                                 >
-                                    {{ s }}
+                                    {{ $tr(s) }}
                                 </option>
                             </select>
                         </div>
@@ -621,7 +623,7 @@ const daysOpen = (r: Issue) =>
                                         type="checkbox"
                                         class="bf-check"
                                         :checked="selected.has(r.id)"
-                                        :aria-label="`Select ${r.title}`"
+                                        :aria-label="$t('Select :a', { a: String(r.title) })"
                                         @change="toggleSel(r.id)"
                                     />
                                 </td>
@@ -632,7 +634,7 @@ const daysOpen = (r: Issue) =>
                                     <p
                                         class="mt-0.5 flex items-center gap-2 text-xs text-slate-400"
                                     >
-                                        {{ r.category
+                                        {{ $tr(r.category)
                                         }}<span
                                             v-if="r.photos?.length"
                                             class="inline-flex items-center gap-1 text-slate-500"
@@ -708,14 +710,14 @@ const daysOpen = (r: Issue) =>
                                         <button
                                             class="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-bf-accent"
                                             :title="$t('Edit issue')"
-                                            :aria-label="`Edit ${r.title}`"
+                                            :aria-label="$t('Edit :a', { a: String(r.title) })"
                                             @click="openEdit(r)"
                                         >
                                             <Pencil class="h-4 w-4" /></button
                                         ><button
                                             class="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-bf-accent"
                                             :title="$t('Open details')"
-                                            :aria-label="`Open ${r.title}`"
+                                            :aria-label="$t('Open :a', { a: String(r.title) })"
                                             @click="openDetail(r.id)"
                                         >
                                             <ArrowRight class="h-4 w-4" />
@@ -813,7 +815,7 @@ const daysOpen = (r: Issue) =>
                                                                 <span
                                                                     class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600"
                                                                     >{{
-                                                                        r.category
+                                                                        $tr(r.category)
                                                                     }}</span><span
                                                                     class="rounded-full px-2 py-0.5 text-[11px] font-semibold"
                                                                     :class="
@@ -1306,7 +1308,7 @@ const daysOpen = (r: Issue) =>
                                         :key="c"
                                         :value="c"
                                     >
-                                        {{ c }}
+                                        {{ $tr(c) }}
                                     </option>
                                 </select>
                             </div>
@@ -1328,7 +1330,7 @@ const daysOpen = (r: Issue) =>
                                         :key="s"
                                         :value="s"
                                     >
-                                        {{ s }}
+                                        {{ $tr(s) }}
                                     </option>
                                 </select>
                             </div>

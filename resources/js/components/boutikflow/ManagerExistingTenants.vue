@@ -203,7 +203,7 @@ const titleOf = (key: keyof ExistingRow) => COLUMNS.find((c) => c[1] === key)?.[
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         <tr v-for="e in rows" :key="e.id" :class="selected.has(e.tenantId) ? 'bg-bf-accent/[0.04]' : 'hover:bg-slate-50/70'">
-                            <td class="p-3.5 pl-6"><input type="checkbox" class="bf-check" :checked="selected.has(e.tenantId)" :aria-label="`Select ${e.contactName}`" @change="toggleSel(e.tenantId)" /></td>
+                            <td class="p-3.5 pl-6"><input type="checkbox" class="bf-check" :checked="selected.has(e.tenantId)" :aria-label="$t('Select :a', { a: String(e.contactName) })" @change="toggleSel(e.tenantId)" /></td>
                             <td class="p-3.5">
                                 <p class="font-bold tabular-nums">{{ e.shopCode }}</p>
                                 <p class="text-xs text-slate-400">{{ e.zone ?? '—' }}</p>
@@ -385,7 +385,7 @@ const titleOf = (key: keyof ExistingRow) => COLUMNS.find((c) => c[1] === key)?.[
                         </template>
                     </dl>
                     <ul v-if="importErrors[i]" class="mt-2 list-disc pl-4 text-[12px] text-rose-700">
-                        <li v-for="(m, k) in importErrors[i]" :key="k">{{ m }}</li>
+                        <li v-for="(m, k) in importErrors[i]" :key="k">{{ $tr(m) }}</li>
                     </ul>
                 </div>
             </div>

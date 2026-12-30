@@ -103,11 +103,11 @@ const ico = 'pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/
                 <div class="relative">
                     <ShieldCheck :class="ico" />
                     <select v-model="form.role" :class="inputCls" class="!pl-9" required :disabled="!!user && user.id === selfId">
-                        <option v-for="r in roles" :key="r.name" :value="r.name">{{ r.name }}</option>
+                        <option v-for="r in roles" :key="r.name" :value="r.name">{{ $tr(r.name) }}</option>
                     </select>
                 </div>
-                <p v-if="errors.role" class="mt-1 text-xs text-rose-600">{{ errors.role }}</p>
-                <p v-else-if="roles.find((r) => r.name === form.role)?.desc" class="mt-1 text-xs text-slate-400">{{ roles.find((r) => r.name === form.role)?.desc }}</p>
+                <p v-if="errors.role" class="mt-1 text-xs text-rose-600">{{ $tr(errors.role) }}</p>
+                <p v-else-if="roles.find((r) => r.name === form.role)?.desc" class="mt-1 text-xs text-slate-400">{{ $tr(roles.find((r) => r.name === form.role)?.desc) }}</p>
             </div>
             <div>
                 <label :class="labelCls">{{ user ? $t('New password') : $t('Password') }}</label>

@@ -1,3 +1,4 @@
+import { tr } from '@/lib/locale';
 import type { InvoiceStatus, ShopStatus } from '../types';
 
 export const COLORS = {
@@ -70,7 +71,7 @@ export function monthlySeries(state: {
         'Dec',
     ];
     return {
-        labels: months.map((ym) => names[Number(ym.slice(5, 7)) - 1]),
+        labels: months.map((ym) => tr(names[Number(ym.slice(5, 7)) - 1])),
         collected: months.map((ym) =>
             state.receipts
                 .filter((r) => r.paidAt.slice(0, 7) === ym)

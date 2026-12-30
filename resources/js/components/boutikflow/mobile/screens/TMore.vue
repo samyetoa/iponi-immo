@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trans } from 'laravel-vue-i18n';
 import {
     ChevronRight,
     FileText,
@@ -58,7 +59,7 @@ const groups = computed<{ h: string; items: Item[] }[]>(() => [
                 icon: TriangleAlert,
                 title: 'Shop issues',
                 value: openIssues.value
-                    ? `${openIssues.value} open`
+                    ? trans(':a open', { a: String(openIssues.value) })
                     : undefined,
                 alert: openIssues.value > 0,
                 run: () => push('TIssues'),
@@ -150,7 +151,7 @@ const tap = (fn: () => void) => {
                                     ? 'font-semibold text-[#ef4444]'
                                     : 'text-[#737373]'
                             "
-                            >{{ it.value }}</span
+                            >{{ $tr(it.value) }}</span
                         >
                         <ChevronRight
                             v-if="!it.danger"

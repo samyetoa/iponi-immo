@@ -1,8 +1,9 @@
 import { trans } from 'laravel-vue-i18n';
 import { actingUser } from '@/components/boutikflow/access';
 import { useBoutikFlowStore, visibleComplexes } from '@/components/boutikflow/useBoutikFlowStore';
+import { shareFile } from '@/lib/share';
 import { buildPdf, openPdf, type DocSpec, type PdfSettings } from './engine';
-import { collectionsSpec, occupancySpec, receiptSpecs, type AppData, type CollectorRow } from './specs';
+import { collectionsSpec, invoiceSpec, leaseSpec, occupancySpec, receiptSpecs, type AppData, type CollectorRow } from './specs';
 
 /**
  * PDFs exported on click are drawn here, in the browser (jsPDF + autotable), with the template chosen in
@@ -35,20 +36,22 @@ const appData = (company: string): AppData => {
     } as unknown as AppData;
 };
 
-const run = async (build: (s: PdfSettings) => Promise<{ specs: DocSpec[]; file: string } | null>, failTitle: string) => {
+const run = async (build: (s: PdfSettings) => Promise<{ specs: DocSpec[]; file: string } | null>, failTitle: string, mode: 'download' | 'share' = 'download') => {
     const { pushToast } = useBoutikFlowStore();
     try {
         const settings = await loadSettings();
         const out = await build(settings);
         if (!out) return;
-        openPdf(buildPdf(out.specs, settings), out.file);
+        const doc = buildPdf(out.specs, settings);
+        if (mode === 'share' && (await shareFile(new File([doc.output('blob')], out.file, { type: 'application/pdf' })))) return;
+        openPdf(doc, out.file);
     } catch {
         pushToast(failTitle, 'The PDF could not be generated. Try again.', 'amber');
     }
 };
 
 /** One receipt, several (by id), or all of them. */
-export const exportReceiptsPdf = (ids?: string[]) =>
+export const exportReceiptsPdf = (ids?: string[], mode: 'download' | 'share' = 'download') =>
     run(async (s) => {
         const { state, pushToast } = useBoutikFlowStore();
         const list = state.receipts
@@ -64,7 +67,25 @@ export const exportReceiptsPdf = (ids?: string[]) =>
             specs: receiptSpecs(appData(s.app.company), list as never, s.app.currency),
             file: list.length === 1 ? `${list[0].receiptNumber}.pdf` : 'boutikflow-receipts.pdf',
         };
-    }, trans('Receipt PDF failed'));
+    }, trans('Receipt PDF failed'), mode);
+
+/** One invoice, downloaded or sent to the phone's share menu. */
+export const exportInvoicePdf = (id: string, mode: 'download' | 'share' = 'download') =>
+    run(async (s) => {
+        const d = appData(s.app.company);
+        const inv = d.invoices.find((i) => i.id === id);
+
+        return inv ? { specs: [invoiceSpec(d, inv, s.app)], file: `${inv.invoiceNumber}.pdf` } : null;
+    }, trans('Invoice PDF failed'), mode);
+
+/** The terms of one subscription (lease). */
+export const exportLeasePdf = (leaseId: string) =>
+    run(async (s) => {
+        const d = appData(s.app.company);
+        const lease = d.leases.find((l) => l.id === leaseId);
+
+        return lease ? { specs: [leaseSpec(d, lease, s.app)], file: `subscription-${lease.shopCode}.pdf` } : null;
+    }, trans('Subscription PDF failed'));
 
 /** Shop occupation by zone (every zone you can see, or just the given one). */
 export const exportOccupancyPdf = (zoneId?: string) =>

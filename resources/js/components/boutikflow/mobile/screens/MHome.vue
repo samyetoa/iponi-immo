@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trans } from 'laravel-vue-i18n';
 import {
     Building2,
     Check,
@@ -48,7 +49,9 @@ const pickComplex = () =>
     });
 
 const hour = new Date().getHours();
-const greeting = `Good ${hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'}, ${actingUser.value.name.split(' ')[0] || ''}`;
+const greeting = computed(() =>
+    trans(hour < 12 ? 'Good morning, :a' : hour < 18 ? 'Good afternoon, :a' : 'Good evening, :a', { a: actingUser.value.name.split(' ')[0] || '' }),
+);
 
 // ── Hero ──
 const hidden = ref(false);
@@ -64,7 +67,7 @@ const tiles = computed(() => [
     {
         label: 'Overdue arrears',
         value: compactFCFA(kpis.value.totalArrears),
-        note: `${kpis.value.overdueCount} late`,
+        note: trans(':a late', { a: String(kpis.value.overdueCount) }),
         tone: 'text-[#ef4444]',
         go: () => {
             invF.tab = 'Overdue';
@@ -74,7 +77,7 @@ const tiles = computed(() => [
     {
         label: 'Active tenants',
         value: String(kpis.value.activeTenantCount),
-        note: `+${kpis.value.newLeasesThisMonth} this month`,
+        note: trans('+:a this month', { a: String(kpis.value.newLeasesThisMonth) }),
         go: () => selectTab('tenants'),
     },
     {
@@ -183,7 +186,7 @@ const collectorRows = computed(() => {
     return [...by.values()]
         .map((r) => ({
             ...r,
-            name: users.find((u) => u.id === r.id)?.name ?? 'Unassigned',
+            name: users.find((u) => u.id === r.id)?.name ?? trans('Unassigned'),
             pct: r.billed
                 ? Math.min(100, Math.round((r.collected / r.billed) * 100))
                 : 0,
@@ -216,7 +219,7 @@ const title = 'text-[16px] leading-6 font-bold';
                         class="m-ripple inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white/20 pr-2 pl-3 text-[13px] font-medium"
                         @click="pickComplex"
                     >
-                        <Building2 :size="15" />{{ complexLabel
+                        <Building2 :size="15" />{{ $tr(complexLabel)
                         }}<ChevronDown :size="15" />
                     </button>
                 </div>
@@ -265,8 +268,8 @@ const title = 'text-[16px] leading-6 font-bold';
                 <p class="mt-2 text-[13px] leading-5 text-[#525252]">
                     {{
                         kpis.overdueCount
-                            ? `${kpis.overdueCount} invoices are overdue.`
-                            : 'Everything is collected. A good day to rent a shop.'
+                            ? $t(':a invoices are overdue.', { a: String(kpis.overdueCount) })
+                            : $t('Everything is collected. A good day to rent a shop.')
                     }}
                 </p>
             </section>
@@ -288,7 +291,7 @@ const title = 'text-[16px] leading-6 font-bold';
                         class="mt-0.5 text-[20px] leading-7 font-bold tabular-nums"
                         :class="t.tone"
                     >
-                        {{ t.value }}
+                        {{ $tr(t.value) }}
                     </p>
                     <p class="text-[12px] text-[#737373]">{{ $t(t.note) }}</p>
                 </button>
@@ -327,7 +330,7 @@ const title = 'text-[16px] leading-6 font-bold';
                             "
                             @click="range = m"
                         >
-                            {{ m }}M
+                            {{ $tr(m) }}M
                         </button>
                     </div>
                 </div>
@@ -346,7 +349,7 @@ const title = 'text-[16px] leading-6 font-bold';
                         v-for="(l, i) in shown.labels"
                         :key="i"
                         :class="range > 6 && i % 2 ? 'opacity-0' : ''"
-                        >{{ l }}</span
+                        >{{ $tr(l) }}</span
                     >
                 </div>
                 <div class="mt-2 flex gap-4 text-[12px] text-[#525252]">
@@ -465,10 +468,10 @@ const title = 'text-[16px] leading-6 font-bold';
                             class="text-[15px] font-bold tabular-nums"
                             :class="f.tone"
                         >
-                            {{ f.value
+                            {{ $tr(f.value)
                             }}<span
                                 class="ml-1 text-[11px] font-normal text-[#a3a3a3]"
-                                >{{ f.note }}</span
+                                >{{ $tr(f.note) }}</span
                             >
                         </dd>
                     </div>
@@ -534,12 +537,12 @@ const title = 'text-[16px] leading-6 font-bold';
                                     "
                                     >{{
                                         item.invoice.daysLate > 0
-                                            ? `${item.invoice.daysLate}d overdue`
-                                            : 'Partial'
+                                            ? $t(':ad overdue', { a: String(item.invoice.daysLate) })
+                                            : $t('Partial')
                                     }}</span
                                 >
                                 <span class="truncate"
-                                    >· {{ item.invoice.periodLabel }}</span
+                                    >· {{ $tr(item.invoice.periodLabel) }}</span
                                 >
                             </span>
                         </span>

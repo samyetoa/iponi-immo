@@ -1,11 +1,11 @@
 <script setup lang="ts">
+import { tr } from '@/lib/locale';
 import RowDeleteButton from './RowDeleteButton.vue';
 import { BellRing, ChevronDown, Search, Send, X } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import AvatarInitialsComponent from './AvatarInitialsComponent.vue';
 import PaginationComponent from './PaginationComponent.vue';
 import {
-    CHANNELS,
     LEVELS,
     balanceOf,
     dueForAuto,
@@ -16,7 +16,8 @@ import {
     remindersFor,
     renderMessage,
     sendReminders,
-    type Channel,
+    setTemplate,
+    templateOf,
     type Level,
 } from './reminders';
 import {
@@ -28,6 +29,8 @@ import {
     labelCls,
 } from './shared';
 import StatStrip from './StatStrip.vue';
+import { isAdmin } from './access';
+import { saveReminderSettings } from './automation';
 import { formatFCFA, useBoutikFlowStore } from './useBoutikFlowStore';
 
 const { state, getTenantById, pushToast } = useBoutikFlowStore();
@@ -143,7 +146,6 @@ const levelBadge: Record<Level, string> = {
 // ── Compose ──
 const composeOpen = ref(false);
 const targets = ref<Invoice[]>([]);
-const channels = ref<Channel[]>([]);
 const tone = ref<'auto' | Level>('auto');
 const custom = ref('');
 const editing = ref(false);
@@ -158,7 +160,6 @@ const openCompose = (list: Invoice[]) => {
         return;
     }
     targets.value = list;
-    channels.value = [...reminderSettings.channels];
     tone.value = 'auto';
     editing.value = false;
     custom.value = '';
@@ -181,32 +182,13 @@ watch(
     },
     { immediate: true },
 );
-const toggleChannel = (c: Channel) => {
-    channels.value = channels.value.includes(c)
-        ? channels.value.filter((x) => x !== c)
-        : [...channels.value, c];
-};
 
 const send = () => {
-    if (!channels.value.length) {
-        pushToast(
-            'Pick a channel',
-            'Choose at least one way to reach the tenant',
-            'amber',
-        );
-        return;
-    }
     const single = targets.value.length === 1 && editing.value;
-    const n = sendReminders(targets.value, getTenantById, {
-        channels: channels.value,
+    sendReminders(targets.value, {
         level: tone.value,
         message: single ? custom.value : undefined,
     });
-    pushToast(
-        `${n} reminder${n > 1 ? 's' : ''} sent`,
-        `via ${channels.value.join(' + ')}`,
-        'emerald',
-    );
     composeOpen.value = false;
     selected.value = new Set();
 };
@@ -216,23 +198,12 @@ const selectedInvoices = computed(() =>
 );
 const autoQueue = computed(() => dueForAuto(state.invoices));
 const runAuto = () => {
-    const list = autoQueue.value;
-    const n = sendReminders(list, getTenantById, { by: 'Automatic' });
-    pushToast(
-        n
-            ? `${n} automatic reminder${n > 1 ? 's' : ''} sent`
-            : 'Nothing to send',
-        n
-            ? 'Each tenant got the template for their days late'
-            : 'Every overdue tenant already has their current reminder',
-        n ? 'emerald' : 'indigo',
-    );
-};
-const toggleSettingChannel = (c: Channel) => {
-    const l = reminderSettings.channels;
-    reminderSettings.channels = l.includes(c)
-        ? l.filter((x) => x !== c)
-        : [...l, c];
+    if (!sendReminders(autoQueue.value))
+        pushToast(
+            'Nothing to send',
+            'Every overdue tenant already has their current reminder',
+            'indigo',
+        );
 };
 
 const exportLog = () => {
@@ -258,7 +229,7 @@ const exportLog = () => {
             r.by,
         ]),
     ]
-        .map((r) => r.map((c) => `"${c}"`).join(','))
+        .map((r) => r.map((c) => `"${tr(c)}"`).join(','))
         .join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
@@ -284,7 +255,7 @@ const exportLog = () => {
                 <p class="text-sm text-slate-500">
                     {{
                         $t(
-                            'Chase overdue tenants by SMS, email or WhatsApp, manually or on a schedule',
+                            'Chase overdue tenants by email or SMS, manually or on a schedule',
                         )
                     }}
                 </p>
@@ -327,7 +298,7 @@ const exportLog = () => {
                 {
                     label: 'Overdue tenants',
                     value: tenantsOverdue,
-                    note: overdue.length + ' invoices',
+                    note: $t(':a invoices', { a: String(overdue.length) }),
                 },
                 {
                     label: 'Never reminded',
@@ -472,7 +443,7 @@ const exportLog = () => {
                                         :key="l"
                                         :value="l"
                                     >
-                                        {{ l }}
+                                        {{ $tr(l) }}
                                     </option>
                                 </select>
                             </div>
@@ -558,7 +529,7 @@ const exportLog = () => {
                                         type="checkbox"
                                         class="bf-check"
                                         :checked="selected.has(i.id)"
-                                        :aria-label="`Select ${i.invoiceNumber}`"
+                                        :aria-label="$t('Select :a', { a: String(i.invoiceNumber) })"
                                         @change="toggleSel(i.id)"
                                     />
                                 </td>
@@ -596,7 +567,7 @@ const exportLog = () => {
                                         <span
                                             class="rounded bg-slate-100 px-1.5 font-semibold text-slate-600 tabular-nums"
                                             >{{ i.shopCode }}</span
-                                        >{{ i.periodLabel }}
+                                        >{{ $tr(i.periodLabel) }}
                                     </p>
                                 </td>
                                 <td class="p-3.5">
@@ -608,7 +579,7 @@ const exportLog = () => {
                                     <span
                                         class="mt-0.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-medium"
                                         :class="levelBadge[levelOf(i)]"
-                                        >{{ levelOf(i) }}</span
+                                        >{{ $tr(levelOf(i)) }}</span
                                     >
                                 </td>
                                 <td
@@ -628,7 +599,7 @@ const exportLog = () => {
                                         <p
                                             class="mt-0.5 text-xs text-slate-400"
                                         >
-                                            {{ lastReminder(i.id)!.level }} ·
+                                            {{ $tr(lastReminder(i.id)!.level) }} ·
                                             {{ remindersFor(i.id).length }}×
                                         </p></template
                                     >
@@ -726,13 +697,13 @@ const exportLog = () => {
                                     </p>
                                 </td>
                                 <td class="p-3.5 text-slate-700">
-                                    {{ r.channel }}
+                                    {{ $tr(r.channel) }}
                                 </td>
                                 <td class="p-3.5">
                                     <span
                                         class="rounded-full px-2 py-0.5 text-[11px] font-medium"
                                         :class="levelBadge[r.level]"
-                                        >{{ r.level }}</span
+                                        >{{ $tr(r.level) }}</span
                                     >
                                 </td>
                                 <td
@@ -746,7 +717,7 @@ const exportLog = () => {
                                 </td>
                                 <td class="p-3.5 pr-6 text-slate-500">
                                     <div class="flex items-center justify-between gap-2">
-                                        <span>{{ r.by }}</span>
+                                        <span>{{ $tr(r.by) }}</span>
                                         <RowDeleteButton type="reminder" :id="r.id" :name="`${r.tenantName} · ${r.invoiceNumber}`" />
                                     </div>
                                 </td>
@@ -785,7 +756,7 @@ const exportLog = () => {
                             <p class="mt-0.5 text-[12.5px] text-slate-500">
                                 {{
                                     $t(
-                                        'Each overdue tenant gets the template matching their days late, once per level.',
+                                        'Tenants who owe money get the text matching their days late.',
                                     )
                                 }}
                             </p>
@@ -794,6 +765,8 @@ const exportLog = () => {
                             type="button"
                             role="switch"
                             :aria-checked="reminderSettings.auto"
+                            :aria-label="$t('Send reminders automatically')"
+                            :disabled="!isAdmin"
                             class="relative h-6 w-11 shrink-0 rounded-full transition"
                             :class="
                                 reminderSettings.auto
@@ -801,7 +774,8 @@ const exportLog = () => {
                                     : 'bg-slate-300'
                             "
                             @click="
-                                reminderSettings.auto = !reminderSettings.auto
+                                reminderSettings.auto = !reminderSettings.auto;
+                                saveReminderSettings();
                             "
                         >
                             <span
@@ -819,9 +793,9 @@ const exportLog = () => {
                             }}</label>
                             <div class="relative">
                                 <input
-                                    v-model.number="
-                                        reminderSettings.friendlyAfter
-                                    "
+                                    v-model.number="reminderSettings.friendlyAfter"
+                                :disabled="!isAdmin"
+                                @change="saveReminderSettings"
                                     type="number"
                                     min="1"
                                     :class="inputCls"
@@ -835,6 +809,8 @@ const exportLog = () => {
                             }}</label
                             ><input
                                 v-model.number="reminderSettings.firmAfter"
+                                :disabled="!isAdmin"
+                                @change="saveReminderSettings"
                                 type="number"
                                 min="1"
                                 :class="inputCls"
@@ -847,6 +823,8 @@ const exportLog = () => {
                             }}</label
                             ><input
                                 v-model.number="reminderSettings.finalAfter"
+                                :disabled="!isAdmin"
+                                @change="saveReminderSettings"
                                 type="number"
                                 min="1"
                                 :class="inputCls"
@@ -857,26 +835,6 @@ const exportLog = () => {
                     <p class="-mt-3 text-[11.5px] text-slate-400">
                         {{ $t('Days late. For example 1 / 7 / 15.') }}
                     </p>
-                    <div>
-                        <label :class="labelCls">{{
-                            $t('Default channels')
-                        }}</label>
-                        <div class="flex flex-wrap gap-5 pt-1">
-                            <label
-                                v-for="c in CHANNELS"
-                                :key="c"
-                                class="flex cursor-pointer items-center gap-2 text-[13px] text-slate-700"
-                                ><input
-                                    type="checkbox"
-                                    class="bf-check"
-                                    :checked="
-                                        reminderSettings.channels.includes(c)
-                                    "
-                                    @change="toggleSettingChannel(c)"
-                                />{{ c }}</label
-                            >
-                        </div>
-                    </div>
                     <div class="border-t border-slate-200/70 pt-5">
                         <p class="text-[13px] text-slate-600">
                             {{
@@ -902,7 +860,7 @@ const exportLog = () => {
                         >
                             {{
                                 $t(
-                                    'Reminders are sent by SMS and email to the tenant. The server also sends automatic reminders every day to tenants who still owe money. WhatsApp is not connected yet.',
+                                    'Each tenant is reminded by email if they gave one, otherwise by SMS. The server also reminds tenants every day automatically while the switch above is on, repeating at the interval set in Settings.',
                                 )
                             }}
                         </p>
@@ -912,22 +870,31 @@ const exportLog = () => {
                     <div v-for="l in LEVELS" :key="l">
                         <div class="mb-1 flex items-center justify-between">
                             <label :class="labelCls" class="!mb-0">{{
-                                l
+                                $tr(l)
                             }}</label
                             ><span
                                 class="rounded-full px-2 py-0.5 text-[11px] font-medium"
                                 :class="levelBadge[l]"
                                 >{{
                                     l === 'Friendly'
-                                        ? `${reminderSettings.friendlyAfter}d+`
+                                        ? $t(':ad+', { a: String(reminderSettings.friendlyAfter) })
                                         : l === 'Firm'
-                                          ? `${reminderSettings.firmAfter}d+`
-                                          : `${reminderSettings.finalAfter}d+`
+                                          ? $t(':ad+', { a: String(reminderSettings.firmAfter) })
+                                          : $t(':ad+', { a: String(reminderSettings.finalAfter) })
                                 }}</span
                             >
                         </div>
                         <textarea
-                            v-model="reminderSettings.templates[l]"
+                            :value="templateOf(l)"
+                            :disabled="!isAdmin"
+                            maxlength="480"
+                            @change="
+                                setTemplate(
+                                    l,
+                                    ($event.target as HTMLTextAreaElement).value,
+                                );
+                                saveReminderSettings();
+                            "
                             rows="3"
                             :class="inputCls"
                             class="resize-none leading-relaxed"
@@ -947,6 +914,10 @@ const exportLog = () => {
                             >{amount}</code
                         > <code class="rounded bg-slate-100 px-1"
                             >{invoice}</code
+                        > <code class="rounded bg-slate-100 px-1"
+                            >{count}</code
+                        > <code class="rounded bg-slate-100 px-1"
+                            >{due}</code
                         >
                     </p>
                 </div>
@@ -1041,24 +1012,6 @@ const exportLog = () => {
                         <div class="mt-5 space-y-4">
                             <div>
                                 <label :class="labelCls">{{
-                                    $t('Channels')
-                                }}</label>
-                                <div class="flex flex-wrap gap-5 pt-1">
-                                    <label
-                                        v-for="c in CHANNELS"
-                                        :key="c"
-                                        class="flex cursor-pointer items-center gap-2 text-[13px] text-slate-700"
-                                        ><input
-                                            type="checkbox"
-                                            class="bf-check"
-                                            :checked="channels.includes(c)"
-                                            @change="toggleChannel(c)"
-                                        />{{ c }}</label
-                                    >
-                                </div>
-                            </div>
-                            <div>
-                                <label :class="labelCls">{{
                                     $t('Tone')
                                 }}</label>
                                 <select
@@ -1074,7 +1027,7 @@ const exportLog = () => {
                                         :key="l"
                                         :value="l"
                                     >
-                                        {{ l }}
+                                        {{ $tr(l) }}
                                     </option>
                                 </select>
                             </div>

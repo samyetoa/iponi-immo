@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trans } from 'laravel-vue-i18n';
 import {
     Building2,
     ChevronRight,
@@ -194,7 +195,7 @@ const removeZone = (z: Zone) => {
         );
         return;
     }
-    if (!window.confirm(`Delete zone "${z.name}"?`)) return;
+    if (!window.confirm(trans('Delete zone ":a"?', { a: String(z.name) }))) return;
     const i = allZones.findIndex((x) => x.id === z.id);
     if (i >= 0) allZones.splice(i, 1);
     selectedId.value = zones.value[0]?.id ?? '';

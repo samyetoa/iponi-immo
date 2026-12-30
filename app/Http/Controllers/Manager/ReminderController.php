@@ -11,6 +11,7 @@ use App\Support\Catalog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Inertia\Inertia;
 use Inertia\Response;
 
 class ReminderController extends BoutikFlowController
@@ -69,6 +70,8 @@ class ReminderController extends BoutikFlowController
             $sent = $notifier->remindInvoice($invoice, $invoiceLevel, $data['channels'], $data['message'] ?? null, $request->user());
             $sent === [] ? $failed++ : $reminded++;
         }
+
+        Inertia::flash('reminders', ['sent' => $reminded, 'failed' => $failed]);
 
         return back()->with('reminders', ['sent' => $reminded, 'failed' => $failed]);
     }

@@ -27,7 +27,7 @@ defineProps<{ lead: Stat; items: Stat[] }>();
                     class="mt-1.5 text-[28px] leading-none font-normal tracking-[-0.03em] tabular-nums"
                     :class="lead.tone ?? 'text-slate-900'"
                 >
-                    {{ lead.value }}
+                    {{ $tr(lead.value) }}
                     <span
                         v-if="lead.note"
                         class="ml-1.5 text-[13px] font-normal tracking-normal text-slate-400"
@@ -52,7 +52,7 @@ defineProps<{ lead: Stat; items: Stat[] }>();
                         class="mt-1.5 text-[20px] leading-none font-semibold tracking-[-0.02em] tabular-nums"
                         :class="s.tone ?? 'text-slate-900'"
                     >
-                        {{ s.value }}
+                        {{ $tr(s.value) }}
                         <span
                             v-if="s.note"
                             class="ml-1.5 text-[12px] font-normal tracking-normal text-slate-400"

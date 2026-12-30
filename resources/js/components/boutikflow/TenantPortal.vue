@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { trans } from 'laravel-vue-i18n';
+import { tr } from '@/lib/locale';
 import {
     AlertTriangle,
     ArrowRight,
@@ -167,7 +169,7 @@ const pActivity = computed<PAct[]>(() =>
             kind: 'payment' as const,
             action: 'Payment received',
             title: r.receiptNumber,
-            detail: `${r.paymentMethod} · ${formatFCFA(r.amountPaid)} · Shop ${r.shopCode}`,
+            detail: trans(':a · :b · Shop :c', { a: tr(r.paymentMethod), b: formatFCFA(r.amountPaid), c: String(r.shopCode) }),
             at: r.paidAt,
             tint: 'bg-emerald-50 text-emerald-600',
             icon: Banknote,
@@ -177,7 +179,7 @@ const pActivity = computed<PAct[]>(() =>
             kind: 'invoice' as const,
             action: 'Invoice issued',
             title: i.invoiceNumber,
-            detail: `${i.periodLabel} · Shop ${i.shopCode}`,
+            detail: trans(':a · Shop :b', { a: tr(i.periodLabel), b: String(i.shopCode) }),
             at: i.dueDate,
             tint: 'bg-amber-50 text-amber-600',
             icon: FileText,
@@ -189,7 +191,7 @@ const pActivity = computed<PAct[]>(() =>
                 ? 'Issue reported'
                 : 'Issue on your shop',
             title: r.title,
-            detail: `Shop ${shopCode(r.shopId)} · ${r.status}`,
+            detail: trans('Shop :a · :b', { a: String(shopCode(r.shopId)), b: tr(r.status) }),
             at: r.at,
             tint: 'bg-rose-50 text-rose-600',
             icon: AlertTriangle,
@@ -253,8 +255,8 @@ const countdownText = computed(() =>
     countdown.value === null
         ? '—'
         : countdown.value < 0
-          ? `${-countdown.value}d overdue`
-          : `${countdown.value} days`,
+          ? trans(':ad overdue', { a: String(-countdown.value) })
+          : trans(':a days', { a: String(countdown.value) }),
 );
 const leaseOf = (shopId: string) =>
     tenantLeases.value.find((l) => l.shopId === shopId);
@@ -351,7 +353,7 @@ const exportCsv = (kind: 'invoices' | 'receipts') => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(
         new Blob(
-            [rows.map((r) => r.map((c) => `"${c}"`).join(',')).join('\n')],
+            [rows.map((r) => r.map((c) => `"${tr(c)}"`).join(',')).join('\n')],
             { type: 'text/csv' },
         ),
     );
@@ -478,7 +480,7 @@ const METHOD_COLOR: Record<string, string> = {
                                         }}</span>
                                         <span class="font-normal text-slate-400"
                                             >· {{ i.shopCode }} ·
-                                            {{ i.periodLabel }}</span
+                                            {{ $tr(i.periodLabel) }}</span
                                         >
                                     </p>
                                     <div
@@ -711,7 +713,7 @@ const METHOD_COLOR: Record<string, string> = {
                         class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-slate-500"
                     >
                         <span class="font-medium text-slate-700">{{
-                            currentTenant.category
+                            $tr(currentTenant.category)
                         }}</span>
                         <a
                             :href="`mailto:${currentTenant.email}`"
@@ -876,12 +878,12 @@ const METHOD_COLOR: Record<string, string> = {
                                         <p class="text-[13px] text-slate-700">
                                             <span
                                                 class="font-medium text-slate-900"
-                                                >{{ a.action }}</span
+                                                >{{ $tr(a.action) }}</span
                                             >
                                             ·
                                             <span
                                                 class="font-medium text-bf-accent"
-                                                >{{ a.title }}</span
+                                                >{{ $tr(a.title) }}</span
                                             >
                                         </p>
                                         <span
@@ -892,7 +894,7 @@ const METHOD_COLOR: Record<string, string> = {
                                     <p
                                         class="mt-0.5 truncate text-[12px] text-slate-500"
                                     >
-                                        {{ a.detail }}
+                                        {{ $tr(a.detail) }}
                                     </p>
                                 </div>
                             </li>
@@ -1089,7 +1091,7 @@ const METHOD_COLOR: Record<string, string> = {
                                 </p>
                                 <p class="mt-0.5 text-[12px] text-slate-500">
                                     {{ currentTenant.email }} ·
-                                    {{ $t('Last seen') }} {{ lastSeenText }}
+                                    {{ $t('Last seen') }} {{ $tr(lastSeenText) }}
                                 </p>
                             </div>
                             <button
@@ -1155,12 +1157,12 @@ const METHOD_COLOR: Record<string, string> = {
                                     <p
                                         class="truncate text-[12.5px] font-medium text-slate-800"
                                     >
-                                        {{ a.title }}
+                                        {{ $tr(a.title) }}
                                     </p>
                                     <p
                                         class="mt-0.5 truncate text-[11px] text-slate-400"
                                     >
-                                        {{ a.action }}
+                                        {{ $tr(a.action) }}
                                     </p>
                                 </div>
                                 <span

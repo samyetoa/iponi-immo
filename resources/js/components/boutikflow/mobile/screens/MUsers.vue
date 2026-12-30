@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '@/lib/locale';
+import { trans } from 'laravel-vue-i18n';
 import MSelectBar from '../MSelectBar.vue';
 import MSelectToggle from '../MSelectToggle.vue';
 import { useSelectMode } from '../useSelectMode';
@@ -41,11 +43,7 @@ const staffRoles = computed(() => roles.filter((r) => r.name !== 'Tenant'));
 onMounted(() => void loadStaff());
 const countOf = (role: string) => users.filter((u) => u.role === role).length;
 const fmt = (d: string) =>
-    new Date(d).toLocaleDateString(dateLocale(), {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-    });
+    d ? new Date(d).toLocaleDateString(dateLocale(), { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
 const roleOf = (u: U) => roles.find((r) => r.name === u.role);
 
 const tab = ref<'users' | 'roles'>('users');
@@ -91,7 +89,7 @@ const setRole = (u: U, role: string) => {
         {
             preserveScroll: true,
             preserveState: true,
-            onSuccess: () => pushToast(`${u.name} is now ${role}`, undefined, 'emerald'),
+            onSuccess: () => pushToast(trans(':a is now :b', { a: String(u.name), b: tr(role) }), undefined, 'emerald'),
             onError: (e) => {
                 u.role = before;
                 pushToast('Could not save', Object.values(e)[0] ?? 'Something went wrong', 'amber');
@@ -136,7 +134,7 @@ const exportCsv = () => {
             u.last,
         ]),
     ]
-        .map((r) => r.map((c) => `"${c}"`).join(','))
+        .map((r) => r.map((c) => `"${tr(c)}"`).join(','))
         .join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
@@ -194,7 +192,7 @@ const sel = useSelectMode();
                         :class="
                             tab === t[0] ? 'text-[#0071e3]' : 'text-[#a3a3a3]'
                         "
-                        >{{ t[2] }}</span
+                        >{{ $tr(t[2]) }}</span
                     >
                     <i
                         v-if="tab === t[0]"
@@ -306,7 +304,7 @@ const sel = useSelectMode();
                                         :style="{
                                             background: ROLE_COLOR[u.role],
                                         }"
-                                    />{{ u.role }}</span
+                                    />{{ $tr(u.role) }}</span
                                 >
                                 <span
                                     class="rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold"
@@ -399,8 +397,7 @@ const sel = useSelectMode();
                                             :style="{
                                                 background: ROLE_COLOR[r.name],
                                             }"
-                                        />{{ r.name
-                                        }}<Check
+                                        />{{ $tr(r.name) }}<Check
                                             v-if="u.role === r.name"
                                             :size="14"
                                         />
@@ -438,7 +435,7 @@ const sel = useSelectMode();
                                             ><Check
                                                 v-if="roleOf(u)?.on[i]"
                                                 :size="11" /></span
-                                        >{{ p }}
+                                        >{{ $tr(p) }}
                                     </li>
                                 </ul>
                             </section>
@@ -508,10 +505,10 @@ const sel = useSelectMode();
                             :size="18"
                             :style="{ color: ROLE_COLOR[r.name] }"
                         />
-                        <p class="text-[15.5px] font-bold">{{ r.name }}</p>
+                        <p class="text-[15.5px] font-bold">{{ $tr(r.name) }}</p>
                     </div>
                     <p class="mt-1 text-[12.5px] leading-5 text-[#737373]">
-                        {{ r.desc }}
+                        {{ $tr(r.desc) }}
                     </p>
                     <div class="mt-3 flex items-center gap-2">
                         <div class="flex -space-x-1.5">
@@ -540,7 +537,7 @@ const sel = useSelectMode();
                             :key="p"
                             class="flex items-center justify-between gap-3 py-2.5"
                         >
-                            <span class="min-w-0 text-[13.5px]">{{ p }}</span>
+                            <span class="min-w-0 text-[13.5px]">{{ $tr(p) }}</span>
                             <button
                                 role="switch"
                                 :aria-checked="r.on[i]"
@@ -549,7 +546,7 @@ const sel = useSelectMode();
                                 :class="
                                     r.on[i] ? 'bg-[#0071e3]' : 'bg-[#d4d4d8]'
                                 "
-                                :aria-label="`${r.name}: ${p}`"
+                                :aria-label="`${$tr(r.name)}: ${$tr(p)}`"
                                 @click="switchPermission(r, i, p)"
                             >
                                 <i

@@ -1,26 +1,50 @@
 import { router } from '@inertiajs/vue3';
+import { trans } from 'laravel-vue-i18n';
 import { reactive } from 'vue';
-import type { Invoice, Tenant } from './types';
+import { formatDate } from './shared';
+import type { Invoice } from './types';
 
-export const CHANNELS = ['SMS', 'Email', 'WhatsApp'] as const;
-export type Channel = (typeof CHANNELS)[number];
+export type Channel = 'SMS' | 'Email' | 'WhatsApp';
 export const LEVELS = ['Friendly', 'Firm', 'Final notice'] as const;
 export type Level = (typeof LEVELS)[number];
 
+/** Automatic reminders, as saved on the server (see automation.ts). */
 export const reminderSettings = reactive({
-    auto: false,
+    auto: true,
     friendlyAfter: 1,
     firmAfter: 7,
     finalAfter: 15,
-    channels: ['SMS', 'Email'] as Channel[],
-    templates: {
-        Friendly:
-            'Hello {tenant}, a gentle reminder that rent for shop {shop} ({period}) is {days} day(s) overdue. Balance: {amount}. Thank you!',
-        Firm: 'Dear {tenant}, rent for shop {shop} ({period}) is now {days} days overdue. Please settle {amount} (invoice {invoice}) as soon as possible.',
-        'Final notice':
-            'FINAL NOTICE – {tenant}: invoice {invoice} for shop {shop} is {days} days overdue ({amount}). Pay immediately to avoid further action on your lease.',
-    } as Record<Level, string>,
 });
+
+/** Texts an administrator rewrote; the other levels keep the built-in text. */
+export const ownTemplates = reactive<Partial<Record<Level, string>>>({});
+
+/** The built-in texts, the same ones the server sends (BillingNotifier::reminderMessage). */
+const BUILT_IN: Record<Level, string> = {
+    Friendly:
+        'Hello :tenant, a reminder from Iponi Immo: you owe :total FCFA on :count unpaid invoice(s) (shop :shops). Oldest: :invoice, due :due. Thank you!',
+    Firm: 'Dear :tenant, :count invoice(s) for shop :shops are unpaid: :total FCFA in total, the oldest :days days overdue (:invoice). Please pay as soon as possible.',
+    'Final notice':
+        'FINAL NOTICE - :tenant: :total FCFA is unpaid on :count invoice(s) for shop :shops, the oldest :days days overdue (:invoice). Pay immediately to avoid further action on your lease.',
+};
+const builtIn = (level: Level) =>
+    trans(BUILT_IN[level], {
+        tenant: '{tenant}',
+        total: '{amount}',
+        count: '{count}',
+        shops: '{shop}',
+        invoice: '{invoice}',
+        due: '{due}',
+        days: '{days}',
+    }).replace('{amount} FCFA', '{amount}');
+
+export const templateOf = (level: Level) => ownTemplates[level] ?? builtIn(level);
+/** Set a level's text; the built-in text (or nothing) goes back to the default. */
+export const setTemplate = (level: Level, text: string) => {
+    const t = text.trim();
+    if (!t || t === builtIn(level)) delete ownTemplates[level];
+    else ownTemplates[level] = t;
+};
 
 export interface ReminderEntry {
     id: string;
@@ -50,12 +74,14 @@ export const balanceOf = (i: Invoice) =>
     Math.max(0, i.amountDue - i.amountPaid);
 
 export const renderMessage = (level: Level, i: Invoice, tenantName: string) =>
-    reminderSettings.templates[level]
+    templateOf(level)
         .replaceAll('{tenant}', tenantName)
         .replaceAll('{shop}', i.shopCode)
         .replaceAll('{period}', i.periodLabel)
         .replaceAll('{days}', String(i.daysLate))
         .replaceAll('{amount}', `${balanceOf(i).toLocaleString('fr-FR')} FCFA`)
+        .replaceAll('{count}', '1')
+        .replaceAll('{due}', formatDate(i.dueDate))
         .replaceAll('{invoice}', i.invoiceNumber);
 
 export const lastReminder = (invoiceId: string) =>
@@ -63,28 +89,14 @@ export const lastReminder = (invoiceId: string) =>
 export const remindersFor = (invoiceId: string) =>
     reminderLog.filter((r) => r.invoiceId === invoiceId);
 
-type TenantLookup = (id: string | null) => Tenant | null | undefined;
-
 /**
- * Send a reminder for each unpaid invoice: the server texts and/or emails the tenant (in their language) and
- * records it; the page then reloads the reminders log from the database. WhatsApp is not connected and is
- * skipped by the server. Returns the number of invoices sent for.
+ * Send a reminder for each unpaid invoice: the server emails tenants who gave an email and texts the others, and
+ * records it. The layout then says how many really went out. Returns the number of invoices asked for.
  */
 export const sendReminders = (
     invoices: Invoice[],
-    // Kept for the callers' signature; the server looks the tenant up itself.
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    getTenant: TenantLookup,
-    opts: {
-        channels?: Channel[];
-        level?: Level | 'auto';
-        message?: string;
-        by?: string;
-    } = {},
+    opts: { level?: Level | 'auto'; message?: string } = {},
 ): number => {
-    const channels = opts.channels?.length
-        ? opts.channels
-        : reminderSettings.channels;
     const unpaid = invoices.filter((i) => balanceOf(i) > 0);
     if (!unpaid.length) return 0;
 
@@ -93,9 +105,9 @@ export const sendReminders = (
         '/reminders',
         {
             invoices: unpaid.map((i) => i.id),
-            channels,
+            channels: ['SMS', 'Email'],
             level: auto ? 'auto' : opts.level,
-            // Each invoice's level from the thresholds set on this page.
+            // Each invoice's level from the day limits in the reminder settings.
             levels: auto ? Object.fromEntries(unpaid.map((i) => [i.id, levelFor(i.daysLate)])) : {},
             message: opts.message ?? null,
         },

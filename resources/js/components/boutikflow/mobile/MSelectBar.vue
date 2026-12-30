@@ -14,6 +14,7 @@ const props = defineProps<{
     allIds: string[];
     expand?: (id: string) => string[];
 }>();
+const emit = defineEmits<{ deleted: [] }>();
 const { deleting, remove } = useRecordDelete();
 
 const allTicked = computed(
@@ -25,7 +26,10 @@ const doDelete = () => {
     const ids = [...props.sel.ids].flatMap((id) =>
         props.expand ? props.expand(id) : [id],
     );
-    remove(props.type, ids, undefined, () => props.sel.stop());
+    remove(props.type, ids, undefined, () => {
+        props.sel.stop();
+        emit('deleted');
+    });
 };
 </script>
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trans } from 'laravel-vue-i18n';
 import { Banknote, ChevronLeft, Hash, Phone, Store, User } from '@lucide/vue';
 import IconField from '../../IconField.vue';
 import { METHOD_ICON } from '../../paymentIcons';
@@ -115,7 +116,7 @@ function submit() {
     if (surplus.value > 0)
         return pushToast(
             'Amount is above what the tenant owes',
-            `Maximum is ${formatFCFA(totalOwed.value)}`,
+            trans('Maximum is :a', { a: formatFCFA(totalOwed.value) }),
             'amber',
         );
     recordTenantPayment({
@@ -299,7 +300,7 @@ const label = 'mb-1.5 block text-[13px] font-medium text-[#44474e]';
                                 >
                             </p>
                             <p class="text-[12px] text-[#737373]">
-                                {{ i.periodLabel }} ·
+                                {{ $tr(i.periodLabel) }} ·
                                 {{
                                     $t('due :a', {
                                         a: String(formatDate(i.dueDate)),

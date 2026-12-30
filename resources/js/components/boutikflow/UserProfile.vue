@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trans } from 'laravel-vue-i18n';
 import { dateLocale } from '@/lib/dateLocale';
 import type { ApexOptions } from 'apexcharts';
 import {
@@ -26,6 +27,7 @@ import VueApexCharts from 'vue3-apexcharts';
 import AvatarInitialsComponent from './AvatarInitialsComponent.vue';
 import PaginationComponent from './PaginationComponent.vue';
 import { C, baseOptions } from './chartTheme';
+import { revokeSessions } from './staffActions';
 import { btnGhost, btnPrimary, card, inputCls } from './shared';
 import {
     ROLE_COLOR as DEFAULT_COLOR,
@@ -243,7 +245,7 @@ const chartOptions = computed<ApexOptions>(() =>
         },
     }),
 );
-const chartSeries = computed(() => [{ name: 'Actions', data: weeks.value }]);
+const chartSeries = computed(() => [{ name: trans('Actions'), data: weeks.value }]);
 
 // ── Account form ──
 const form = reactive({ name: '', title: '', email: '', phone: '' });
@@ -441,7 +443,7 @@ const ico =
                         ><i
                             class="h-1.5 w-1.5 rounded-full"
                             :style="{ background: ROLE_COLOR[user.role] }"
-                        />{{ user.role }}</span
+                        />{{ $tr(user.role) }}</span
                     >
                     <span
                         class="inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium"
@@ -464,7 +466,7 @@ const ico =
                     class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-slate-500"
                 >
                     <span class="font-medium text-slate-700">{{
-                        user.title
+                        $tr(user.title)
                     }}</span>
                     <a
                         v-if="user.email"
@@ -596,7 +598,7 @@ const ico =
                                 "
                                 @click="areaFilter = k.key"
                             >
-                                {{ k.label
+                                {{ $tr(k.label)
                                 }}<span
                                     class="text-[11px] tabular-nums opacity-75"
                                     >{{ counts[k.key] ?? 0 }}</span
@@ -629,7 +631,7 @@ const ico =
                             <h3
                                 class="mb-3 text-[11.5px] font-semibold tracking-[0.06em] text-slate-400 uppercase"
                             >
-                                {{ g.label }}
+                                {{ $tr(g.label) }}
                             </h3>
                             <ol>
                                 <li
@@ -657,12 +659,12 @@ const ico =
                                             >
                                                 <span
                                                     class="font-medium text-slate-900"
-                                                    >{{ a.action }}</span
+                                                    >{{ $tr(a.action) }}</span
                                                 >
                                                 ·
                                                 <span
                                                     class="font-medium text-bf-accent"
-                                                    >{{ a.title }}</span
+                                                    >{{ $tr(a.title) }}</span
                                                 >
                                             </p>
                                             <span
@@ -674,7 +676,7 @@ const ico =
                                             v-if="a.detail"
                                             class="mt-0.5 truncate text-[12px] text-slate-500"
                                         >
-                                            {{ a.detail }}
+                                            {{ $tr(a.detail) }}
                                         </p>
                                     </div>
                                 </li>
@@ -934,7 +936,7 @@ const ico =
                             <p class="mt-0.5 text-[12px] text-slate-500">
                                 {{
                                     self
-                                        ? `Signed in as ${user.email || user.phone}`
+                                        ? $t('Signed in as :a', { a: String(user.email || user.phone) })
                                         : fmt(user.last)
                                 }}
                             </p>
@@ -944,11 +946,7 @@ const ico =
                             @click="
                                 self
                                     ? signOut()
-                                    : pushToast(
-                                          'Sessions revoked',
-                                          undefined,
-                                          'indigo',
-                                      )
+                                    : revokeSessions(user.id, user.name)
                             "
                         >
                             {{
@@ -1007,12 +1005,12 @@ const ico =
                                 <p
                                     class="truncate text-[12.5px] font-medium text-slate-800"
                                 >
-                                    {{ a.title }}
+                                    {{ $tr(a.title) }}
                                 </p>
                                 <p
                                     class="mt-0.5 truncate text-[11px] text-slate-400"
                                 >
-                                    {{ a.action }}
+                                    {{ $tr(a.action) }}
                                 </p>
                             </div>
                             <span
@@ -1036,11 +1034,11 @@ const ico =
                         </h2>
                         <span
                             class="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-700"
-                            >{{ user.role }}</span
+                            >{{ $tr(user.role) }}</span
                         >
                     </div>
                     <p class="mb-3 text-[12px] leading-relaxed text-slate-500">
-                        {{ role?.desc }}
+                        {{ $tr(role?.desc) }}
                     </p>
                     <ul class="space-y-2">
                         <li
@@ -1063,7 +1061,7 @@ const ico =
                                 ><Check
                                     v-if="role?.on[i]"
                                     class="h-3 w-3" /></span
-                            >{{ p }}
+                            >{{ $tr(p) }}
                         </li>
                     </ul>
                 </section>

@@ -302,7 +302,7 @@ const exportCsv = (only = false) => {
                                         :key="t"
                                         :value="t"
                                     >
-                                        {{ t }}
+                                        {{ $tr(t) }}
                                     </option>
                                 </select>
                             </div>
@@ -394,7 +394,7 @@ const exportCsv = (only = false) => {
                                         type="checkbox"
                                         class="bf-check"
                                         :checked="selected.has(r.id)"
-                                        :aria-label="`Select ${r.receiptNumber}`"
+                                        :aria-label="$t('Select :a', { a: String(r.receiptNumber) })"
                                         @change="toggleSel(r.id)"
                                     />
                                 </td>
@@ -652,7 +652,7 @@ const exportCsv = (only = false) => {
                                                                         class="truncate text-[13px] font-medium text-slate-900"
                                                                     >
                                                                         {{
-                                                                            r.issuedBy
+                                                                            $tr(r.issuedBy)
                                                                         }}
                                                                     </p>
                                                                     <p
@@ -664,9 +664,9 @@ const exportCsv = (only = false) => {
                                                                         class="truncate text-[11px] text-slate-400"
                                                                     >
                                                                         {{
-                                                                            titleOf(
+                                                                            $tr(titleOf(
                                                                                 r.issuedBy,
-                                                                            )
+                                                                            ))
                                                                         }}
                                                                     </p>
                                                                 </div>
@@ -813,7 +813,7 @@ const exportCsv = (only = false) => {
                                                                         class="font-medium"
                                                                     >
                                                                         {{
-                                                                            r.periodLabel
+                                                                            $tr(r.periodLabel)
                                                                         }}
                                                                     </dd>
                                                                 </div>

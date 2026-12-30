@@ -63,9 +63,9 @@ const submit = () => {
 <template>
     <SlideOver
         :open="!!invoice"
-        :title="role === 'manager' ? 'Record Payment' : 'Pay Bill'"
+        :title="$tr(role === 'manager' ? 'Record Payment' : 'Pay Bill')"
         :subtitle="
-            invoice ? `${invoice.invoiceNumber} · Shop ${invoice.shopCode}` : ''
+            invoice ? $t(':a · Shop :b', { a: String(invoice.invoiceNumber), b: String(invoice.shopCode) }) : ''
         "
         @close="closePaymentDrawer"
     >
@@ -78,7 +78,7 @@ const submit = () => {
             <div class="rounded-xl bg-slate-50 p-4">
                 <p class="text-xs text-slate-500">
                     {{ getTenantById(invoice.tenantId)?.contactName }} ·
-                    {{ invoice.periodLabel }}
+                    {{ $tr(invoice.periodLabel) }}
                 </p>
                 <p class="mt-1 text-2xl font-semibold tabular-nums">
                     {{ formatFCFA(balance) }}
@@ -130,7 +130,7 @@ const submit = () => {
                         "
                         @click="form.method = m"
                     >
-                        <component :is="METHOD_ICON[m]" class="mr-1 -mt-0.5 inline h-3.5 w-3.5" />{{ m }}
+                        <component :is="METHOD_ICON[m]" class="mr-1 -mt-0.5 inline h-3.5 w-3.5" />{{ $tr(m) }}
                     </button>
                 </div>
             </div>

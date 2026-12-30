@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trans } from 'laravel-vue-i18n';
 import { router } from '@inertiajs/vue3';
 import { CircleCheck, LoaderCircle, ShieldAlert, ShieldCheck } from '@lucide/vue';
 import { computed, reactive, ref, watch } from 'vue';
@@ -40,8 +41,8 @@ const submit = () => {
         {
             onSuccess: () => {
                 pushToast(
-                    `Subscription of ${s.code} ended`,
-                    refund.value > 0 ? `Caution of ${formatFCFA(refund.value)} to return to the tenant` : 'The caution was kept to cover the damage',
+                    trans('Subscription of :a ended', { a: String(s.code) }),
+                    refund.value > 0 ? trans('Caution of :a to return to the tenant', { a: formatFCFA(refund.value) }) : 'The caution was kept to cover the damage',
                     'emerald',
                 );
                 emit('close');
@@ -99,7 +100,7 @@ const submit = () => {
                 <div>
                     <label :class="labelCls">{{ $t('What was damaged?') }}</label>
                     <textarea v-model="form.note" rows="3" maxlength="1000" :class="inputCls" class="!h-auto py-2" :placeholder="$t('Broken glass door, damaged wall…')" />
-                    <p v-if="errors.note" class="mt-1 text-xs text-rose-600">{{ errors.note }}</p>
+                    <p v-if="errors.note" class="mt-1 text-xs text-rose-600">{{ $tr(errors.note) }}</p>
                 </div>
             </template>
 

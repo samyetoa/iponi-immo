@@ -207,7 +207,7 @@ const zonesCount = computed(
                             class="mt-2.5 flex items-center gap-1.5 border-t border-[#f0f0f2] pt-2 text-[12px] text-[#737373]"
                         >
                             <span class="min-w-0 flex-1 truncate"
-                                >{{ s.block }} · {{ s.floor }} ·
+                                >{{ $tr(s.block) }} · {{ $tr(s.floor) }} ·
                                 <span class="tabular-nums"
                                     >{{ s.areaSqm }} m²</span
                                 ></span
@@ -256,7 +256,7 @@ const zonesCount = computed(
                                 <dt class="text-[#737373]">
                                     {{ $t('Floor') }}
                                 </dt>
-                                <dd class="font-medium">{{ s.floor }}</dd>
+                                <dd class="font-medium">{{ $tr(s.floor) }}</dd>
                             </div>
                             <div>
                                 <dt class="text-[#737373]">{{ $t('Area') }}</dt>

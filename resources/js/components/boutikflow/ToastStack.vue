@@ -29,7 +29,7 @@ const tones = {
                             {{ t.title }}
                         </p>
                         <p v-if="t.description" class="text-xs text-slate-500">
-                            {{ t.description }}
+                            {{ $tr(t.description) }}
                         </p>
                     </div>
                 </div>

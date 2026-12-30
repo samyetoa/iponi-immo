@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trans } from 'laravel-vue-i18n';
 import {
     ArrowRight,
     Banknote,
@@ -23,6 +24,7 @@ import MPage from '../MPage.vue';
 import MReportHero from '../MReportHero.vue';
 import ReceiptRow from '../ReceiptRow.vue';
 import { openSheet, push } from '../nav';
+import { sendStatement } from '../../staffActions';
 import {
     TODAY,
     formatDate,
@@ -68,7 +70,7 @@ const timeline = computed(() => {
     receipts.value.forEach((r) =>
         ev.push({
             at: r.paidAt,
-            text: `Paid ${formatFCFA(r.amountPaid)} · ${r.receiptNumber}`,
+            text: trans('Paid :a · :b', { a: formatFCFA(r.amountPaid), b: String(r.receiptNumber) }),
             color: '#34C759',
             icon: Banknote,
         }),
@@ -76,7 +78,7 @@ const timeline = computed(() => {
     leases.value.forEach((l) =>
         ev.push({
             at: l.startDate,
-            text: `Lease started on ${l.shopCode}`,
+            text: trans('Lease started on :a', { a: String(l.shopCode) }),
             color: '#5856D6',
             icon: Handshake,
         }),
@@ -102,31 +104,20 @@ const groups = computed(() => {
     return g;
 });
 
-const loginLog = computed(() => {
-    let h = 0;
-    for (const ch of String(props.id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-    const devices: [string, string][] = [
-        ['Chrome · Windows', 'desktop'],
-        ['Safari · iPhone', 'mobile'],
-        ['Chrome · Android', 'mobile'],
-        ['Edge · Windows', 'desktop'],
-    ];
-    const cities = ['Douala', 'Yaoundé', 'Douala', 'Bafoussam'];
-    return Array.from({ length: 12 }, (_, i) => {
-        const n = (h >>> (i % 8)) + i * 7;
-        const d = new Date(TODAY + 'T00:00:00');
-        d.setDate(d.getDate() - Math.floor(i * 1.7 + (n % 2)));
-        const dev = devices[n % devices.length];
+/** The tenant's last sign-ins, as recorded by the server. */
+const loginLog = computed(() =>
+    (t.value.logins ?? []).map((l) => {
+        const d = new Date(l.at);
+        const p = (n: number) => String(n).padStart(2, '0');
         return {
-            at: d.toISOString().slice(0, 10),
-            time: `${String(7 + (n % 12)).padStart(2, '0')}:${String((n * 13) % 60).padStart(2, '0')}`,
-            device: dev[0],
-            kind: dev[1],
-            city: cities[n % cities.length],
-            ok: i % 6 !== 4,
+            at: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`,
+            time: `${p(d.getHours())}:${p(d.getMinutes())}`,
+            device: l.device,
+            kind: l.mobile ? 'mobile' : 'desktop',
+            ip: l.ip,
         };
-    });
-});
+    }),
+);
 
 const monthKeys = computed(() => {
     const [y, m] = TODAY.split('-').map(Number);
@@ -283,9 +274,7 @@ const H = 'text-[11.5px] font-semibold tracking-wide text-[#737373] uppercase';
                 >
                 <button
                     class="m-ripple flex flex-col items-center gap-1 rounded-xl bg-[#0071e3]/10 py-2.5 text-[#0071e3]"
-                    @click="
-                        pushToast('Statement sent', `to ${t.email}`, 'indigo')
-                    "
+                    @click="sendStatement(t.id)"
                 >
                     <Send :size="19" /><span
                         class="text-[11.5px] font-semibold"
@@ -341,7 +330,7 @@ const H = 'text-[11.5px] font-semibold tracking-wide text-[#737373] uppercase';
                     type="area"
                     height="150"
                     :options="chartOptions"
-                    :series="[{ name: 'Paid', data: monthSeries }]"
+                    :series="[{ name: $t('Paid'), data: monthSeries }]"
                 />
             </section>
 
@@ -362,7 +351,7 @@ const H = 'text-[11.5px] font-semibold tracking-wide text-[#737373] uppercase';
                     {{ $t(x.label)
                     }}<span
                         class="rounded-full bg-black/[.06] px-1.5 text-[11px] tabular-nums"
-                        >{{ x.n }}</span
+                        >{{ $tr(x.n) }}</span
                     >
                     <span
                         v-if="tab === x.key"
@@ -424,7 +413,7 @@ const H = 'text-[11.5px] font-semibold tracking-wide text-[#737373] uppercase';
                                 {{ s.code }}
                             </p>
                             <p class="truncate text-[12px] text-[#737373]">
-                                {{ s.complexName }} · {{ s.floor }}
+                                {{ s.complexName }} · {{ $tr(s.floor) }}
                             </p>
                         </div>
                         <div class="flex shrink-0 items-center gap-2">
@@ -553,21 +542,9 @@ const H = 'text-[11.5px] font-semibold tracking-wide text-[#737373] uppercase';
                             {{ l.device }}
                         </p>
                         <p class="text-[11.5px] text-[#a3a3a3] tabular-nums">
-                            {{ formatDate(l.at) }} · {{ l.time }} · {{ l.city }}
+                            {{ formatDate(l.at) }} · {{ l.time }} · {{ l.ip }}
                         </p>
                     </div>
-                    <span
-                        class="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold"
-                        :class="
-                            l.ok
-                                ? 'bg-emerald-50 text-emerald-700'
-                                : 'bg-red-50 text-red-600'
-                        "
-                        ><component
-                            :is="l.ok ? LogIn : ShieldAlert"
-                            :size="11"
-                        />{{ l.ok ? $t('Signed in') : $t('Failed') }}</span
-                    >
                 </div>
             </section>
         </div>

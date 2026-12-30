@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trans } from 'laravel-vue-i18n';
 import type { ApexOptions } from 'apexcharts';
 import { computed } from 'vue';
 import VueApexCharts from 'vue3-apexcharts';
@@ -59,8 +60,8 @@ const collectedByMonth = computed(() =>
     yearMonths.map((k) => state.receipts.filter((r) => r.paidAt.slice(0, 7) === k).reduce((a, r) => a + r.amountPaid, 0)),
 );
 const trendSeries = computed(() => [
-    { name: 'Billed', data: billedByMonth.value },
-    { name: 'Collected', data: collectedByMonth.value },
+    { name: trans('Billed'), data: billedByMonth.value },
+    { name: trans('Collected'), data: collectedByMonth.value },
 ]);
 const trendOptions = computed<ApexOptions>(() =>
     baseOptions({
@@ -82,7 +83,7 @@ const trendOptions = computed<ApexOptions>(() =>
             show: true,
             min: 0,
             labels: { show: true, minWidth: 40, formatter: (v: number) => compact(v), style: { fontSize: '11px', colors: '#6e6e73' } },
-            title: { text: 'Amount (FCFA)', style: { fontSize: '12px', fontWeight: 600, color: '#6e6e73' } },
+            title: { text: trans('Amount (FCFA)'), style: { fontSize: '12px', fontWeight: 600, color: '#6e6e73' } },
             axisBorder: { show: true, color: '#d2d2d7' },
         },
         tooltip: { shared: true, intersect: false, y: { formatter: (v: number) => formatFCFA(v) } },
@@ -167,7 +168,7 @@ const zoneRows = computed(() =>
         <StatStrip
             :lead="{ label: 'Monthly rent roll', value: formatFCFA(rentRoll), tone: 'text-bf-accent' }"
             :items="[
-                { label: 'Occupancy', value: occRate + '%', note: `${occupied}/${state.shops.length} shops` },
+                { label: 'Occupancy', value: occRate + '%', note: $t(':a/:b shops', { a: String(occupied), b: String(state.shops.length) }) },
                 { label: 'Collection rate', value: collRate + '%', tone: 'text-emerald-600' },
                 { label: 'Billed', value: formatFCFA(billed) },
                 { label: 'Outstanding', value: formatFCFA(Math.max(0, billed - paid)), tone: 'text-[#FF3B30]' },

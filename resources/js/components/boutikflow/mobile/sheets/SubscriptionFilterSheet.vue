@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trans } from 'laravel-vue-i18n';
 import { ChevronLeft } from '@lucide/vue';
 import { computed } from 'vue';
 import { closeSheet } from '../nav';
@@ -10,7 +11,7 @@ const cycles = computed(() => [
     ...new Set(filteredLeases.value.map((l) => l.billingCycle)),
 ]);
 const complexes = computed(() => [
-    { id: '', name: 'All complexes' },
+    { id: '', name: trans('All complexes') },
     ...visibleComplexes.value,
 ]);
 const count = computed(

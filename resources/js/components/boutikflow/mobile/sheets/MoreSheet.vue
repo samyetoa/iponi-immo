@@ -44,7 +44,7 @@ const label = 'px-4 pt-4 pb-1 text-[14px] font-medium leading-5 text-[#0071e3]';
                 actingUser.name
             }}</span>
             <span class="block truncate text-[13px] text-[#737373]">{{
-                actingUser.role
+                $tr(actingUser.role)
             }}</span>
         </MRow>
 

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { trans } from 'laravel-vue-i18n';
+import { tr } from '@/lib/locale';
 import { dateLocale } from '@/lib/dateLocale';
 import {
     ArrowRight,
@@ -117,7 +119,7 @@ const rows = computed(() => {
             const user = users.find((u) => u.id === g.id);
             return {
                 ...g,
-                name: user?.name ?? 'No collector (online)',
+                name: user?.name ?? trans('No collector (online)'),
                 role: user?.role ?? '—',
                 zones: zones.filter((z) => g.zoneIds.has(z.id)),
                 collected,
@@ -343,7 +345,7 @@ const exportCsv = (only = false) => {
         r.pct,
     ]);
     const csv = [head, ...lines]
-        .map((l) => l.map((c) => `"${c}"`).join(','))
+        .map((l) => l.map((c) => `"${tr(c)}"`).join(','))
         .join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
@@ -419,7 +421,7 @@ const zoneName = (n: string) => zones.find((z) => z.name === n)?.name ?? n;
                     </h1>
                     <span
                         class="inline-flex h-6 items-center rounded-full bg-slate-100 px-2.5 text-[12px] font-medium text-slate-700"
-                        >{{ detail.role }}</span
+                        >{{ $tr(detail.role) }}</span
                     >
                     <span
                         class="inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium"
@@ -566,7 +568,7 @@ const zoneName = (n: string) => zones.find((z) => z.name === n)?.name ?? n;
                         <h3
                             class="mb-3 text-[11.5px] font-semibold tracking-[0.06em] text-slate-400 uppercase"
                         >
-                            {{ g.label }}
+                            {{ $tr(g.label) }}
                         </h3>
                         <ol>
                             <li
@@ -601,7 +603,7 @@ const zoneName = (n: string) => zones.find((z) => z.name === n)?.name ?? n;
                                     <p class="text-[12px] text-slate-500">
                                         {{ x.receiptNumber }} ·
                                         {{ zoneName(x.complexName) }} ·
-                                        {{ x.shopCode }} · {{ x.paymentMethod }}
+                                        {{ x.shopCode }} · {{ $tr(x.paymentMethod) }}
                                     </p>
                                 </button>
                             </li>
@@ -788,7 +790,7 @@ const zoneName = (n: string) => zones.find((z) => z.name === n)?.name ?? n;
                         type="bar"
                         height="120"
                         :options="chartOptions"
-                        :series="[{ name: 'Collected', data: monthSeries }]"
+                        :series="[{ name: $t('Collected'), data: monthSeries }]"
                     />
                 </section>
                 <section class="py-5">
@@ -800,7 +802,7 @@ const zoneName = (n: string) => zones.find((z) => z.name === n)?.name ?? n;
                     <ul class="space-y-3">
                         <li v-for="m in methods" :key="m[0]">
                             <div class="flex justify-between text-[12.5px]">
-                                <span class="text-slate-600">{{ m[0] }}</span
+                                <span class="text-slate-600">{{ $tr(m[0]) }}</span
                                 ><span class="font-medium tabular-nums">{{
                                     formatFCFA(m[1])
                                 }}</span>
@@ -893,7 +895,7 @@ const zoneName = (n: string) => zones.find((z) => z.name === n)?.name ?? n;
                         $t('Who collected what, zone by zone — :a.', {
                             a: String(
                                 period === 'all'
-                                    ? 'all time'
+                                    ? $t('all time')
                                     : monthLabel(period),
                             ),
                         })
@@ -926,7 +928,7 @@ const zoneName = (n: string) => zones.find((z) => z.name === n)?.name ?? n;
                 {
                     label: 'Collected in cash',
                     value: formatFCFA(cashTotal),
-                    note: share(cashTotal) + '% of total',
+                    note: $t(':a% of total', { a: String(share(cashTotal)) }),
                 },
                 { label: 'Top collector', value: top?.name ?? '—' },
             ]"
@@ -966,7 +968,7 @@ const zoneName = (n: string) => zones.find((z) => z.name === n)?.name ?? n;
                             {{ yearSel === 'all' ? $t('All time') : $t('Whole year') }}
                         </option>
                         <option v-for="p in monthsOfYear" :key="p" :value="p">
-                            {{ monthLabel(p) }}
+                            {{ $tr(monthLabel(p)) }}
                         </option>
                     </select>
                 </div>
@@ -1029,7 +1031,7 @@ const zoneName = (n: string) => zones.find((z) => z.name === n)?.name ?? n;
                                         type="checkbox"
                                         class="bf-check"
                                         :checked="selected.has(r.id)"
-                                        :aria-label="`Select ${r.name}`"
+                                        :aria-label="$t('Select :a', { a: String(r.name) })"
                                         @change="toggleSel(r.id)"
                                     />
                                 </td>
@@ -1091,7 +1093,7 @@ const zoneName = (n: string) => zones.find((z) => z.name === n)?.name ?? n;
                                 <td class="p-3.5">
                                     <div
                                         class="flex h-1.5 w-32 overflow-hidden rounded-full bg-slate-200"
-                                        :title="`Cash ${formatFCFA(r.cash)} · Mobile Money ${formatFCFA(r.momo)} · Bank ${formatFCFA(r.bank)}`"
+                                        :title="$t('Cash :a · Mobile Money :b · Bank :c', { a: formatFCFA(r.cash), b: formatFCFA(r.momo), c: formatFCFA(r.bank) })"
                                     >
                                         <span
                                             class="bg-amber-400"
@@ -1165,7 +1167,7 @@ const zoneName = (n: string) => zones.find((z) => z.name === n)?.name ?? n;
                                     >
                                         <button
                                             class="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-                                            :aria-label="`Show receipts of ${r.name}`"
+                                            :aria-label="$t('Show receipts of :a', { a: String(r.name) })"
                                             :title="$t('Show receipts')"
                                             @click="toggle(r.id)"
                                         >
@@ -1180,7 +1182,7 @@ const zoneName = (n: string) => zones.find((z) => z.name === n)?.name ?? n;
                                         </button>
                                         <button
                                             class="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-bf-accent"
-                                            :aria-label="`Open ${r.name}`"
+                                            :aria-label="$t('Open :a', { a: String(r.name) })"
                                             :title="$t('Open collector')"
                                             @click="detailId = r.id"
                                         >
@@ -1213,7 +1215,7 @@ const zoneName = (n: string) => zones.find((z) => z.name === n)?.name ?? n;
                                                                     r.name
                                                                 }}</span
                                                             >
-                                                            · {{ r.role }} ·
+                                                            · {{ $tr(r.role) }} ·
                                                             <span
                                                                 class="tabular-nums"
                                                                 >{{
@@ -1306,7 +1308,7 @@ const zoneName = (n: string) => zones.find((z) => z.name === n)?.name ?? n;
                                                                         class="font-medium"
                                                                     >
                                                                         {{
-                                                                            r.role
+                                                                            $tr(r.role)
                                                                         }}
                                                                     </dd>
                                                                 </div>

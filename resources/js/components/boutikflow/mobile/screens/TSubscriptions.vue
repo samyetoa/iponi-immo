@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trans } from 'laravel-vue-i18n';
 import { ChevronRight, Search, X } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import MPage from '../MPage.vue';
@@ -61,7 +62,7 @@ const nextEnd = computed(
 );
 const left = (end: string) => {
     const d = daysBetween(TODAY, end);
-    return d < 0 ? `${-d}d ago` : `${d}d left`;
+    return d < 0 ? trans(':ad ago', { a: String(-d) }) : trans(':ad left', { a: String(d) });
 };
 </script>
 
@@ -144,7 +145,7 @@ const left = (end: string) => {
                             <span
                                 class="block truncate text-[12.5px] text-[#737373]"
                                 >{{ l.complexName }} ·
-                                {{ l.billingCycle }}</span
+                                {{ $tr(l.billingCycle) }}</span
                             >
                         </span>
                         <span class="text-right"
@@ -171,7 +172,7 @@ const left = (end: string) => {
                         ><span
                             >{{ formatDate(l.startDate) }} →
                             {{ formatDate(l.endDate) }}</span
-                        ><span>{{ left(l.endDate) }}</span></span
+                        ><span>{{ $tr(left(l.endDate)) }}</span></span
                     >
                 </button>
             </div>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { dateLocale } from '@/lib/dateLocale';
+import { trans } from 'laravel-vue-i18n';
 import {
     Camera,
     Check,
@@ -167,7 +169,7 @@ const messages = computed<Msg[]>(() => {
         m.push({
             key: 'assigned',
             author: 'System',
-            text: `Assigned to ${assignee.value.name}`,
+            text: trans('Assigned to :a', { a: String(assignee.value.name) }),
             internal: false,
             system: true,
             at: x.at,
@@ -182,7 +184,7 @@ const messages = computed<Msg[]>(() => {
             at: c.at.slice(0, 10),
             time:
                 c.at.length > 10
-                    ? new Date(c.at).toLocaleTimeString([], {
+                    ? new Date(c.at).toLocaleTimeString(dateLocale(), {
                           hour: '2-digit',
                           minute: '2-digit',
                       })
@@ -552,7 +554,7 @@ const H = 'text-[11.5px] font-semibold tracking-wide text-[#737373] uppercase';
                                         v-if="m.first && !m.mine"
                                         class="mb-1 px-1 text-[12px] font-semibold text-[#525252]"
                                     >
-                                        {{ m.author }}
+                                        {{ $tr(m.author) }}
                                     </p>
                                     <div
                                         class="px-3.5 py-2.5 text-[14.5px] leading-[21px] break-words whitespace-pre-wrap"
@@ -579,7 +581,7 @@ const H = 'text-[11.5px] font-semibold tracking-wide text-[#737373] uppercase';
                                             ><Lock :size="11" />{{
                                                 $t('Internal note')
                                             }}</span
-                                        >{{ m.text }}
+                                        >{{ $tr(m.text) }}
                                     </div>
                                     <p
                                         v-if="m.last"
@@ -767,7 +769,7 @@ const H = 'text-[11.5px] font-semibold tracking-wide text-[#737373] uppercase';
                                     >{{ u.name }}</span
                                 ><span
                                     class="block truncate text-[12px] text-[#737373]"
-                                    >{{ u.title
+                                    >{{ $tr(u.title)
                                     }}<template v-if="u.id === zone?.managerId">
                                         · {{ $t('Zone manager') }}</template
                                     ></span
@@ -815,7 +817,7 @@ const H = 'text-[11.5px] font-semibold tracking-wide text-[#737373] uppercase';
                                 <dt class="text-[#737373]">
                                     {{ $t('Floor') }}
                                 </dt>
-                                <dd class="font-medium">{{ shop.floor }}</dd>
+                                <dd class="font-medium">{{ $tr(shop.floor) }}</dd>
                             </div>
                             <div class="flex justify-between gap-3">
                                 <dt class="text-[#737373]">
@@ -845,7 +847,7 @@ const H = 'text-[11.5px] font-semibold tracking-wide text-[#737373] uppercase';
                                     {{ zoneManager.name }}
                                 </p>
                                 <p class="text-[12px] text-[#737373]">
-                                    {{ zoneManager.title }}
+                                    {{ $tr(zoneManager.title) }}
                                 </p>
                             </div>
                         </div>

@@ -133,7 +133,7 @@ const viewReceipt = () => {
                 :key="x.m"
                 :icon="x.i"
                 :color="x.c"
-                :title="x.m"
+                :title="$tr(x.m)"
                 style="--row-inset: 58px"
                 @click="method = x.m"
             >
@@ -194,7 +194,7 @@ const viewReceipt = () => {
                     class="size-5 animate-spin rounded-full border-[2.5px] border-white/40 border-t-white"
                 />
                 <span v-else>{{
-                    tenantView ? `Pay ${formatFCFA(amount)}` : 'Confirm payment'
+                    tenantView ? $t('Pay :a', { a: formatFCFA(amount) }) : $t('Confirm payment')
                 }}</span>
             </button>
         </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trans } from 'laravel-vue-i18n';
 import { Banknote, Hash, LoaderCircle, Phone, Store, User } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import { useSubmitLock } from './useSubmitLock';
@@ -114,7 +115,7 @@ const submit = () => {
     if (surplus.value > 0) {
         pushToast(
             'Amount is above what the tenant owes',
-            `Maximum is ${formatFCFA(totalOwed.value)}`,
+            trans('Maximum is :a', { a: formatFCFA(totalOwed.value) }),
             'amber',
         );
         return;
@@ -279,7 +280,7 @@ const lateDays = (due: string) =>
                                 >
                             </p>
                             <p class="text-xs text-slate-500">
-                                {{ i.periodLabel }} ·
+                                {{ $tr(i.periodLabel) }} ·
                                 {{
                                     $t('due :a', {
                                         a: String(formatDate(i.dueDate)),

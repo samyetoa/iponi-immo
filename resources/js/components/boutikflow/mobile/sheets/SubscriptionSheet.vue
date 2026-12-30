@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trans } from 'laravel-vue-i18n';
 import { ChevronLeft } from '@lucide/vue';
 import { computed } from 'vue';
 import MAvatar from '../MAvatar.vue';
@@ -26,10 +27,10 @@ const daysLeft = (end: string) => daysBetween(TODAY, end);
 const term = (end: string) => {
     const n = daysLeft(end);
     return n < 0
-        ? `ended ${-n}d ago`
+        ? trans('ended :ad ago', { a: String(-n) })
         : n === 0
           ? 'ends today'
-          : `${n} days left`;
+          : trans(':a days left', { a: String(n) });
 };
 // Same destination as the desktop arrow button: the subscription page (starts from the soonest-ending lease)
 const openSubscription = () => {
@@ -112,7 +113,7 @@ const openShop = (id: string) => {
                                     ? 'font-semibold text-[#c2410c]'
                                     : 'text-[#737373]'
                             "
-                            >{{ term(l.endDate) }}</span
+                            >{{ $tr(term(l.endDate)) }}</span
                         >
                     </div>
                     <div

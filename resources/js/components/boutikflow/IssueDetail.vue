@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { dateLocale } from '@/lib/dateLocale';
+import { trans } from 'laravel-vue-i18n';
 import {
     Camera,
     Check,
@@ -198,7 +200,7 @@ const messages = computed<Msg[]>(() => {
         m.push({
             key: 'assigned',
             author: 'System',
-            text: `Assigned to ${assignee.value.name}`,
+            text: trans('Assigned to :a', { a: String(assignee.value.name) }),
             internal: false,
             system: true,
             at: x.at,
@@ -212,7 +214,7 @@ const messages = computed<Msg[]>(() => {
             at: c.at.slice(0, 10),
             time:
                 c.at.length > 10
-                    ? new Date(c.at).toLocaleTimeString([], {
+                    ? new Date(c.at).toLocaleTimeString(dateLocale(), {
                           hour: '2-digit',
                           minute: '2-digit',
                       })
@@ -406,7 +408,7 @@ const ref8 = computed(() =>
                     class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-slate-500"
                 >
                     <span class="font-medium text-slate-700">{{
-                        issue.category
+                        $tr(issue.category)
                     }}</span>
                     <span>{{ $t('Shop :a', { a: String(shop.code) }) }} · {{ shop.complexName }}</span>
                     <span>{{
@@ -627,7 +629,7 @@ const ref8 = computed(() =>
                                             >
                                                 <span
                                                     class="text-[13.5px] font-semibold text-slate-900"
-                                                    >{{ m.author }}</span
+                                                    >{{ $tr(m.author) }}</span
                                                 >
                                                 <span
                                                     v-if="m.isReporter"
@@ -653,7 +655,7 @@ const ref8 = computed(() =>
                                         <div
                                             class="mt-2 text-[13px] leading-relaxed whitespace-pre-wrap text-slate-700"
                                         >
-                                            {{ m.text }}
+                                            {{ $tr(m.text) }}
                                         </div>
                                         <div
                                             v-if="m.photos?.length"
@@ -895,7 +897,7 @@ const ref8 = computed(() =>
                                         >{{ u.name }}</span
                                     ><span
                                         class="block truncate text-[12px] text-slate-500"
-                                        >{{ u.title
+                                        >{{ $tr(u.title)
                                         }}<template
                                             v-if="u.id === zone?.managerId"
                                         >
@@ -941,7 +943,7 @@ const ref8 = computed(() =>
                                 <dt class="text-slate-500">
                                     {{ $t('Floor') }}
                                 </dt>
-                                <dd class="text-slate-900">{{ shop.floor }}</dd>
+                                <dd class="text-slate-900">{{ $tr(shop.floor) }}</dd>
                             </div>
                             <div class="flex justify-between gap-3">
                                 <dt class="text-slate-500">
@@ -973,7 +975,7 @@ const ref8 = computed(() =>
                                     {{ zoneManager.name }}
                                 </p>
                                 <p class="text-[12px] text-slate-500">
-                                    {{ zoneManager.title }}
+                                    {{ $tr(zoneManager.title) }}
                                 </p>
                             </div>
                         </div>
@@ -1075,7 +1077,7 @@ const ref8 = computed(() =>
                                         {{ x.title }}
                                     </p>
                                     <p class="text-[11.5px] text-slate-400">
-                                        {{ x.category }} ·
+                                        {{ $tr(x.category) }} ·
                                         {{ formatDate(x.at) }}
                                     </p>
                                 </div>

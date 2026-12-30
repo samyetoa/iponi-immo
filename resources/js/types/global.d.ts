@@ -33,6 +33,8 @@ declare module 'vue' {
     interface ComponentCustomProperties {
         $inertia: typeof Router;
         $page: Page;
+        /** Translate a label held in a variable (lib/locale.ts). */
+        $tr: <T>(value: T) => T;
         $headManager: ReturnType<typeof createHeadManager>;
     }
 }

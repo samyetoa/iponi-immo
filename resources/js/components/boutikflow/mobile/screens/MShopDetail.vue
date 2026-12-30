@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/lib/locale';
 import { trans } from 'laravel-vue-i18n';
 import {
     Banknote,
@@ -18,6 +19,9 @@ import { computed, ref } from 'vue';
 import VueApexCharts from 'vue3-apexcharts';
 import AvatarInitialsComponent from '../../AvatarInitialsComponent.vue';
 import { C, baseOptions, monthLabel } from '../../chartTheme';
+import { exportLeasePdf } from '@/lib/pdf/exports';
+import { shareLink } from '@/lib/share';
+import { urlFor } from '../../routing';
 import MPage from '../MPage.vue';
 import MReportHero from '../MReportHero.vue';
 import { openSheet, push } from '../nav';
@@ -252,7 +256,7 @@ const priceHistory = computed<Price[]>(() => {
         .map((o) => ({
             at: o.from,
             rent: o.rent,
-            reason: `New tenant · ${o.name}`,
+            reason: trans('New tenant · :a', { a: String(o.name) }),
         }));
     const last = pts.at(-1);
     if (!last || last.rent !== shop.value.monthlyRent)
@@ -328,14 +332,14 @@ const priceOptions = computed<ApexOptions>(() =>
         yaxis: { show: false },
         tooltip: {
             x: { format: 'dd MMM yyyy' },
-            y: { formatter: (v: number) => `${formatFCFA(v)} / month` },
+            y: { formatter: (v: number) => trans(':a / month', { a: formatFCFA(v) }) },
         },
     }),
 );
 
 // Collectors + issues
 const userName = (id: string) =>
-    users.find((u) => u.id === id)?.name ?? 'Unassigned';
+    users.find((u) => u.id === id)?.name ?? trans('Unassigned');
 const collectors = computed(() =>
     zone.value ? collectorsOf(zone.value.id) : [],
 );
@@ -371,15 +375,15 @@ const log = computed<Log[]>(() => {
     occupants.value.forEach((o) => {
         out.push({
             at: o.from,
-            text: `${o.name} moved in`,
-            sub: `${formatFCFA(o.rent)} / month`,
+            text: trans(':a moved in', { a: String(o.name) }),
+            sub: trans(':a / month', { a: formatFCFA(o.rent) }),
             color: '#0071E3',
             icon: DoorOpen,
         });
         if (o.to)
             out.push({
                 at: o.to,
-                text: `${o.name} moved out`,
+                text: trans(':a moved out', { a: String(o.name) }),
                 sub: o.reason,
                 color: '#FF9500',
                 icon: Flag,
@@ -390,7 +394,7 @@ const log = computed<Log[]>(() => {
         .forEach((p) =>
             out.push({
                 at: p.at,
-                text: `Rent ${p.delta > 0 ? 'raised' : 'lowered'} to ${formatFCFA(p.rent)}`,
+                text: trans(p.delta > 0 ? 'Rent raised to :a' : 'Rent lowered to :a', { a: formatFCFA(p.rent) }),
                 sub: `${p.delta > 0 ? '+' : ''}${formatFCFA(p.delta)} (${p.pct > 0 ? '+' : ''}${p.pct}%) · ${p.reason}`,
                 color: '#FF9500',
                 icon: Banknote,
@@ -399,8 +403,8 @@ const log = computed<Log[]>(() => {
     collectors.value.forEach((c) =>
         out.push({
             at: c.from,
-            text: `${userName(c.userId)} became collector`,
-            sub: c.to ? `until ${formatDate(c.to)}` : 'current collector',
+            text: trans(':a became collector', { a: String(userName(c.userId)) }),
+            sub: c.to ? trans('until :a', { a: formatDate(c.to) }) : 'current collector',
             color: '#5856D6',
             icon: UserCheck,
         }),
@@ -408,15 +412,15 @@ const log = computed<Log[]>(() => {
     shopReports.value.forEach((x) => {
         out.push({
             at: x.at,
-            text: `Problem reported: ${x.title}`,
-            sub: `${x.category} · ${x.severity} · by ${userName(x.reportedBy)}`,
+            text: trans('Problem reported: :a', { a: String(x.title) }),
+            sub: trans(':a · :b · by :c', { a: tr(x.category), b: tr(x.severity), c: String(userName(x.reportedBy)) }),
             color: '#FF3B30',
             icon: TriangleAlert,
         });
         if (x.resolvedAt)
             out.push({
                 at: x.resolvedAt,
-                text: `Resolved: ${x.title}`,
+                text: trans('Resolved: :a', { a: String(x.title) }),
                 sub: x.category,
                 color: '#34C759',
                 icon: ClipboardList,
@@ -425,7 +429,7 @@ const log = computed<Log[]>(() => {
     receipts.value.forEach((r) =>
         out.push({
             at: r.paidAt,
-            text: `Rent received ${formatFCFA(r.amountPaid)}`,
+            text: trans('Rent received :a', { a: formatFCFA(r.amountPaid) }),
             sub: `${r.receiptNumber} · ${r.tenantContactName}`,
             color: '#34C759',
             icon: Banknote,
@@ -434,7 +438,7 @@ const log = computed<Log[]>(() => {
     invoices.value.forEach((i) =>
         out.push({
             at: i.dueDate,
-            text: `Invoice ${i.invoiceNumber} due`,
+            text: trans('Invoice :a due', { a: String(i.invoiceNumber) }),
             sub: `${i.periodLabel} · ${formatFCFA(i.amountDue)}`,
             color: '#8e8e93',
             icon: FileText,
@@ -474,11 +478,14 @@ const TABS = computed(() => {
 });
 const tab = ref<string>(props.tenantView ? 'details' : 'occupants');
 
+const leaseId = computed(
+    () => state.leases.find((l) => l.shopId === shop.value.id)?.id,
+);
 const cta = computed(() => {
     if (props.tenantView)
         return {
             l: 'Download lease',
-            f: () => pushToast('Lease downloaded', shop.value.code, 'indigo'),
+            f: () => leaseId.value && void exportLeasePdf(leaseId.value),
         };
     if (shop.value.status === 'available')
         return {
@@ -492,7 +499,7 @@ const cta = computed(() => {
         };
     return {
         l: 'View lease',
-        f: () => pushToast('Lease opened', shop.value.code, 'indigo'),
+        f: () => leaseId.value && push('MSubscriptionDetail', { leaseId: leaseId.value }),
     };
 });
 const card =
@@ -501,11 +508,12 @@ const H = 'text-[11.5px] font-semibold tracking-wide text-[#737373] uppercase';
 </script>
 
 <template>
-    <MPage :title="`Shop ${shop.code}`" :large="false">
+    <MPage :title="$t('Shop :a', { a: String(shop.code) })" :large="false">
         <template #trailing>
             <button
                 class="p-1.5"
-                @click="pushToast('Link copied', `Shop ${shop.code}`, 'indigo')"
+                :aria-label="$t('Share')"
+                @click="shareLink(urlFor(tenantView ? 'tenant' : 'manager', tenantView ? 'my-shops' : 'shops', null, { shop: shop.id }), $t('Shop :a', { a: shop.code }))"
             >
                 <Share :size="22" />
             </button>
@@ -531,8 +539,8 @@ const H = 'text-[11.5px] font-semibold tracking-wide text-[#737373] uppercase';
                         {{ $t('Shop :a', { a: String(shop.code) }) }}
                     </h1>
                     <p class="text-[13px] text-[#737373]">
-                        {{ shop.complexName }} · {{ shop.block }} ·
-                        {{ shop.floor }}
+                        {{ shop.complexName }} · {{ $tr(shop.block) }} ·
+                        {{ $tr(shop.floor) }}
                     </p>
                     <span
                         class="mt-1.5 inline-flex h-6 items-center rounded-full px-2.5 text-[12px] font-semibold"
@@ -611,7 +619,7 @@ const H = 'text-[11.5px] font-semibold tracking-wide text-[#737373] uppercase';
                     }}<span
                         v-if="x.n !== undefined"
                         class="rounded-full bg-black/[.06] px-1.5 text-[11px] tabular-nums"
-                        >{{ x.n }}</span
+                        >{{ $tr(x.n) }}</span
                     >
                     <span
                         v-if="tab === x.key"
@@ -652,7 +660,7 @@ const H = 'text-[11.5px] font-semibold tracking-wide text-[#737373] uppercase';
                                     }}</span></span
                                 ><span
                                     class="shrink-0 font-semibold tabular-nums"
-                                    >{{ human(r.days) }}</span
+                                    >{{ $tr(human(r.days)) }}</span
                                 >
                             </li>
                         </ul>
@@ -685,7 +693,7 @@ const H = 'text-[11.5px] font-semibold tracking-wide text-[#737373] uppercase';
                                     {{
                                         o.to ? formatDate(o.to) : $t('Today')
                                     }}
-                                    · {{ human(dur(o)) }}
+                                    · {{ $tr(human(dur(o))) }}
                                 </p>
                             </div>
                         </div>
@@ -851,12 +859,12 @@ const H = 'text-[11.5px] font-semibold tracking-wide text-[#737373] uppercase';
                                 {{ formatDate(c.from) }} →
                                 {{ c.to ? formatDate(c.to) : '—' }} ·
                                 {{
-                                    human(
+                                    $tr(human(
                                         Math.max(
                                             0,
                                             daysBetween(c.from, c.to ?? TODAY),
                                         ),
-                                    )
+                                    ))
                                 }}
                             </p>
                         </div>
@@ -971,7 +979,7 @@ const H = 'text-[11.5px] font-semibold tracking-wide text-[#737373] uppercase';
                                     {{ $t(e.text) }}
                                 </p>
                                 <p class="text-[12px] text-[#737373]">
-                                    {{ e.sub }}
+                                    {{ $tr(e.sub) }}
                                 </p>
                             </div>
                         </li>
@@ -1004,11 +1012,11 @@ const H = 'text-[11.5px] font-semibold tracking-wide text-[#737373] uppercase';
                         </div>
                         <div class="flex justify-between gap-3">
                             <dt class="text-[#737373]">{{ $t('Block') }}</dt>
-                            <dd class="font-medium">{{ shop.block }}</dd>
+                            <dd class="font-medium">{{ $tr(shop.block) }}</dd>
                         </div>
                         <div class="flex justify-between gap-3">
                             <dt class="text-[#737373]">{{ $t('Floor') }}</dt>
-                            <dd class="font-medium">{{ shop.floor }}</dd>
+                            <dd class="font-medium">{{ $tr(shop.floor) }}</dd>
                         </div>
                         <div class="flex justify-between gap-3">
                             <dt class="text-[#737373]">
@@ -1031,7 +1039,7 @@ const H = 'text-[11.5px] font-semibold tracking-wide text-[#737373] uppercase';
                                 {{ $t('Total occupied') }}
                             </dt>
                             <dd class="font-medium tabular-nums">
-                                {{ human(occupiedDays) }}
+                                {{ $tr(human(occupiedDays)) }}
                             </dd>
                         </div>
                     </dl>
@@ -1040,7 +1048,7 @@ const H = 'text-[11.5px] font-semibold tracking-wide text-[#737373] uppercase';
                             v-for="a in shop.amenities"
                             :key="a"
                             class="rounded-lg bg-black/[.06] px-2 py-0.5 text-[12px] font-medium"
-                            >{{ a }}</span
+                            >{{ $tr(a) }}</span
                         >
                         <span
                             v-if="!shop.amenities.length"

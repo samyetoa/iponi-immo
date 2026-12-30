@@ -158,7 +158,7 @@ const submit = () => {
                     <tbody class="divide-y divide-slate-100">
                         <tr v-for="a in rows" :key="a.id" class="transition" :class="selected.has(a.id) ? 'bg-bf-accent/[0.04]' : 'hover:bg-slate-50/70'">
                             <td class="w-12 p-3.5 pl-6">
-                                <input type="checkbox" class="bf-check" :checked="selected.has(a.id)" :aria-label="`Select ${a.name}`" @change="toggleSel(a.id)" />
+                                <input type="checkbox" class="bf-check" :checked="selected.has(a.id)" :aria-label="$t('Select :a', { a: String(a.name) })" @change="toggleSel(a.id)" />
                             </td>
                             <td class="p-3.5">
                                 <div class="flex items-center gap-2.5">

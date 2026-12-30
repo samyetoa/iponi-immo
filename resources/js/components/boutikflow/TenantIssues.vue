@@ -323,7 +323,7 @@ const awaiting = computed(
                                 <p
                                     class="mt-0.5 flex items-center gap-2 text-xs text-slate-400"
                                 >
-                                    {{ r.category
+                                    {{ $tr(r.category)
                                     }}<span
                                         v-if="r.photos?.length"
                                         class="inline-flex items-center gap-1"

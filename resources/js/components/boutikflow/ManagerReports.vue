@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { trans } from 'laravel-vue-i18n';
+import { tr } from '@/lib/locale';
 import type { ApexOptions } from 'apexcharts';
 import { computed, ref, watch } from 'vue';
 import VueApexCharts from 'vue3-apexcharts';
@@ -158,7 +160,7 @@ const pageRows = computed(() =>
 
 const exportCsv = () => {
     const csv = [table.value.head.map((h) => h.label), ...table.value.rows]
-        .map((r) => r.map((c) => `"${c}"`).join(','))
+        .map((r) => r.map((c) => `"${tr(c)}"`).join(','))
         .join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
@@ -468,31 +470,31 @@ const mainSeries = computed(() => {
     if (key.value === 'collection')
         return [
             {
-                name: 'Collected',
+                name: trans('Collected'),
                 type: 'column',
                 data: year.value.map((m) => m.collected),
             },
             {
-                name: 'Billed',
+                name: trans('Billed'),
                 type: 'line',
                 data: year.value.map((m) => m.billed),
             },
         ];
     if (key.value === 'aging')
-        return aging.value.map((a) => ({ name: a.label, data: [a.amount] }));
+        return aging.value.map((a) => ({ name: tr(a.label), data: [a.amount] }));
     return [
         {
-            name: 'Paid',
+            name: trans('Paid'),
             type: 'column',
             data: statements.value.map((s) => s.paid),
         },
         {
-            name: 'Outstanding',
+            name: trans('Outstanding'),
             type: 'column',
             data: statements.value.map((s) => Math.max(0, s.balance)),
         },
         {
-            name: 'Rate',
+            name: trans('Rate'),
             type: 'line',
             data: statements.value.map((s) => s.rate),
         },
@@ -521,7 +523,7 @@ const mainTitle = computed(
                 <h1
                     class="text-[28px] font-semibold tracking-tight text-slate-900"
                 >
-                    {{ heading[0] }}
+                    {{ $tr(heading[0]) }}
                 </h1>
                 <p class="text-sm text-slate-500">
                     {{
@@ -541,9 +543,9 @@ const mainTitle = computed(
 
         <div class="border-b border-slate-200/70 pb-6">
             <div>
-                <h2 class="text-[15px] font-semibold">{{ mainTitle }}</h2>
+                <h2 class="text-[15px] font-semibold">{{ $tr(mainTitle) }}</h2>
                 <p class="mb-2 text-[12.5px] text-slate-500">
-                    {{ heading[0] }}
+                    {{ $tr(heading[0]) }}
                 </p>
                 <VueApexCharts
                     :key="'m-' + key"
@@ -577,7 +579,7 @@ const mainTitle = computed(
                                     i === table.head.length - 1 ? 'pr-6' : '',
                                 ]"
                             >
-                                {{ h.label }}
+                                {{ $tr(h.label) }}
                             </th>
                         </tr>
                     </thead>
@@ -607,9 +609,9 @@ const mainTitle = computed(
                                         :name="String(c)"
                                         size="sm"
                                         variant="soft"
-                                    /><span>{{ c }}</span>
+                                    /><span>{{ $tr(c) }}</span>
                                 </div>
-                                <template v-else>{{ c }}</template>
+                                <template v-else>{{ $tr(c) }}</template>
                             </td>
                         </tr>
                     </tbody>

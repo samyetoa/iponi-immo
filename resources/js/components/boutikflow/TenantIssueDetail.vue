@@ -126,9 +126,9 @@ const lightbox = ref<{ list: string[]; i: number } | null>(null);
                     class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-slate-500"
                 >
                     <span class="font-medium text-slate-700">{{
-                        issue.category
+                        $tr(issue.category)
                     }}</span>
-                    <span>{{ shop.complexName }} · {{ shop.floor }}</span>
+                    <span>{{ shop.complexName }} · {{ $tr(shop.floor) }}</span>
                     <span
                         >{{
                             $t('Reported :a', {
@@ -354,7 +354,7 @@ const lightbox = ref<{ list: string[]; i: number } | null>(null);
                         </div>
                         <div class="flex justify-between">
                             <dt class="text-slate-500">{{ $t('Floor') }}</dt>
-                            <dd class="font-medium">{{ shop.floor }}</dd>
+                            <dd class="font-medium">{{ $tr(shop.floor) }}</dd>
                         </div>
                     </dl>
                 </section>
@@ -416,7 +416,7 @@ const lightbox = ref<{ list: string[]; i: number } | null>(null);
                                 <p
                                     class="truncate text-[12.5px] font-medium text-slate-800"
                                 >
-                                    {{ o.title }}
+                                    {{ $tr(o.title) }}
                                 </p>
                                 <p class="mt-0.5 text-[11px] text-slate-400">
                                     {{ $t(o.status) }}

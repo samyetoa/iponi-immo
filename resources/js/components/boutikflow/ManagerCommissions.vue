@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trans } from 'laravel-vue-i18n';
 import { router } from '@inertiajs/vue3';
 import { ArrowRight, Banknote, FileSignature, LoaderCircle, Plus, Search, Settings, X } from '@lucide/vue';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -141,7 +142,7 @@ const openPay = () => {
 };
 const submitPay = () => {
     if (!picked.value.size) return void (payError.value = 'Select at least one month.');
-    if (surplus.value > 0) return void (payError.value = `The amount is above what is owed (${owedTotal.value}).`);
+    if (surplus.value > 0) return void (payError.value = trans('The amount is above what is owed (:a).', { a: String(owedTotal.value) }));
     if (anyInvalid.value) return void (payError.value = 'Enter the amount paid.');
     if (processing.value) return;
     processing.value = true;

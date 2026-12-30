@@ -93,7 +93,7 @@ const setTab = (t: 'months' | 'payments') => {
             <section :class="card" class="min-w-0 self-start overflow-hidden">
                 <div role="tablist" class="flex items-center gap-1 border-b border-slate-100 px-3.5">
                     <button v-for="t in TABS" :key="t[0]" role="tab" class="relative inline-flex items-center gap-2 px-3 py-3.5 text-[13px] font-medium whitespace-nowrap transition" :class="tab === t[0] ? 'text-slate-900' : 'text-slate-500 hover:text-slate-800'" @click="setTab(t[0])">
-                        {{ $t(t[1]) }}<span class="rounded-full bg-slate-100 px-1.5 text-[11px] tabular-nums">{{ t[2] }}</span>
+                        {{ $t(t[1]) }}<span class="rounded-full bg-slate-100 px-1.5 text-[11px] tabular-nums">{{ $tr(t[2]) }}</span>
                         <span v-if="tab === t[0]" class="absolute inset-x-3 -bottom-px h-0.5 rounded-full bg-bf-accent" />
                     </button>
                 </div>

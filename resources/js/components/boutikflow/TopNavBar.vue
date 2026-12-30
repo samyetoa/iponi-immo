@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/lib/locale';
 import {
     Bell,
     CalendarDays,
@@ -122,7 +123,7 @@ const hits = computed<Hit[]>(() => {
             ) {
                 out.push({
                     key: s.id,
-                    title: `Shop ${s.code}`,
+                    title: trans('Shop :a', { a: String(s.code) }),
                     sub: t || 'Available to rent',
                     kind: shopStatusStyle[s.status].label,
                     run: () => openShopDrawer(s.id),
@@ -139,7 +140,7 @@ const hits = computed<Hit[]>(() => {
             out.push({
                 key: i.id,
                 title: i.invoiceNumber,
-                sub: `${i.periodLabel} · ${formatFCFA(i.amountDue - i.amountPaid)} due`,
+                sub: trans(':a · :b due', { a: tr(i.periodLabel), b: formatFCFA(i.amountDue - i.amountPaid) }),
                 kind: i.status,
                 run: () =>
                     i.amountDue > i.amountPaid
@@ -439,11 +440,9 @@ const countBadge =
                                 spellcheck="false"
                                 role="combobox"
                                 :aria-expanded="dropdownVisible"
-                                :placeholder="
-                                    role === 'manager'
+                                :placeholder="$tr(role === 'manager'
                                         ? 'Search shops, tenants, invoices…'
-                                        : 'Search my invoices & receipts…'
-                                "
+                                        : 'Search my invoices & receipts…')"
                                 class="relative z-10 min-w-0 flex-1 bg-transparent text-[13px] text-slate-900 placeholder:text-slate-500 focus:outline-none"
                                 @focus="searchOpen = true"
                                 @keydown.down.prevent="moveActive(1)"
@@ -524,21 +523,21 @@ const countBadge =
                                                         ><mark
                                                             v-if="p.match"
                                                             class="rounded-xs bg-blue-100 px-0.5 font-semibold text-bf-accent"
-                                                            >{{ p.text }}</mark
+                                                            >{{ $tr(p.text) }}</mark
                                                         ><template v-else>{{
-                                                            p.text
+                                                            $tr(p.text)
                                                         }}</template></template
                                                     >
                                                 </p>
                                                 <p
                                                     class="truncate text-[11.5px] text-slate-400"
                                                 >
-                                                    {{ h.sub }}
+                                                    {{ $tr(h.sub) }}
                                                 </p>
                                             </div>
                                             <span
                                                 class="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600"
-                                                >{{ h.kind }}</span
+                                                >{{ $tr(h.kind) }}</span
                                             >
                                         </button>
                                     </li>
@@ -674,11 +673,9 @@ const countBadge =
                     <a
                         :href="hrefTo(role === 'manager' ? 'billing' : 'invoices')"
                         :class="iconBtn"
-                        :title="
-                            role === 'manager'
+                        :title="$tr(role === 'manager'
                                 ? 'Billing & Debtors'
-                                : 'Invoices & Bills'
-                        "
+                                : 'Invoices & Bills')"
                         @click="follow($event, () => goBilling())"
                     >
                         <Wallet class="h-[18px] w-[18px]" /><span
@@ -703,7 +700,7 @@ const countBadge =
                         type="button"
                         :class="iconBtn"
                         :title="$t('Notifications')"
-                        :aria-label="`Notifications, ${unread} new`"
+                        :aria-label="$t('Notifications, :a new', { a: String(unread) })"
                         :aria-expanded="notifOpen"
                         @click="goBell"
                     >
@@ -770,16 +767,16 @@ const countBadge =
                                                         ? 'text-slate-600'
                                                         : 'font-medium text-slate-900'
                                                 "
-                                                >{{ n.title }}</span
+                                                >{{ $tr(n.title) }}</span
                                             >
                                             <span
                                                 class="mt-0.5 block truncate text-[12px] text-slate-500"
-                                                >{{ n.detail }}</span
+                                                >{{ $tr(n.detail) }}</span
                                             >
                                             <span
                                                 class="mt-0.5 block text-[11px] text-slate-400 tabular-nums"
                                                 >{{ formatDate(n.at) }} ·
-                                                {{ ago(n.at) }}</span
+                                                {{ $tr(ago(n.at)) }}</span
                                             >
                                         </span>
                                         <span
@@ -798,11 +795,9 @@ const countBadge =
                 <a
                     :href="hrefTo('profile')"
                     class="ml-1 grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-bf-accent to-[#5856D6] text-[11px] font-bold text-white transition active:scale-95"
-                    :title="
-                        role === 'manager'
+                    :title="$tr(role === 'manager'
                             ? 'My Profile'
-                            : currentTenant.contactName
-                    "
+                            : currentTenant.contactName)"
                     @click="follow($event, goProfile)"
                 >
                     {{

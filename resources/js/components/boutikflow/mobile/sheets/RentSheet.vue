@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trans, transChoice } from 'laravel-vue-i18n';
 import { ChevronLeft, Search, X } from '@lucide/vue';
 import { computed, reactive, ref } from 'vue';
 import { closeSheet, vibrate } from '../nav';
@@ -122,8 +123,8 @@ function submit() {
     closeSheet();
     closeShopDrawer();
     pushToast(
-        n === 1 ? 'Lease activated' : `${n} leases activated`,
-        `${n} invoice${n === 1 ? '' : 's'} issued.`,
+        n === 1 ? 'Lease activated' : trans(':a leases activated', { a: String(n) }),
+        transChoice(':a invoice issued.|:a invoices issued.', n, { a: String(n) }),
         'indigo',
     );
 }
@@ -180,7 +181,7 @@ const label = 'mb-1.5 block text-[13px] font-medium text-[#44474e]';
                 >
                     <button
                         v-for="z in [
-                            { id: 'all', name: 'All zones' },
+                            { id: 'all', name: $t('All zones') },
                             ...visibleComplexes,
                         ]"
                         :key="z.id"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trans } from 'laravel-vue-i18n';
 import { router } from '@inertiajs/vue3';
 import { Building2, Languages, LoaderCircle, Mail, Phone, Tag, UserRound } from '@lucide/vue';
 import { computed, reactive, ref, watch } from 'vue';
@@ -35,7 +36,7 @@ const submit = () => {
         preserveScroll: true,
         onSuccess: () => {
             Object.assign(t, { ...form, businessName: body.businessName });
-            pushToast(`${t.contactName} updated`, 'Tenant details saved', 'emerald');
+            pushToast(trans(':a updated', { a: String(t.contactName) }), 'Tenant details saved', 'emerald');
             emit('close');
         },
         onError: (e) => {
@@ -61,7 +62,7 @@ const ico = 'pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/
                 <label :class="labelCls">{{ $t('Category') }}</label>
                 <div class="relative"><Tag :class="ico" /><input v-model="form.category" required list="tenant-categories" :class="inputCls" class="!pl-9" :placeholder="$t('Retail')" /></div>
                 <datalist id="tenant-categories"><option v-for="c in categories" :key="c" :value="c" /></datalist>
-                <p v-if="errors.category" class="mt-1 text-xs text-rose-600">{{ errors.category }}</p>
+                <p v-if="errors.category" class="mt-1 text-xs text-rose-600">{{ $tr(errors.category) }}</p>
             </div>
             <div>
                 <label :class="labelCls">{{ $t('Company (optional)') }}</label>

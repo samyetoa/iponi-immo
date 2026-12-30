@@ -40,17 +40,17 @@ const emit = defineEmits<{ click: [] }>();
                 <span
                     class="block truncate text-[16px] leading-6"
                     :class="danger ? 'text-[#ef4444]' : 'text-[#171717]'"
-                    >{{ title }}</span
+                    >{{ $tr(title) }}</span
                 >
                 <span
                     v-if="subtitle"
                     class="block truncate text-[14px] leading-5 text-[#737373]"
-                    >{{ subtitle }}</span
+                    >{{ $tr(subtitle) }}</span
                 >
             </slot>
         </span>
         <span v-if="value" class="shrink-0 text-[14px] text-[#737373]">{{
-            value
+            $tr(value)
         }}</span>
         <slot name="trailing" />
     </component>

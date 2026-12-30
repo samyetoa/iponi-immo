@@ -32,6 +32,7 @@ import { openSheet, signOutNow } from '../nav';
 import { profF } from '../profileFilters';
 import { actingUser } from '../../access';
 import { perms, roles, ROLE_COLOR, users } from '../../usersData';
+import { revokeSessions } from '../../staffActions';
 import { useBoutikFlowStore } from '../../useBoutikFlowStore';
 import { firstError } from '../serverData';
 import { loadSelf, loadStaff, staffActivity, staffCommission } from '../staffData';
@@ -50,11 +51,7 @@ const user = computed(
 );
 const role = computed(() => roles.find((r) => r.name === user.value.role));
 const fmt = (d: string) =>
-    new Date(d).toLocaleDateString(dateLocale(), {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-    });
+    d ? new Date(d).toLocaleDateString(dateLocale(), { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
 const signOut = () =>
     openSheet('ActionSheet', {
         title: 'Sign out of BoutikFlow?',
@@ -324,7 +321,7 @@ const ico =
                     <p
                         class="mt-0.5 text-[13px] leading-5 break-words text-[#737373]"
                     >
-                        {{ user.title }}
+                        {{ $tr(user.title) }}
                     </p>
                     <div class="mt-1.5 flex flex-wrap gap-1.5">
                         <span
@@ -332,7 +329,7 @@ const ico =
                             ><i
                                 class="size-1.5 rounded-full"
                                 :style="{ background: ROLE_COLOR[user.role] }"
-                            />{{ user.role }}</span
+                            />{{ $tr(user.role) }}</span
                         >
                         <span
                             class="inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium"
@@ -483,7 +480,7 @@ const ico =
                         <p class="text-[14px] font-medium">{{ monthLabel(m.month) }}</p>
                         <p class="text-[12px] text-[#737373]">{{ m.rate }}% · {{ $t(STATUS_LABEL[m.status]) }}</p>
                     </div>
-                    <p class="text-[14px] font-semibold tabular-nums">{{ m.amount.toLocaleString() }} FCFA</p>
+                    <p class="text-[14px] font-semibold tabular-nums">{{ m.amount.toLocaleString(dateLocale()) }} FCFA</p>
                 </div>
             </div>
 
@@ -510,7 +507,7 @@ const ico =
                         type="bar"
                         height="130"
                         :options="chartOptions"
-                        :series="[{ name: 'Actions', data: weeks }]"
+                        :series="[{ name: $t('Actions'), data: weeks }]"
                     />
                 </div>
 
@@ -558,7 +555,7 @@ const ico =
                         <h3
                             class="mb-2.5 text-[11.5px] font-semibold tracking-wide text-[#737373] uppercase"
                         >
-                            {{ g.label }}
+                            {{ $tr(g.label) }}
                         </h3>
                         <ol>
                             <li
@@ -585,12 +582,12 @@ const ico =
                                             class="min-w-0 text-[13.5px] break-words"
                                         >
                                             <b class="font-semibold">{{
-                                                a.action
+                                                $tr(a.action)
                                             }}</b>
                                             ·
                                             <span
                                                 class="font-medium text-[#0071e3]"
-                                                >{{ a.title }}</span
+                                                >{{ $tr(a.title) }}</span
                                             >
                                         </p>
                                         <span
@@ -601,7 +598,7 @@ const ico =
                                     <p
                                         class="mt-0.5 text-[12px] leading-4 break-words text-[#737373]"
                                     >
-                                        {{ a.detail }}
+                                        {{ $tr(a.detail) }}
                                     </p>
                                 </div>
                             </li>
@@ -738,11 +735,11 @@ const ico =
                             ><i
                                 class="size-1.5 rounded-full"
                                 :style="{ background: ROLE_COLOR[user.role] }"
-                            />{{ user.role }}</span
+                            />{{ $tr(user.role) }}</span
                         >
                     </div>
                     <p class="mt-1.5 text-[12.5px] leading-5 text-[#737373]">
-                        {{ role?.desc }}
+                        {{ $tr(role?.desc) }}
                     </p>
                     <ul class="mt-3 space-y-2">
                         <li
@@ -763,7 +760,7 @@ const ico =
                                         : 'bg-[#f0f0f2]'
                                 "
                                 ><Check v-if="role?.on[i]" :size="11" /></span
-                            >{{ p }}
+                            >{{ $tr(p) }}
                         </li>
                     </ul>
                 </section>
@@ -878,7 +875,7 @@ const ico =
                         >
                             {{
                                 self
-                                    ? `Signed in as ${user.email || user.phone}`
+                                    ? $t('Signed in as :a', { a: String(user.email || user.phone) })
                                     : fmt(user.last)
                             }}
                         </p>
@@ -888,11 +885,7 @@ const ico =
                         @click="
                             self
                                 ? signOut()
-                                : pushToast(
-                                      'Sessions revoked',
-                                      undefined,
-                                      'indigo',
-                                  )
+                                : revokeSessions(user.id, user.name)
                         "
                     >
                         {{ self ? $t('Sign out') : $t('Revoke all sessions') }}

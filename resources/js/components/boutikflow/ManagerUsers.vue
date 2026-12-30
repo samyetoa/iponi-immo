@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/lib/locale';
 import BulkDeleteButton from './BulkDeleteButton.vue';
 import RowDeleteButton from './RowDeleteButton.vue';
 import { dateLocale } from '@/lib/dateLocale';
@@ -179,7 +180,7 @@ const exportCsv = () => {
             u.last,
         ]),
     ]
-        .map((r) => r.map((c) => `"${c}"`).join(','))
+        .map((r) => r.map((c) => `"${tr(c)}"`).join(','))
         .join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
@@ -363,7 +364,7 @@ const fmt = (d: string) =>
                         {{ $t(t[1])
                         }}<span
                             class="rounded-full bg-slate-100 px-1.5 text-[11px] tabular-nums"
-                            >{{ t[2] }}</span
+                            >{{ $tr(t[2]) }}</span
                         >
                         <span
                             v-if="tab === t[0]"
@@ -426,7 +427,7 @@ const fmt = (d: string) =>
                                                 :key="r.name"
                                                 :value="r.name"
                                             >
-                                                {{ r.name }}
+                                                {{ $tr(r.name) }}
                                             </option>
                                         </select>
                                     </div>
@@ -523,7 +524,7 @@ const fmt = (d: string) =>
                                                 type="checkbox"
                                                 class="bf-check"
                                                 :checked="selected.has(u.id)"
-                                                :aria-label="`Select ${u.name}`"
+                                                :aria-label="$t('Select :a', { a: String(u.name) })"
                                                 @change="toggleSel(u.id)"
                                             />
                                         </td>
@@ -564,7 +565,7 @@ const fmt = (d: string) =>
                                                         background:
                                                             ROLE_COLOR[u.role],
                                                     }"
-                                                />{{ u.role }}</span
+                                                />{{ $tr(u.role) }}</span
                                             >
                                         </td>
                                         <td class="p-3.5" @click.stop>
@@ -623,7 +624,7 @@ const fmt = (d: string) =>
                                             >
                                                 <button
                                                     class="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-bf-accent"
-                                                    :aria-label="`Edit ${u.name}`"
+                                                    :aria-label="$t('Edit :a', { a: String(u.name) })"
                                                     :title="tab === 'tenants' ? $t('Edit details or reset password') : $t('Edit user')"
                                                     @click="openEdit(u)"
                                                 >
@@ -631,7 +632,7 @@ const fmt = (d: string) =>
                                                 </button>
                                                 <button
                                                     class="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-bf-accent"
-                                                    :aria-label="`Open ${u.name}`"
+                                                    :aria-label="$t('Open :a', { a: String(u.name) })"
                                                     :title="$t('Open user')"
                                                     @click="detailId = u.id"
                                                 >
@@ -868,7 +869,7 @@ const fmt = (d: string) =>
                                                                                 ><Check
                                                                                     class="h-3 w-3"
                                                                                 />{{
-                                                                                    p
+                                                                                    $tr(p)
                                                                                 }}</span
                                                                             ></template
                                                                         >
@@ -931,11 +932,11 @@ const fmt = (d: string) =>
                                     :style="{ background: ROLE_COLOR[r.name] }"
                                 />
                                 <p class="font-semibold text-slate-900">
-                                    {{ r.name }}
+                                    {{ $tr(r.name) }}
                                 </p>
                             </div>
                             <p class="mt-1 text-[12px] text-slate-500">
-                                {{ r.desc }}
+                                {{ $tr(r.desc) }}
                             </p>
                             <div class="mt-3 flex items-center gap-2">
                                 <div class="flex -space-x-1.5">
@@ -979,7 +980,7 @@ const fmt = (d: string) =>
                                         :key="r.name"
                                         class="p-3.5 text-center"
                                     >
-                                        {{ r.name }}
+                                        {{ $tr(r.name) }}
                                     </th>
                                 </tr>
                             </thead>
@@ -992,7 +993,7 @@ const fmt = (d: string) =>
                                     <td
                                         class="p-3.5 pl-6 font-medium text-slate-800"
                                     >
-                                        {{ p }}
+                                        {{ $tr(p) }}
                                     </td>
                                     <td
                                         v-for="r in staffRoles"
@@ -1004,7 +1005,7 @@ const fmt = (d: string) =>
                                             type="checkbox"
                                             class="bf-check"
                                             :disabled="!canSwitch(r, i)"
-                                            :aria-label="`${r.name}: ${p}`"
+                                            :aria-label="`${$tr(r.name)}: ${$tr(p)}`"
                                             @change="switchPermission(r, i, p)"
                                         />
                                     </td>

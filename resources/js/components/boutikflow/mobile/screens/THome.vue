@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trans } from 'laravel-vue-i18n';
 import {
     Check,
     ChevronRight,
@@ -42,7 +43,9 @@ const firstLease = computed(
 const hidden = ref(false);
 const first = computed(() => currentTenant.value.contactName.split(' ')[0]);
 const hour = new Date().getHours();
-const greeting = `Good ${hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'}, ${first.value}`;
+const greeting = computed(() =>
+    trans(hour < 12 ? 'Good morning, :a' : hour < 18 ? 'Good afternoon, :a' : 'Good evening, :a', { a: first.value ?? '' }),
+);
 
 const open = computed(() =>
     tenantInvoices.value.filter((i) => i.amountDue > i.amountPaid),
@@ -68,8 +71,8 @@ const countdownText = computed(() =>
     countdown.value === null
         ? '—'
         : countdown.value < 0
-          ? `${-countdown.value}d late`
-          : `${countdown.value} days`,
+          ? trans(':ad late', { a: String(-countdown.value) })
+          : trans(':a days', { a: String(countdown.value) }),
 );
 
 // Same four tiles as the desktop tenant dashboard.
@@ -99,7 +102,7 @@ const tiles = computed(() => [
     {
         label: 'Paid to date',
         value: compactFCFA(totalPaid.value),
-        note: `${tenantReceipts.value.length} receipts`,
+        note: trans(':a receipts', { a: String(tenantReceipts.value.length) }),
         go: () => selectTab('receipts'),
     },
 ]);
@@ -201,8 +204,8 @@ const title = 'text-[16px] leading-6 font-bold';
                 <p class="mt-2 text-[13px] leading-5 text-[#525252]">
                     {{
                         next
-                            ? `${next.status === 'Overdue' ? 'Overdue since' : 'Next due'} ${formatDate(next.dueDate)} · Shop ${next.shopCode}`
-                            : 'Thank you — nothing pending.'
+                            ? $t(next.status === 'Overdue' ? 'Overdue since :a · Shop :b' : 'Next due :a · Shop :b', { a: formatDate(next.dueDate), b: next.shopCode })
+                            : $t('Thank you — nothing pending.')
                     }}
                 </p>
             </section>
@@ -224,7 +227,7 @@ const title = 'text-[16px] leading-6 font-bold';
                         class="mt-0.5 text-[20px] leading-7 font-bold tabular-nums"
                         :class="t.tone"
                     >
-                        {{ t.value }}
+                        {{ $tr(t.value) }}
                     </p>
                     <p class="text-[12px] text-[#737373]">{{ $t(t.note) }}</p>
                 </button>
@@ -263,7 +266,7 @@ const title = 'text-[16px] leading-6 font-bold';
                             "
                             @click="range = m"
                         >
-                            {{ m }}M
+                            {{ $tr(m) }}M
                         </button>
                     </div>
                 </div>
@@ -282,7 +285,7 @@ const title = 'text-[16px] leading-6 font-bold';
                         v-for="(l, i) in shown.labels"
                         :key="i"
                         :class="range > 6 && i % 2 ? 'opacity-0' : ''"
-                        >{{ l }}</span
+                        >{{ $tr(l) }}</span
                     >
                 </div>
                 <div class="mt-2 flex gap-4 text-[12px] text-[#525252]">
@@ -385,7 +388,7 @@ const title = 'text-[16px] leading-6 font-bold';
                                 >{{ i.invoiceNumber }}</span
                             ><span
                                 class="block truncate text-[12px] text-[#737373]"
-                                >{{ i.periodLabel }} ·
+                                >{{ $tr(i.periodLabel) }} ·
                                 {{ formatDate(i.dueDate) }}</span
                             ></span
                         >

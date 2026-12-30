@@ -15,7 +15,6 @@ import MPager from '../MPager.vue';
 import { openSheet, vibrate } from '../nav';
 import { remF } from '../reminderFilters';
 import {
-    CHANNELS,
     LEVELS,
     balanceOf,
     dueForAuto,
@@ -25,12 +24,16 @@ import {
     reminderSettings,
     remindersFor,
     sendReminders,
+    setTemplate,
+    templateOf,
 } from '../../reminders';
-import type { Channel, Level } from '../../reminders';
+import type { Level } from '../../reminders';
 import { formatDate } from '../../shared';
+import { isAdmin } from '../../access';
+import { saveReminderSettings } from '../../automation';
 import { formatFCFA, useBoutikFlowStore } from '../../useBoutikFlowStore';
 
-// Reminders = the desktop "Reminders" page: chase overdue tenants by SMS, email or WhatsApp, manually or on a schedule.
+// Reminders = the desktop "Reminders" page: chase overdue tenants by SMS or email, manually or on a schedule.
 const { state, getTenantById, pushToast } = useBoutikFlowStore();
 type Invoice = (typeof state.invoices)[number];
 
@@ -161,24 +164,12 @@ const remindAll = () =>
 // ── Schedule ──
 const autoQueue = computed(() => dueForAuto(state.invoices));
 const runAuto = () => {
-    const n = sendReminders(autoQueue.value, getTenantById, {
-        by: 'Automatic',
-    });
-    pushToast(
-        n
-            ? `${n} automatic reminder${n > 1 ? 's' : ''} sent`
-            : 'Nothing to send',
-        n
-            ? 'Each tenant got the template for their days late'
-            : 'Every overdue tenant already has their current reminder',
-        n ? 'emerald' : 'indigo',
-    );
-};
-const toggleSettingChannel = (c: Channel) => {
-    const l = reminderSettings.channels;
-    reminderSettings.channels = l.includes(c)
-        ? l.filter((x) => x !== c)
-        : [...l, c];
+    if (!sendReminders(autoQueue.value))
+        pushToast(
+            'Nothing to send',
+            'Every overdue tenant already has their current reminder',
+            'indigo',
+        );
 };
 
 const LEVEL_STYLE: Record<Level, { color: string; bg: string }> = {
@@ -375,7 +366,7 @@ const label = 'mb-1.5 block text-[13px] font-medium text-[#44474e]';
                                 >
                                 <span class="tabular-nums"
                                     >{{ i.invoiceNumber }} ·
-                                    {{ i.periodLabel }}</span
+                                    {{ $tr(i.periodLabel) }}</span
                                 >
                                 <span
                                     class="font-semibold text-[#ef4444] tabular-nums"
@@ -493,8 +484,8 @@ const label = 'mb-1.5 block text-[13px] font-medium text-[#44474e]';
                         >
                             <span
                                 >{{ formatDate(r.sentAt) }} ·
-                                {{ r.channel }}</span
-                            ><span>{{ $t('By') }} {{ r.by }}</span>
+                                {{ $tr(r.channel) }}</span
+                            ><span>{{ $t('By') }} {{ $tr(r.by) }}</span>
                         </p>
                     </article>
                 </div>
@@ -527,7 +518,7 @@ const label = 'mb-1.5 block text-[13px] font-medium text-[#44474e]';
                             >
                                 {{
                                     $t(
-                                        'Each overdue tenant gets the template matching their days late, once per level.',
+                                        'Tenants who owe money get the text matching their days late.',
                                     )
                                 }}
                             </p>
@@ -536,6 +527,8 @@ const label = 'mb-1.5 block text-[13px] font-medium text-[#44474e]';
                             type="button"
                             role="switch"
                             :aria-checked="reminderSettings.auto"
+                            :aria-label="$t('Send reminders automatically')"
+                            :disabled="!isAdmin"
                             class="relative h-8 w-14 shrink-0 rounded-full transition-colors"
                             :class="
                                 reminderSettings.auto
@@ -545,6 +538,7 @@ const label = 'mb-1.5 block text-[13px] font-medium text-[#44474e]';
                             @click="
                                 reminderSettings.auto = !reminderSettings.auto;
                                 vibrate(8);
+                                saveReminderSettings();
                             "
                         >
                             <span
@@ -563,6 +557,8 @@ const label = 'mb-1.5 block text-[13px] font-medium text-[#44474e]';
                             }}</label
                             ><input
                                 v-model.number="reminderSettings.friendlyAfter"
+                                :disabled="!isAdmin"
+                                @change="saveReminderSettings"
                                 type="number"
                                 inputmode="numeric"
                                 min="1"
@@ -573,6 +569,8 @@ const label = 'mb-1.5 block text-[13px] font-medium text-[#44474e]';
                             <label :class="label">{{ $t('Firm after') }}</label
                             ><input
                                 v-model.number="reminderSettings.firmAfter"
+                                :disabled="!isAdmin"
+                                @change="saveReminderSettings"
                                 type="number"
                                 inputmode="numeric"
                                 min="1"
@@ -583,6 +581,8 @@ const label = 'mb-1.5 block text-[13px] font-medium text-[#44474e]';
                             <label :class="label">{{ $t('Final after') }}</label
                             ><input
                                 v-model.number="reminderSettings.finalAfter"
+                                :disabled="!isAdmin"
+                                @change="saveReminderSettings"
                                 type="number"
                                 inputmode="numeric"
                                 min="1"
@@ -594,25 +594,6 @@ const label = 'mb-1.5 block text-[13px] font-medium text-[#44474e]';
                         {{ $t('Days late. For example 1 / 7 / 15.') }}
                     </p>
 
-                    <p :class="label" class="mt-4">
-                        {{ $t('Default channels') }}
-                    </p>
-                    <div class="grid grid-cols-3 gap-2">
-                        <button
-                            v-for="c in CHANNELS"
-                            :key="c"
-                            type="button"
-                            class="min-h-11 rounded-xl px-1.5 text-[13.5px] font-semibold transition"
-                            :class="
-                                reminderSettings.channels.includes(c)
-                                    ? 'bg-[#0071e3]/10 text-[#0071e3] shadow-[inset_0_0_0_1.5px_#0071e3]'
-                                    : 'bg-white shadow-[0_0_0_1px_rgba(0,0,0,.08)]'
-                            "
-                            @click="toggleSettingChannel(c)"
-                        >
-                            {{ c }}
-                        </button>
-                    </div>
 
                     <div class="mt-4 border-t border-[#f0f0f2] pt-4">
                         <p class="text-[13px] text-[#44474e]">
@@ -638,7 +619,7 @@ const label = 'mb-1.5 block text-[13px] font-medium text-[#44474e]';
                         >
                             {{
                                 $t(
-                                    'Reminders are sent by SMS and email to the tenant. The server also sends automatic reminders every day to tenants who still owe money. WhatsApp is not connected yet.',
+                                    'Each tenant is reminded by email if they gave one, otherwise by SMS. The server also reminds tenants every day automatically while the switch above is on, repeating at the interval set in Settings.',
                                 )
                             }}
                         </p>
@@ -672,7 +653,16 @@ const label = 'mb-1.5 block text-[13px] font-medium text-[#44474e]';
                         </div>
                         <textarea
                             :id="`tpl-${l}`"
-                            v-model="reminderSettings.templates[l]"
+                            :value="templateOf(l)"
+                            :disabled="!isAdmin"
+                            maxlength="480"
+                            @change="
+                                setTemplate(
+                                    l,
+                                    ($event.target as HTMLTextAreaElement).value,
+                                );
+                                saveReminderSettings();
+                            "
                             rows="4"
                             class="w-full resize-none rounded-xl bg-[#e9eaee] px-4 py-3 text-[15px] leading-relaxed transition-colors outline-none focus:bg-[#e1e3e8]"
                         />
@@ -691,6 +681,10 @@ const label = 'mb-1.5 block text-[13px] font-medium text-[#44474e]';
                             >{amount}</code
                         > <code class="rounded bg-[#f0f0f2] px-1"
                             >{invoice}</code
+                        > <code class="rounded bg-[#f0f0f2] px-1"
+                            >{count}</code
+                        > <code class="rounded bg-[#f0f0f2] px-1"
+                            >{due}</code
                         >
                     </p>
                 </div>

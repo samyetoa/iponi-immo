@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/lib/locale';
 import MSelectBar from '../MSelectBar.vue';
 import MSelectToggle from '../MSelectToggle.vue';
 import { useSelectMode } from '../useSelectMode';
@@ -143,7 +144,7 @@ const exportCsv = () => {
             shopLabel[s.status],
         ]),
     ]
-        .map((r) => r.map((c) => `"${c}"`).join(','))
+        .map((r) => r.map((c) => `"${tr(c)}"`).join(','))
         .join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
@@ -332,7 +333,7 @@ const sel = useSelectMode();
                         >
                             <span class="min-w-0 flex-1 truncate"
                                 >{{ zoneOf(s)?.name ?? s.complexName }} ·
-                                {{ s.floor }} ·
+                                {{ $tr(s.floor) }} ·
                                 <span class="tabular-nums"
                                     >{{ s.areaSqm }} m²</span
                                 ></span
@@ -363,7 +364,7 @@ const sel = useSelectMode();
                                 <dt class="text-[#737373]">
                                     {{ $t('Floor') }}
                                 </dt>
-                                <dd class="font-medium">{{ s.floor }}</dd>
+                                <dd class="font-medium">{{ $tr(s.floor) }}</dd>
                             </div>
                             <div>
                                 <dt class="text-[#737373]">{{ $t('Area') }}</dt>

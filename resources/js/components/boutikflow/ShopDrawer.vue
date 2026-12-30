@@ -34,7 +34,7 @@ const unpaid = computed(
 <template>
     <SlideOver
         :open="!!shop"
-        :title="shop ? `Shop ${shop.code}` : ''"
+        :title="shop ? $t('Shop :a', { a: String(shop.code) }) : ''"
         :subtitle="shop ? `${shop.complexName} · ${shop.floor}` : ''"
         @close="closeShopDrawer"
     >
@@ -57,11 +57,11 @@ const unpaid = computed(
                     <p class="text-[11px] text-slate-500 uppercase">
                         {{ $t('Block') }}
                     </p>
-                    <p class="font-semibold">{{ shop.block }}</p>
+                    <p class="font-semibold">{{ $tr(shop.block) }}</p>
                 </div>
                 <div class="rounded-xl bg-slate-50 p-3">
                     <p class="text-[11px] text-slate-500 uppercase">
-                        Rent / mo
+                        {{ $t('Rent / mo') }}
                     </p>
                     <p class="text-sm font-semibold tabular-nums">
                         {{ formatFCFA(shop.monthlyRent) }}
@@ -73,7 +73,7 @@ const unpaid = computed(
                     v-for="a in shop.amenities"
                     :key="a"
                     class="rounded-md bg-blue-50 px-2 py-1 text-[11px] font-medium text-bf-accent"
-                    >{{ a }}</span
+                    >{{ $tr(a) }}</span
                 >
             </div>
 
@@ -81,7 +81,7 @@ const unpaid = computed(
                 <h3
                     class="mt-6 mb-2 text-xs font-semibold tracking-wider text-slate-500 uppercase"
                 >
-                    Current tenant
+                    {{ $t('Current tenant') }}
                 </h3>
                 <div class="rounded-xl border border-slate-200 p-4">
                     <div class="flex items-center gap-3">
@@ -103,14 +103,14 @@ const unpaid = computed(
                     <p class="mt-3 text-xs text-slate-500 tabular-nums">
                         {{ $t(lease.billingCycle) }} ·
                         {{ formatDate(lease.startDate) }} →
-                        {{ formatDate(lease.endDate) }} · Deposit
+                        {{ formatDate(lease.endDate) }} · {{ $t('Deposit') }}
                         {{ formatFCFA(lease.securityDeposit) }}
                     </p>
                 </div>
                 <h3
                     class="mt-6 mb-2 text-xs font-semibold tracking-wider text-slate-500 uppercase"
                 >
-                    Payment status
+                    {{ $t('Payment status') }}
                 </h3>
                 <div
                     v-if="unpaid"
@@ -118,12 +118,12 @@ const unpaid = computed(
                 >
                     <div class="flex items-center justify-between">
                         <p class="text-sm font-medium">
-                            {{ unpaid.periodLabel }}
+                            {{ $tr(unpaid.periodLabel) }}
                         </p>
                         <span
                             class="rounded-full px-2 py-0.5 text-[11px] font-semibold"
                             :class="invoiceBadge[unpaid.status]"
-                            >{{ unpaid.status }}</span
+                            >{{ $tr(unpaid.status) }}</span
                         >
                     </div>
                     <p
@@ -132,7 +132,7 @@ const unpaid = computed(
                         {{ formatFCFA(unpaid.amountDue - unpaid.amountPaid) }}
                     </p>
                     <p class="text-xs text-slate-500 tabular-nums">
-                        due {{ formatDate(unpaid.dueDate) }}
+                        {{ $t('due') }} {{ formatDate(unpaid.dueDate) }}
                         <span
                             v-if="unpaid.daysLate"
                             class="font-semibold text-rose-600"
@@ -148,14 +148,14 @@ const unpaid = computed(
                     v-else
                     class="rounded-xl bg-emerald-50 p-4 text-sm font-medium text-emerald-700"
                 >
-                    All invoices settled. ✓
+                    {{ $t('All invoices settled.') }} ✓
                 </p>
             </template>
             <p
                 v-else
                 class="mt-6 rounded-xl border border-dashed border-slate-300 p-5 text-center text-sm text-slate-500"
             >
-                This unit is vacant and ready to be leased.
+                {{ $t('This unit is vacant and ready to be leased.') }}
             </p>
         </template>
         <template #footer>
@@ -165,7 +165,7 @@ const unpaid = computed(
                 class="w-full"
                 @click="openRentShopModal(shop.id)"
             >
-                Rent This Shop
+                {{ $t('Rent This Shop') }}
             </button>
             <button
                 v-else-if="unpaid"
@@ -173,7 +173,7 @@ const unpaid = computed(
                 class="w-full"
                 @click="openPaymentDrawer(unpaid.id)"
             >
-                Record Payment
+                {{ $t('Record Payment') }}
             </button>
         </template>
     </SlideOver>

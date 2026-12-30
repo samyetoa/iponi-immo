@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '@/lib/locale';
+import { trans } from 'laravel-vue-i18n';
 import {
     CalendarDays,
     ChevronDown,
@@ -56,9 +58,9 @@ const statusLabel = (i: Invoice) => {
     if (st === 'Paid') return 'Fully paid';
     if (st === 'Partial')
         return i.status === 'Overdue'
-            ? `Partly paid · overdue ${i.daysLate}d`
+            ? trans('Partly paid · overdue :ad', { a: String(i.daysLate) })
             : 'Partly paid';
-    if (st === 'Overdue') return `Overdue ${i.daysLate}d`;
+    if (st === 'Overdue') return trans('Overdue :ad', { a: String(i.daysLate) });
     return 'Not yet due';
 };
 const tone = (i: Invoice) =>
@@ -195,7 +197,7 @@ const receiptsOf = (i: Invoice) =>
 const dueText = (i: Invoice) => {
     if (balance(i) <= 0) return 'Settled';
     const d = daysBetween(TODAY, i.dueDate);
-    return d < 0 ? `${-d}d late` : d === 0 ? 'Due today' : `in ${d}d`;
+    return d < 0 ? trans(':ad late', { a: String(-d) }) : d === 0 ? 'Due today' : trans('in :ad', { a: String(d) });
 };
 const dueTone = (i: Invoice) =>
     balance(i) <= 0
@@ -242,7 +244,7 @@ const exportCsv = (only = false) => {
             i.status,
         ]),
     ]
-        .map((r) => r.map((c) => `"${c}"`).join(','))
+        .map((r) => r.map((c) => `"${tr(c)}"`).join(','))
         .join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
@@ -302,7 +304,7 @@ const exportCsv = (only = false) => {
                     label: 'Overdue',
                     value: formatFCFA(overdueTotal),
                     tone: 'text-rose-600',
-                    note: tabCount('Overdue') + ' invoices',
+                    note: $t(':a invoices', { a: String(tabCount('Overdue')) }),
                     onClick: () => (tab = 'Overdue'),
                 },
                 { label: 'Invoices', value: tenantInvoices.length },
@@ -408,7 +410,7 @@ const exportCsv = (only = false) => {
                                         :key="t"
                                         :value="t"
                                     >
-                                        {{ t }}
+                                        {{ $tr(t) }}
                                     </option>
                                 </select>
                             </div>
@@ -505,7 +507,7 @@ const exportCsv = (only = false) => {
                                         type="checkbox"
                                         class="bf-check"
                                         :checked="selected.has(i.id)"
-                                        :aria-label="`Select ${i.invoiceNumber}`"
+                                        :aria-label="$t('Select :a', { a: String(i.invoiceNumber) })"
                                         @change="toggleSel(i.id)"
                                     />
                                 </td>
@@ -523,7 +525,7 @@ const exportCsv = (only = false) => {
                                                 <span
                                                     class="rounded bg-slate-100 px-1.5 font-semibold text-slate-600 tabular-nums"
                                                     >{{ i.shopCode }}</span
-                                                >{{ i.periodLabel }}
+                                                >{{ $tr(i.periodLabel) }}
                                             </p>
                                         </div>
                                     </div>
@@ -536,7 +538,7 @@ const exportCsv = (only = false) => {
                                         class="mt-0.5 text-xs font-medium"
                                         :class="dueTone(i)"
                                     >
-                                        {{ dueText(i) }}
+                                        {{ $tr(dueText(i)) }}
                                     </p>
                                 </td>
                                 <td class="p-3.5 px-6">
@@ -667,7 +669,7 @@ const exportCsv = (only = false) => {
                                                                         class="font-medium"
                                                                     >
                                                                         {{
-                                                                            i.periodLabel
+                                                                            $tr(i.periodLabel)
                                                                         }}
                                                                     </dd>
                                                                 </div>
@@ -795,7 +797,7 @@ const exportCsv = (only = false) => {
                                                                         class="truncate text-slate-500"
                                                                     >
                                                                         {{
-                                                                            it.description
+                                                                            $tr(it.description)
                                                                         }}
                                                                     </dt>
                                                                     <dd
@@ -1008,7 +1010,7 @@ const exportCsv = (only = false) => {
                                                                                 <span
                                                                                     class="font-medium text-slate-700"
                                                                                     >{{
-                                                                                        r.issuedBy
+                                                                                        $tr(r.issuedBy)
                                                                                     }}</span
                                                                                 >
                                                                             </p>

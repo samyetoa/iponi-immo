@@ -224,7 +224,7 @@ const exportCsv = () => {
                             class="mt-3 flex items-center justify-between gap-2 border-t border-[#f0f0f2] pt-2.5 text-[12px] text-[#737373] tabular-nums"
                         >
                             <span class="min-w-0 truncate"
-                                >{{ r.periodLabel }} ·
+                                >{{ $tr(r.periodLabel) }} ·
                                 {{ formatDate(r.paidAt) }}</span
                             >
                             <span class="flex shrink-0 items-center gap-1.5">
@@ -251,7 +251,7 @@ const exportCsv = () => {
                         <span
                             class="mt-1.5 block truncate text-[11.5px] text-[#a3a3a3]"
                             >{{ $t('Ref') }} {{ r.referenceId }} ·
-                            {{ $t('Received by') }} {{ r.issuedBy }}</span
+                            {{ $t('Received by') }} {{ $tr(r.issuedBy) }}</span
                         >
                     </button>
 

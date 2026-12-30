@@ -374,7 +374,7 @@ const card =
                             >{{ $t('Shop') }} {{ shop.code }}</b
                         ><span
                             class="block truncate text-[12.5px] text-[#737373]"
-                            >{{ shop.complexName }} · {{ shop.floor }}</span
+                            >{{ shop.complexName }} · {{ $tr(shop.floor) }}</span
                         ></span
                     >
                 </button>
@@ -393,7 +393,7 @@ const card =
                         <span class="min-w-0"
                             ><span
                                 class="block truncate text-[14px] font-medium"
-                                >{{ o.title }}</span
+                                >{{ $tr(o.title) }}</span
                             ><span class="text-[12px] text-[#737373]">{{
                                 formatDate(o.at)
                             }}</span></span

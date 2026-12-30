@@ -124,7 +124,7 @@ const goIssue = () => {
                 >
             </div>
             <p class="mt-1.5 text-[13px] text-slate-500">
-                {{ shop.complexName }} · {{ shop.block }} · {{ shop.floor }} ·
+                {{ shop.complexName }} · {{ $tr(shop.block) }} · {{ $tr(shop.floor) }} ·
                 {{ shop.areaSqm }} m²
             </p>
         </section>
@@ -220,11 +220,11 @@ const goIssue = () => {
                         </div>
                         <div class="flex justify-between">
                             <dt class="text-slate-500">{{ $t('Block') }}</dt>
-                            <dd class="font-medium">{{ shop.block }}</dd>
+                            <dd class="font-medium">{{ $tr(shop.block) }}</dd>
                         </div>
                         <div class="flex justify-between">
                             <dt class="text-slate-500">{{ $t('Floor') }}</dt>
-                            <dd class="font-medium">{{ shop.floor }}</dd>
+                            <dd class="font-medium">{{ $tr(shop.floor) }}</dd>
                         </div>
                         <div class="flex justify-between">
                             <dt class="text-slate-500">{{ $t('Surface') }}</dt>
@@ -242,7 +242,7 @@ const goIssue = () => {
                                 v-for="a in shop.amenities"
                                 :key="a"
                                 class="rounded-full bg-slate-100 px-2.5 py-1 text-[12px] text-slate-600"
-                                >{{ a }}</span
+                                >{{ $tr(a) }}</span
                             >
                         </div>
                     </div>
@@ -267,7 +267,7 @@ const goIssue = () => {
                                 {{ i.invoiceNumber }}
                             </p>
                             <p class="text-xs text-slate-400">
-                                {{ i.periodLabel }} ·
+                                {{ $tr(i.periodLabel) }} ·
                                 {{ formatDate(i.dueDate) }}
                             </p>
                         </div>
@@ -333,7 +333,7 @@ const goIssue = () => {
                         <div class="min-w-0 flex-1">
                             <p class="truncate font-medium">{{ r.title }}</p>
                             <p class="text-xs text-slate-400">
-                                {{ r.category }} · {{ formatDate(r.at) }}
+                                {{ $tr(r.category) }} · {{ formatDate(r.at) }}
                             </p>
                         </div>
                         <span

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trans } from 'laravel-vue-i18n';
 import { users } from '../../usersData';
 import {
     Bell,
@@ -80,7 +81,7 @@ const ACTIVITY = computed(() => [
         .map((r) => ({
             i: Banknote,
             c: COLORS.green,
-            t: `Payment received · ${formatFCFA(r.amountPaid)}`,
+            t: trans('Payment received · :a', { a: formatFCFA(r.amountPaid) }),
             s: `${r.tenantContactName} · ${r.shopCode}`,
         })),
     ...state.invoices
@@ -89,8 +90,8 @@ const ACTIVITY = computed(() => [
         .map((i) => ({
             i: TriangleAlert,
             c: COLORS.red,
-            t: `${i.invoiceNumber} is overdue`,
-            s: `${getTenantById(i.tenantId)?.contactName} · ${i.daysLate} days`,
+            t: trans(':a is overdue', { a: String(i.invoiceNumber) }),
+            s: trans(':a · :b days', { a: String(getTenantById(i.tenantId)?.contactName), b: String(i.daysLate) }),
         })),
     {
         i: UserPlus,
@@ -289,7 +290,7 @@ const staff = computed(() =>
                         v-for="(l, i) in series.labels"
                         :key="i"
                         :class="i % 2 ? 'opacity-0' : ''"
-                        >{{ l }}</span
+                        >{{ $tr(l) }}</span
                     >
                 </div>
             </div>
@@ -324,7 +325,7 @@ const staff = computed(() =>
         >
             <div v-for="b in buckets" :key="b.l" class="py-2.5">
                 <div class="flex justify-between text-[15px]">
-                    <span class="font-semibold">{{ b.l }}</span
+                    <span class="font-semibold">{{ $tr(b.l) }}</span
                     ><b>{{ $t(':a FCFA', { a: String(compactFCFA(b.v)) }) }}</b>
                 </div>
                 <div
@@ -414,7 +415,7 @@ const staff = computed(() =>
                     :key="s.k"
                     :icon="s.i"
                     :color="s.c"
-                    :title="s.l"
+                    :title="$tr(s.l)"
                     :tap="false"
                     style="--row-inset: 58px"
                 >

@@ -12,6 +12,7 @@ import MPage from '../MPage.vue';
 import { AGENDA_KINDS, kindOf, useAgendaEvents } from '../agenda';
 import type { AgendaEv, AgendaKindKey } from '../agenda';
 import { openSheet, push, vibrate } from '../nav';
+import { sendReminders } from '../../reminders';
 import { TODAY, daysBetween, formatDate } from '../../shared';
 import { formatFCFA, useBoutikFlowStore } from '../../useBoutikFlowStore';
 
@@ -175,6 +176,9 @@ const pickedLabel = computed(() =>
 const wd = (d: string) =>
     at(d).toLocaleDateString(dateLocale(), { weekday: 'short' });
 
+/** Email or text the tenant about this unpaid invoice. */
+const remind = (e: AgendaEv) =>
+    sendReminders(state.invoices.filter((i) => i.id === e.go.id));
 const run = (e: AgendaEv) => {
     if (e.go.type === 'invoice') openSheet('PaySheet', { invoiceId: e.go.id });
     else if (e.go.type === 'receipt') push('MReceiptDetail', { id: e.go.id });
@@ -367,7 +371,7 @@ const stat =
                     </button>
                     <p class="min-w-0 flex-1 text-center text-[15px]">
                         <b>{{ rel(picked) ? `${$t(rel(picked))} · ` : '' }}</b
-                        ><span class="text-[#737373]">{{ pickedLabel }}</span>
+                        ><span class="text-[#737373]">{{ $tr(pickedLabel) }}</span>
                     </p>
                     <button
                         class="grid size-10 place-items-center rounded-full active:bg-black/10"
@@ -409,7 +413,7 @@ const stat =
                             <span
                                 class="flex items-center justify-between gap-3"
                                 ><span class="truncate text-[15px] font-bold">{{
-                                    e.title
+                                    $tr(e.title)
                                 }}</span
                                 ><b
                                     v-if="e.amount"
@@ -424,7 +428,7 @@ const stat =
                                     :style="{ color: kindOf(e.kind).color }"
                                     >{{ $t(kindOf(e.kind).label) }}</b
                                 >
-                                · {{ e.sub }}</span
+                                · {{ $tr(e.sub) }}</span
                             >
                         </span>
                     </button>
@@ -459,7 +463,7 @@ const stat =
                     >
                         <ChevronLeft :size="20" />
                     </button>
-                    <p class="text-[14px] tabular-nums">{{ weekLabel }}</p>
+                    <p class="text-[14px] tabular-nums">{{ $tr(weekLabel) }}</p>
                     <button
                         class="grid size-10 place-items-center rounded-full active:bg-black/10"
                         :aria-label="$t('Next week')"
@@ -509,7 +513,7 @@ const stat =
                                 <span class="min-w-0 flex-1"
                                     ><span
                                         class="block truncate text-[13px] font-medium"
-                                        >{{ e.title }}</span
+                                        >{{ $tr(e.title) }}</span
                                     ><span
                                         class="block truncate text-[11px] text-[#737373]"
                                         >{{ $t(kindOf(e.kind).label)
@@ -570,7 +574,7 @@ const stat =
                             ]"
                             :key="i"
                             class="py-1 text-[10px] font-semibold tracking-wider text-[#a3a3a3]"
-                            >{{ d }}</span
+                            >{{ $tr(d) }}</span
                         >
                         <template v-for="(c, i) in cells" :key="i">
                             <span v-if="!c" />
@@ -647,7 +651,7 @@ const stat =
                             <span class="min-w-0 flex-1">
                                 <span
                                     class="block truncate text-[15px] font-bold"
-                                    >{{ e.title }}</span
+                                    >{{ $tr(e.title) }}</span
                                 >
                                 <span
                                     class="block text-[12px] text-[#737373] tabular-nums"
@@ -656,7 +660,7 @@ const stat =
                                 >
                                 <span
                                     class="block truncate text-[12px] text-[#737373]"
-                                    >{{ e.sub }}</span
+                                    >{{ $tr(e.sub) }}</span
                                 >
                             </span>
                             <b class="shrink-0 text-[14px] tabular-nums">{{
@@ -666,13 +670,7 @@ const stat =
                         <div class="grid grid-cols-2 border-t border-[#f0f0f2]">
                             <button
                                 class="h-11 text-[13.5px] text-[#737373] active:bg-black/5"
-                                @click="
-                                    pushToast(
-                                        'Reminder sent',
-                                        `${e.title} was notified by SMS & email`,
-                                        'amber',
-                                    )
-                                "
+                                @click="remind(e)"
                             >
                                 {{ $t('Send reminder') }}
                             </button>

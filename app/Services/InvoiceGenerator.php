@@ -8,6 +8,7 @@ use App\Enums\ShopStatus;
 use App\Models\Invoice;
 use App\Models\Lease;
 use App\Models\Shop;
+use App\Support\Automation;
 use App\Support\Sequence;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +20,7 @@ use Illuminate\Support\Str;
  * A lease is billed one cycle at a time (1, 3 or 12 months). The first invoice covers the month the lease starts;
  * each next invoice starts the day after the previous one's period ends. An invoice is issued on the lease's billing
  * day (the day of the month it started, at most the 28th) of the first month of its period, and is due
- * GRACE_DAYS later. Running this late (the server was off for days) catches up on every missed invoice.
+ * a few days later ("Due in" on the Invoices page, GRACE_DAYS unless changed). Running this late (the server was off for days) catches up on every missed invoice.
  *
  * Safe to run any number of times: a period is never billed twice (unique lease + period start).
  */
@@ -157,7 +158,7 @@ class InvoiceGenerator
                 return null;
             }
 
-            $due = $issued->copy()->addDays(self::GRACE_DAYS);
+            $due = $issued->copy()->addDays(Automation::billing()['dueInDays']);
             $label = self::periodLabel($start, $months);
             $number = Sequence::invoiceNumber((int) $issued->format('Y'));
 

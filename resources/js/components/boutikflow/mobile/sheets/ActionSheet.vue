@@ -27,7 +27,7 @@ const choose = (o: Opt) => {
             v-if="title"
             class="px-6 pt-1 pb-2 text-[18px] font-semibold text-[#171717]"
         >
-            {{ title }}
+            {{ $tr(title) }}
         </p>
         <button
             v-for="o in options"
@@ -39,7 +39,7 @@ const choose = (o: Opt) => {
             ]"
             @click="choose(o)"
         >
-            {{ o.label
+            {{ $tr(o.label)
             }}<Check
                 v-if="o.selected"
                 :size="22"

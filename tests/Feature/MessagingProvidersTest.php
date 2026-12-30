@@ -59,7 +59,8 @@ class MessagingProvidersTest extends TestCase
         ])->assertRedirect();
 
         $sms = MessagingProvider::default('sms');
-        $this->assertSame('twilio', $sms->driver);
+        // Who sends is the server's configuration, not something the page can change.
+        $this->assertSame(config('services.sms.driver'), $sms->driver);
         $this->assertNull($sms->api_key);
         $this->assertSame(1, MessagingProvider::where('channel', 'sms')->where('is_default', true)->count());
 

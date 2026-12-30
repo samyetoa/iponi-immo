@@ -1,3 +1,5 @@
+import { trans, transChoice } from 'laravel-vue-i18n';
+import { tr } from '@/lib/locale';
 import { router } from '@inertiajs/vue3';
 import { dbMode } from './dbMode';
 import { computed, reactive, ref } from 'vue';
@@ -81,8 +83,8 @@ export const allocatePayment = <
     return plan;
 };
 
-/** Invoice automation. In this demo it runs while the app is open; a real deployment would use a scheduled Laravel job. */
-export const billingSettings = reactive({ auto: true, dueInDays: 10 });
+/** Automatic invoicing, as saved on the server (see automation.ts). The server also bills every night. */
+export const billingSettings = reactive({ auto: true, dueInDays: 5 });
 
 const scopedState = {
     get tenants() {
@@ -178,7 +180,8 @@ export function useBoutikFlowStore() {
         tone: ToastMessage['tone'] = 'emerald',
     ) => {
         const id = toastCounter++;
-        toasts.value.push({ id, title, description, tone });
+        // Callers pass plain English or an already translated text; both end up in the reader's language.
+        toasts.value.push({ id, title: tr(title), description: tr(description), tone });
         setTimeout(() => {
             toasts.value = toasts.value.filter((t) => t.id !== id);
         }, 4200);
@@ -508,8 +511,8 @@ export function useBoutikFlowStore() {
         // The desktop panel stays open so the next shop can be typed straight away (it shows what was added);
         // the phone sheet closes itself.
         pushToast(
-            `Shop ${newShop.code} added`,
-            `${newShop.complexName} · ${newShop.areaSqm} m² listed at ${formatFCFA(newShop.monthlyRent)}/mo`,
+            trans('Shop :a added', { a: String(newShop.code) }),
+            trans(':a · :b m² listed at :c/mo', { a: String(newShop.complexName), b: String(newShop.areaSqm), c: formatFCFA(newShop.monthlyRent) }),
             'emerald',
         );
     };
@@ -571,7 +574,7 @@ export function useBoutikFlowStore() {
         }
         pushToast(
             n
-                ? `${n} shop${n > 1 ? 's' : ''} assigned to ${zone.name}`
+                ? transChoice(':a shop assigned to :b|:a shops assigned to :b', n, { a: String(n), b: String(zone.name) })
                 : 'Nothing to move',
             n
                 ? 'Tenants, invoices and receipts followed their shop'
@@ -625,8 +628,8 @@ export function useBoutikFlowStore() {
         editingShopId.value = null;
         isAddShopModalOpen.value = false;
         pushToast(
-            `Shop ${shop.code} updated`,
-            `${shop.complexName} · ${formatFCFA(shop.monthlyRent)}/mo`,
+            trans('Shop :a updated', { a: String(shop.code) }),
+            trans(':a · :b/mo', { a: String(shop.complexName), b: formatFCFA(shop.monthlyRent) }),
             'emerald',
         );
     };
@@ -761,8 +764,8 @@ export function useBoutikFlowStore() {
             items,
         );
         pushToast(
-            `Invoice ${inv.invoiceNumber} created`,
-            `${lease.shopCode} · ${formatFCFA(inv.amountDue)} due ${inv.dueDate}`,
+            trans('Invoice :a created', { a: String(inv.invoiceNumber) }),
+            trans(':a · :b due :c', { a: String(lease.shopCode), b: formatFCFA(inv.amountDue), c: String(inv.dueDate) }),
             'emerald',
         );
         return inv;
@@ -795,12 +798,12 @@ export function useBoutikFlowStore() {
         if (!silent || n)
             pushToast(
                 n
-                    ? `${n} invoice${n > 1 ? 's' : ''} generated${silent ? ' automatically' : ''}`
+                    ? transChoice(silent ? ':a invoice generated automatically|:a invoices generated automatically' : ':a invoice generated|:a invoices generated', n, { a: String(n) })
                     : 'Nothing to generate',
                 n
                     ? silent
                         ? 'New billing period: every active subscription has its invoice'
-                        : `Issued by ${by}`
+                        : trans('Issued by :a', { a: String(by) })
                     : 'Every subscription is already billed for this period',
                 n ? 'emerald' : 'indigo',
             );
@@ -981,8 +984,8 @@ export function useBoutikFlowStore() {
         closeShopDrawer();
 
         pushToast(
-            `Lease activated for ${shop.code}`,
-            `${tenantName} subscribed at ${formatFCFA(newLease.monthlyRent)}/mo. Invoice ${invNum} issued.`,
+            trans('Lease activated for :a', { a: String(shop.code) }),
+            trans(':a subscribed at :b/mo. Invoice :c issued.', { a: String(tenantName), b: formatFCFA(newLease.monthlyRent), c: String(invNum) }),
             'indigo',
         );
         return tenantId;
@@ -1010,7 +1013,7 @@ export function useBoutikFlowStore() {
         );
         if (previousBalance === 0) {
             if (!payload.silent)
-                pushToast('Already paid', `${invoice.invoiceNumber} has no balance left`, 'amber');
+                pushToast('Already paid', trans(':a has no balance left', { a: String(invoice.invoiceNumber) }), 'amber');
             return null;
         }
         const appliedAmount = Math.min(
@@ -1097,8 +1100,8 @@ export function useBoutikFlowStore() {
         activeReceiptId.value = newReceipt.id;
 
         pushToast(
-            `Payment recorded · ${receiptNumber}`,
-            `${formatFCFA(appliedAmount)} received from ${newReceipt.tenantContactName}`,
+            trans('Payment recorded · :a', { a: String(receiptNumber) }),
+            trans(':a received from :b', { a: formatFCFA(appliedAmount), b: String(newReceipt.tenantContactName) }),
             'emerald',
         );
 
@@ -1142,8 +1145,8 @@ export function useBoutikFlowStore() {
         const total = receipts.reduce((a, r) => a + r.amountPaid, 0);
         const settled = receipts.filter((r) => r.remainingBalance === 0).length;
         pushToast(
-            `Payment recorded · ${formatFCFA(total)}`,
-            `${receipts[0]?.tenantContactName}${payload.shopId ? ` · shop ${receipts[0]?.shopCode}` : ''}: applied to ${receipts.length} invoice${receipts.length > 1 ? 's' : ''}, ${settled} fully settled`,
+            trans('Payment recorded · :a', { a: formatFCFA(total) }),
+            `${receipts[0]?.tenantContactName}${payload.shopId ? ` · ${receipts[0]?.shopCode}` : ''}: ${transChoice('applied to :a invoice, :b fully settled|applied to :a invoices, :b fully settled', receipts.length, { a: String(receipts.length), b: String(settled) })}`,
             'emerald',
         );
         return receipts;

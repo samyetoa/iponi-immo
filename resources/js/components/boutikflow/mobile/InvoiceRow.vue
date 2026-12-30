@@ -36,13 +36,13 @@ const { getTenantById } = useBoutikFlowStore();
         </template>
         <span class="block truncate text-[16.5px] font-medium">{{
             tenantView
-                ? `Shop ${inv.shopCode}`
+                ? $t('Shop :a', { a: String(inv.shopCode) })
                 : getTenantById(inv.tenantId)?.contactName
         }}</span>
         <span class="block truncate text-[13.5px] text-[#737373]">{{
-            tenantView
+            $tr(tenantView
                 ? inv.periodLabel
-                : `${inv.shopCode} · ${formatDate(inv.dueDate)}`
+                : `${inv.shopCode} · ${formatDate(inv.dueDate)}`)
         }}</span>
         <template #trailing>
             <span class="flex flex-col items-end gap-1">

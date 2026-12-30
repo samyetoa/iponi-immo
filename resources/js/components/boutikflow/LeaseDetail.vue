@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { trans } from 'laravel-vue-i18n';
+import { tr } from '@/lib/locale';
+import { trans, transChoice } from 'laravel-vue-i18n';
 import { dateLocale } from '@/lib/dateLocale';
 import {
     Banknote,
@@ -103,9 +104,9 @@ const stText = (i: (typeof invoices.value)[number]) => {
     if (st === 'Paid') return 'Fully paid';
     if (st === 'Partial')
         return i.status === 'Overdue'
-            ? `Partly paid · overdue ${i.daysLate}d`
+            ? trans('Partly paid · overdue :ad', { a: String(i.daysLate) })
             : 'Partly paid';
-    if (st === 'Overdue') return `Overdue ${i.daysLate}d`;
+    if (st === 'Overdue') return trans('Overdue :ad', { a: String(i.daysLate) });
     return 'Not yet due';
 };
 const stTone = (i: (typeof invoices.value)[number]) =>
@@ -177,12 +178,12 @@ const renewalTone = (d: string) => {
 const renewalText = (d: string) => {
     const n = daysBetween(TODAY, d);
     return n < 0
-        ? `Ended ${-n}d ago`
+        ? trans('Ended :ad ago', { a: String(-n) })
         : n === 0
           ? 'Today'
           : n <= 60
-            ? `Renew in ${n}d`
-            : `in ${human(n)}`;
+            ? trans('Renew in :ad', { a: String(n) })
+            : trans('in :a', { a: String(human(n)) });
 };
 const shopDebt = (id: string) =>
     invoices.value
@@ -195,9 +196,9 @@ const left = computed(() => daysBetween(TODAY, nearestEnd.value));
 const human = (days: number) => {
     const m = Math.floor(days / 30),
         d = days % 30;
-    return m
-        ? `${m} month${m > 1 ? 's' : ''}${d ? ` ${d} d` : ''}`
-        : `${d} day${d === 1 ? '' : 's'}`;
+    if (!m) return transChoice(':a day|:a days', d, { a: String(d) });
+    const months = transChoice(':a month|:a months', m, { a: String(m) });
+    return d ? trans(':a :b d', { a: months, b: String(d) }) : months;
 };
 
 // ── Money ──
@@ -301,14 +302,14 @@ const history = computed(() => {
     leases.value.forEach((l) => {
         ev.push({
             at: l.startDate,
-            text: `Lease started · Shop ${l.shopCode}`,
-            sub: `${l.billingCycle} billing · ${formatFCFA(l.monthlyRent)} / mo`,
+            text: trans('Lease started · Shop :a', { a: String(l.shopCode) }),
+            sub: trans(':a billing · :b / mo', { a: tr(l.billingCycle), b: formatFCFA(l.monthlyRent) }),
             color: '#0071E3',
             icon: Handshake,
         });
         ev.push({
             at: l.startDate,
-            text: `Security deposit received · Shop ${l.shopCode}`,
+            text: trans('Security deposit received · Shop :a', { a: String(l.shopCode) }),
             sub: formatFCFA(l.securityDeposit),
             color: '#34C759',
             icon: KeyRound,
@@ -316,8 +317,8 @@ const history = computed(() => {
         const n = daysBetween(TODAY, l.endDate);
         ev.push({
             at: l.endDate,
-            text: `${n < 0 ? 'Lease ended' : 'Lease ends'} · Shop ${l.shopCode}`,
-            sub: n < 0 ? `${-n} days ago` : `in ${n} days`,
+            text: trans(n < 0 ? 'Lease ended · Shop :a' : 'Lease ends · Shop :a', { a: l.shopCode }),
+            sub: n < 0 ? trans(':a days ago', { a: String(-n) }) : trans('in :a days', { a: String(n) }),
             color: '#FF9500',
             icon: Flag,
         });
@@ -325,16 +326,16 @@ const history = computed(() => {
     invoices.value.forEach((i) => {
         ev.push({
             at: i.dueDate,
-            text: `Invoice ${i.invoiceNumber} due`,
-            sub: `Shop ${i.shopCode} · ${i.periodLabel} · ${formatFCFA(i.amountDue)}`,
+            text: trans('Invoice :a due', { a: String(i.invoiceNumber) }),
+            sub: trans('Shop :a · :b · :c', { a: String(i.shopCode), b: tr(i.periodLabel), c: formatFCFA(i.amountDue) }),
             color: '#8e8e93',
             icon: FileText,
         });
         if (i.amountPaid < i.amountDue && daysBetween(i.dueDate, TODAY) > 0)
             ev.push({
                 at: TODAY,
-                text: `${i.invoiceNumber} overdue ${daysBetween(i.dueDate, TODAY)} days`,
-                sub: `${formatFCFA(i.amountDue - i.amountPaid)} still owed`,
+                text: trans(':a overdue :b days', { a: String(i.invoiceNumber), b: String(daysBetween(i.dueDate, TODAY)) }),
+                sub: trans(':a still owed', { a: formatFCFA(i.amountDue - i.amountPaid) }),
                 color: '#FF3B30',
                 icon: TriangleAlert,
             });
@@ -342,8 +343,8 @@ const history = computed(() => {
     receipts.value.forEach((r) =>
         ev.push({
             at: r.paidAt,
-            text: `Paid ${formatFCFA(r.amountPaid)}`,
-            sub: `Shop ${r.shopCode} · ${r.receiptNumber} · ${r.paymentMethod}`,
+            text: trans('Paid :a', { a: formatFCFA(r.amountPaid) }),
+            sub: trans('Shop :a · :b · :c', { a: String(r.shopCode), b: String(r.receiptNumber), c: tr(r.paymentMethod) }),
             color: '#34C759',
             icon: Banknote,
         }),
@@ -566,7 +567,7 @@ const openTenant = () => {
                 <dd
                     class="mt-1.5 text-[22px] leading-none font-semibold text-slate-900 tabular-nums"
                 >
-                    {{ human(spent) }}
+                    {{ $tr(human(spent)) }}
                 </dd>
             </div>
             <div class="border-l border-slate-200/70 px-6 py-4">
@@ -806,7 +807,7 @@ const openTenant = () => {
                                 <dt class="text-slate-500">
                                     {{ $t('Activity') }}
                                 </dt>
-                                <dd class="font-medium">{{ l.activity }}</dd>
+                                <dd class="font-medium">{{ $tr(l.activity) }}</dd>
                             </div>
                             <div>
                                 <dt class="text-slate-500">
@@ -872,7 +873,7 @@ const openTenant = () => {
                                         {{ $t(e.text) }}
                                     </p>
                                     <p class="text-[12px] text-slate-500">
-                                        {{ e.sub }}
+                                        {{ $tr(e.sub) }}
                                     </p>
                                 </div>
                             </li>
@@ -937,13 +938,13 @@ const openTenant = () => {
                                     </p>
                                 </td>
                                 <td class="p-3.5 text-slate-600">
-                                    {{ r.channel }}
+                                    {{ $tr(r.channel) }}
                                 </td>
                                 <td class="p-3.5">
                                     <span
                                         class="rounded-full px-2 py-0.5 text-[11px] font-medium"
                                         :class="levelBadge[r.level]"
-                                        >{{ r.level }}</span
+                                        >{{ $tr(r.level) }}</span
                                     >
                                 </td>
                                 <td
@@ -953,7 +954,7 @@ const openTenant = () => {
                                     {{ r.message }}
                                 </td>
                                 <td class="p-3.5 pr-6 text-slate-500">
-                                    {{ r.by }}
+                                    {{ $tr(r.by) }}
                                 </td>
                             </tr>
                         </tbody>
@@ -987,7 +988,7 @@ const openTenant = () => {
                     <p
                         class="text-[22px] leading-none font-semibold text-slate-900 tabular-nums"
                     >
-                        {{ human(spent) }}
+                        {{ $tr(human(spent)) }}
                     </p>
                     <div
                         class="mt-2 flex justify-between text-[11px] text-slate-400"
@@ -1001,10 +1002,10 @@ const openTenant = () => {
                     <p class="mt-1.5 text-[12px] text-slate-500">
                         {{
                             left < 0
-                                ? `A lease ended ${-left} days ago`
+                                ? $t('A lease ended :a days ago', { a: String(-left) })
                                 : left === 0
                                   ? 'A lease ends today'
-                                  : `Next renewal in ${human(left)}`
+                                  : $t('Next renewal in :a', { a: String(human(left)) })
                         }}
                     </p>
                 </section>

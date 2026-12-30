@@ -55,7 +55,7 @@ const field =
                 <select v-model="activityF.tenant" :class="field">
                     <option value="">{{ $t('All tenants') }}</option>
                     <option v-for="t in tenants" :key="t" :value="t">
-                        {{ t }}
+                        {{ $tr(t) }}
                     </option>
                 </select></label
             >
@@ -67,7 +67,7 @@ const field =
                 <select v-model="activityF.shop" :class="field">
                     <option value="">{{ $t('All shops') }}</option>
                     <option v-for="s in shops" :key="s" :value="s">
-                        {{ s }}
+                        {{ $tr(s) }}
                     </option>
                 </select></label
             >

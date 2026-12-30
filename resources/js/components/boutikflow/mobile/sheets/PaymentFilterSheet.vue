@@ -69,7 +69,7 @@ const label = 'mb-1.5 block text-[13px] font-medium text-[#44474e]';
                 <select id="pf-tenant" v-model="f.tenant" :class="field">
                     <option value="">{{ $t('All tenants') }}</option>
                     <option v-for="t in tenants" :key="t" :value="t">
-                        {{ t }}
+                        {{ $tr(t) }}
                     </option>
                 </select>
             </div>
@@ -78,7 +78,7 @@ const label = 'mb-1.5 block text-[13px] font-medium text-[#44474e]';
                 <select id="pf-shop" v-model="f.shop" :class="field">
                     <option value="">{{ $t('All shops') }}</option>
                     <option v-for="s in shops" :key="s" :value="s">
-                        {{ s }}
+                        {{ $tr(s) }}
                     </option>
                 </select>
             </div>

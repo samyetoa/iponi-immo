@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '@/lib/locale';
+import { trans } from 'laravel-vue-i18n';
 import BulkDeleteButton from './BulkDeleteButton.vue';
 import RowDeleteButton from './RowDeleteButton.vue';
 import { dateLocale } from '@/lib/dateLocale';
@@ -42,6 +44,7 @@ import {
     shopStatusStyle,
 } from './shared';
 import StatStrip from './StatStrip.vue';
+import { sendStatement } from './staffActions';
 import { formatFCFA, useBoutikFlowStore } from './useBoutikFlowStore';
 
 const {
@@ -192,7 +195,7 @@ const exportCsv = (only = false) => {
             t.businessName,
         ]),
     ]
-        .map((r) => r.map((c) => `"${c}"`).join(','))
+        .map((r) => r.map((c) => `"${tr(c)}"`).join(','))
         .join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
@@ -260,7 +263,7 @@ const timeline = computed(() => {
     tReceipts.value.forEach((r) =>
         ev.push({
             at: r.paidAt,
-            text: `Paid ${formatFCFA(r.amountPaid)} · ${r.receiptNumber}`,
+            text: trans('Paid :a · :b', { a: formatFCFA(r.amountPaid), b: String(r.receiptNumber) }),
             color: '#34C759',
             icon: Banknote,
         }),
@@ -268,7 +271,7 @@ const timeline = computed(() => {
     tLeases.value.forEach((l) =>
         ev.push({
             at: l.startDate,
-            text: `Lease started on ${l.shopCode}`,
+            text: trans('Lease started on :a', { a: String(l.shopCode) }),
             color: '#5856D6',
             icon: Handshake,
         }),
@@ -371,13 +374,7 @@ const payChartOptions = computed<ApexOptions>(() =>
                 <button
                     :class="btnGhost"
                     class="!rounded-xl"
-                    @click="
-                        pushToast(
-                            'Statement sent',
-                            `to ${tenant.email}`,
-                            'indigo',
-                        )
-                    "
+                    @click="sendStatement(tenant.id)"
                 >
                     <Mail class="h-4 w-4" />{{ $t('Send statement') }}
                 </button>
@@ -413,7 +410,7 @@ const payChartOptions = computed<ApexOptions>(() =>
                     </h1>
                     <span
                         class="inline-flex h-6 items-center gap-1.5 rounded-full bg-slate-100 px-2.5 text-[12px] font-medium text-slate-700"
-                        ><Tag class="h-3 w-3" />{{ tenant.category }}</span
+                        ><Tag class="h-3 w-3" />{{ $tr(tenant.category) }}</span
                     >
                     <span
                         class="inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium"
@@ -559,7 +556,7 @@ const payChartOptions = computed<ApexOptions>(() =>
                         <h3
                             class="mb-3 text-[11.5px] font-semibold tracking-[0.06em] text-slate-400 uppercase"
                         >
-                            {{ g.label }}
+                            {{ $tr(g.label) }}
                         </h3>
                         <ol>
                             <li
@@ -690,7 +687,7 @@ const payChartOptions = computed<ApexOptions>(() =>
                                         {{ s.code }}
                                     </p>
                                     <p class="text-xs text-slate-400">
-                                        {{ s.complexName }} · {{ s.floor }}
+                                        {{ s.complexName }} · {{ $tr(s.floor) }}
                                     </p>
                                 </td>
                                 <td class="p-3.5">
@@ -800,7 +797,7 @@ const payChartOptions = computed<ApexOptions>(() =>
                         type="bar"
                         height="120"
                         :options="payChartOptions"
-                        :series="[{ name: 'Paid', data: monthSeries }]"
+                        :series="[{ name: $t('Paid'), data: monthSeries }]"
                     />
                 </section>
                 <section class="py-5">
@@ -837,7 +834,7 @@ const payChartOptions = computed<ApexOptions>(() =>
                                     {{ i.invoiceNumber }}
                                 </p>
                                 <p class="mt-0.5 text-[11px] text-slate-400">
-                                    {{ i.periodLabel }} · {{ i.shopCode }}
+                                    {{ $tr(i.periodLabel) }} · {{ i.shopCode }}
                                 </p>
                             </div>
                             <span
@@ -1071,7 +1068,7 @@ const payChartOptions = computed<ApexOptions>(() =>
                                         :key="c"
                                         :value="c"
                                     >
-                                        {{ c }}
+                                        {{ $tr(c) }}
                                     </option>
                                 </select>
                             </div>
@@ -1160,7 +1157,7 @@ const payChartOptions = computed<ApexOptions>(() =>
                                     type="checkbox"
                                     class="bf-check"
                                     :checked="selected.has(t.id)"
-                                    :aria-label="`Select ${t.contactName}`"
+                                    :aria-label="$t('Select :a', { a: String(t.contactName) })"
                                     @change="toggleSel(t.id)"
                                 />
                             </td>
@@ -1224,14 +1221,14 @@ const payChartOptions = computed<ApexOptions>(() =>
                                 >
                                     <button
                                         class="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-bf-accent"
-                                        :aria-label="`Edit ${t.contactName}`"
+                                        :aria-label="$t('Edit :a', { a: String(t.contactName) })"
                                         :title="$t('Edit tenant')"
                                         @click="editId = t.id"
                                     >
                                         <Pencil class="h-4 w-4" /></button
                                     ><button
                                         class="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-bf-accent"
-                                        :aria-label="`Open ${t.contactName}`"
+                                        :aria-label="$t('Open :a', { a: String(t.contactName) })"
                                         :title="$t('Open tenant')"
                                         @click="tenantDetailId = t.id"
                                     >

@@ -39,7 +39,7 @@ defineOptions({
         <Heading
             variant="small"
             :title="$t('Update password')"
-            description="Ensure your account is using a long, random password to stay secure"
+            :description="$t('Ensure your account is using a long, random password to stay secure')"
         />
 
         <Form
@@ -103,7 +103,7 @@ defineOptions({
                     :disabled="processing"
                     data-test="update-password-button"
                 >
-                    Save
+                    {{ $t('Save') }}
                 </Button>
             </div>
         </Form>

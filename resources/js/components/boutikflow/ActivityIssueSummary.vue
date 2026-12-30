@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trans } from 'laravel-vue-i18n';
 import { CircleCheck, Clock3, MapPin, UserRound, Users } from '@lucide/vue';
 import { computed } from 'vue';
 import { formatDate } from './shared';
@@ -59,7 +60,7 @@ const stats = computed(() => [
     { k: 'Status', v: props.issue.status, pill: STATUS[props.issue.status] },
     { k: 'Severity', v: props.issue.severity, pill: SEV[props.issue.severity] },
     { k: props.issue.resolvedAt ? 'Resolved in' : 'Open for', v: `${age.value} ${age.value === 1 ? 'day' : 'days'}` },
-    { k: 'Activity', v: `${updates.value} updates · ${comments.value} notes` },
+    { k: 'Activity', v: trans(':a updates · :b notes', { a: String(updates.value), b: String(comments.value) }) },
 ]);
 </script>
 
@@ -72,7 +73,7 @@ const stats = computed(() => [
                 <h3 class="mt-0.5 truncate text-[15px] font-semibold text-slate-900">{{ issue.title }}</h3>
                 <p v-if="issue.detail" class="mt-0.5 line-clamp-2 max-w-2xl text-[12.5px] text-slate-500">{{ issue.detail }}</p>
             </div>
-            <span class="rounded-full bg-white px-2.5 py-1 text-[11.5px] font-medium text-slate-600 ring-1 ring-slate-200">{{ issue.category }}</span>
+            <span class="rounded-full bg-white px-2.5 py-1 text-[11.5px] font-medium text-slate-600 ring-1 ring-slate-200">{{ $tr(issue.category) }}</span>
         </div>
 
         <!-- Summary strip -->

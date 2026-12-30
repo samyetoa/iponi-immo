@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trans } from 'laravel-vue-i18n';
 import MSelectBar from '../MSelectBar.vue';
 import MSelectToggle from '../MSelectToggle.vue';
 import { useSelectMode } from '../useSelectMode';
@@ -104,10 +105,10 @@ const daysLeft = (l: Lease) => daysBetween(TODAY, l.endDate);
 const termLabel = (l: Lease) => {
     const n = daysLeft(l);
     return n < 0
-        ? `ended ${-n}d ago`
+        ? trans('ended :ad ago', { a: String(-n) })
         : n === 0
           ? 'ends today'
-          : `${n} days left`;
+          : trans(':a days left', { a: String(n) });
 };
 
 const activeFilters = computed(
@@ -327,7 +328,7 @@ const expandSelected = (id: string) =>
                             <span
                                 >{{ g.leases.length > 1 ? $t('Next: ') : ''
                                 }}{{ leaseProgress(nearest(g)) }}% ·
-                                {{ termLabel(nearest(g)) }}</span
+                                {{ $tr(termLabel(nearest(g))) }}</span
                             >
                             <ChevronDown
                                 :size="16"
@@ -373,7 +374,7 @@ const expandSelected = (id: string) =>
                                             ? 'font-semibold text-[#c2410c]'
                                             : 'text-[#737373]'
                                     "
-                                    >{{ termLabel(l) }}</span
+                                    >{{ $tr(termLabel(l)) }}</span
                                 >
                             </button>
                         </li>

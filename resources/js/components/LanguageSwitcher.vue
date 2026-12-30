@@ -22,7 +22,7 @@ import { currentLocale, switchLocale } from '@/lib/locale';
             :aria-pressed="currentLocale === l"
             @click="switchLocale(l)"
         >
-            {{ l }}
+            {{ $tr(l) }}
         </button>
     </div>
 </template>

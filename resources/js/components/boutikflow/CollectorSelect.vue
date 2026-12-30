@@ -29,7 +29,7 @@ watch(
         <label :class="labelCls">{{ $t('Collected by') }}</label>
         <IconField :icon="UserCheck"><select v-model="model" :class="inputCls">
             <option v-for="u in staff" :key="u.id" :value="u.id">
-                {{ u.name }} · {{ u.role }}{{ u.id === actingUser.id ? ` (${$t('me')})` : '' }}
+                {{ u.name }} · {{ $tr(u.role) }}{{ u.id === actingUser.id ? ` (${$t('me')})` : '' }}
             </option>
         </select></IconField>
     </div>

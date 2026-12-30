@@ -43,7 +43,7 @@ const card = 'overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(0,0,0,
         <div v-else class="space-y-4 px-4 pb-6">
             <select v-model="period" class="h-12 w-full rounded-xl bg-[#e9eaee] px-4 text-[16px] outline-none">
                 <option value="all">{{ $t('All months') }}</option>
-                <option v-for="p in periods" :key="p" :value="p">{{ monthLabel(p) }}</option>
+                <option v-for="p in periods" :key="p" :value="p">{{ $tr(monthLabel(p)) }}</option>
             </select>
             <div class="grid grid-cols-3 gap-3">
                 <div :class="card" class="p-3"><p class="text-[11.5px] text-[#737373]">{{ $t('Earned') }}</p><p class="text-[14px] font-bold tabular-nums">{{ formatFCFA(earned) }}</p></div>

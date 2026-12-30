@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { transChoice } from 'laravel-vue-i18n';
 import BulkDeleteButton from './BulkDeleteButton.vue';
 import RowDeleteButton from './RowDeleteButton.vue';
 import {
@@ -141,7 +142,7 @@ const markDone = () => {
     const ids = [...selected.value];
     ids.forEach((id) => setOrderStatus(id, 'Done', fail));
     pushToast(
-        `${ids.length} work order${ids.length > 1 ? 's' : ''} completed`,
+        transChoice(':a work order completed|:a work orders completed', ids.length, { a: String(ids.length) }),
         undefined,
         'emerald',
     );
@@ -260,7 +261,7 @@ const submit = () => {
             :lead="{
                 label: 'Open work orders',
                 value: open.length,
-                note: `${formatFCFA(pipeline)} estimated`,
+                note: $t(':a estimated', { a: formatFCFA(pipeline) }),
             }"
             :items="[
                 {
@@ -375,7 +376,7 @@ const submit = () => {
                                     :key="t"
                                     :value="t"
                                 >
-                                    {{ t }}
+                                    {{ $tr(t) }}
                                 </option>
                             </select>
                         </div>
@@ -390,7 +391,7 @@ const submit = () => {
                                     :key="p"
                                     :value="p"
                                 >
-                                    {{ p }}
+                                    {{ $tr(p) }}
                                 </option>
                             </select>
                         </div>
@@ -405,7 +406,7 @@ const submit = () => {
                                     :key="z"
                                     :value="z"
                                 >
-                                    {{ z }}
+                                    {{ $tr(z) }}
                                 </option>
                             </select>
                         </div>
@@ -477,7 +478,7 @@ const submit = () => {
                                         type="checkbox"
                                         class="bf-check"
                                         :checked="selected.has(w.id)"
-                                        :aria-label="`Select ${w.title}`"
+                                        :aria-label="$t('Select :a', { a: String(w.title) })"
                                         @change="toggleSel(w.id)"
                                     />
                                 </td>
@@ -492,7 +493,7 @@ const submit = () => {
                                             <p
                                                 class="mt-0.5 text-xs text-slate-400"
                                             >
-                                                {{ w.type
+                                                {{ $tr(w.type)
                                                 }}<template
                                                     v-if="w.checklist.length"
                                                 >
@@ -516,7 +517,7 @@ const submit = () => {
                                     <span
                                         class="rounded-full px-2 py-0.5 text-[11px] font-medium"
                                         :class="prioTone[w.priority]"
-                                        >{{ w.priority }}</span
+                                        >{{ $tr(w.priority) }}</span
                                     >
                                 </td>
                                 <td class="p-3.5">
@@ -680,7 +681,7 @@ const submit = () => {
                                                                         class="font-medium"
                                                                     >
                                                                         {{
-                                                                            w.type
+                                                                            $tr(w.type)
                                                                         }}
                                                                     </dd>
                                                                 </div>
@@ -845,7 +846,7 @@ const submit = () => {
                                                                                 )
                                                                             "
                                                                         />{{
-                                                                            c.label
+                                                                            $tr(c.label)
                                                                         }}</label
                                                                     >
                                                                 </li>
@@ -973,7 +974,7 @@ const submit = () => {
                                         :key="t"
                                         :value="t"
                                     >
-                                        {{ t }}
+                                        {{ $tr(t) }}
                                     </option>
                                 </select>
                             </div>
@@ -1011,7 +1012,7 @@ const submit = () => {
                                         :key="p"
                                         :value="p"
                                     >
-                                        {{ p }}
+                                        {{ $tr(p) }}
                                     </option>
                                 </select>
                             </div>

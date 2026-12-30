@@ -9,12 +9,14 @@ use App\Services\StringSanitizationService;
 use App\Support\Catalog;
 use App\Models\User;
 use App\Services\ActivityLogService;
+use App\Services\BillingNotifier;
 use App\Services\PhoneLoginCode;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
 use Inertia\Response;
 
 class TenantController extends BoutikFlowController
@@ -70,6 +72,25 @@ class TenantController extends BoutikFlowController
             ], fn ($v) => $v !== null));
         });
         $activity->record('tenant.updated', "Updated tenant {$tenant->displayName()}", $tenant);
+
+        return back();
+    }
+
+    /** Send the tenant what they were billed, paid and still owe, by email or SMS. */
+    public function statement(Request $request, BillingNotifier $notifier, ActivityLogService $activity, Tenant $tenant): RedirectResponse
+    {
+        abort_unless($request->user()->hasPermission('Record payments'), 403);
+        $tenant->load('user', 'leases.shop');
+        abort_unless(
+            $request->user()->isAdministrator() || $tenant->leases->contains(fn ($l) => $request->user()->canAccessZone($l->shop->zone_id)),
+            403,
+        );
+
+        $channel = $notifier->sendStatement($tenant);
+        if ($channel) {
+            $activity->record('tenant.statement', "Sent a statement to {$tenant->displayName()}", $tenant);
+        }
+        Inertia::flash('statement', ['name' => $tenant->displayName(), 'channel' => $channel]);
 
         return back();
     }

@@ -20,6 +20,7 @@ import {
 } from './shared';
 import PaginationComponent from './PaginationComponent.vue';
 import StatStrip from './StatStrip.vue';
+import { sendReminders } from './reminders';
 import { formatFCFA, useBoutikFlowStore } from './useBoutikFlowStore';
 
 const props = defineProps<{
@@ -52,6 +53,8 @@ type Ev = {
     tenantId?: string;
     shopCode?: string;
     run: () => void;
+    /** Unpaid invoices: remind the tenant by email or SMS. */
+    remind?: () => void;
     action: string;
 };
 
@@ -135,6 +138,7 @@ const all = computed<Ev[]>(() => {
             amount: bal,
             tenantId: i.tenantId,
             shopCode: i.shopCode,
+            remind: () => sendReminders([i]),
             run: () => openPaymentDrawer(i.id),
             action: 'Record Payment',
         });
@@ -499,7 +503,7 @@ const syncCalendar = () => {
                     v-if="k.color"
                     class="h-2 w-2 rounded-full"
                     :style="{ background: k.color }"
-                />{{ k.label
+                />{{ $tr(k.label)
                 }}<span class="text-[11px] tabular-nums opacity-60">{{
                     kindCount(k.k as 'all' | Kind)
                 }}</span>
@@ -542,9 +546,9 @@ const syncCalendar = () => {
                         class="mb-3 flex items-baseline justify-between gap-3 px-1"
                     >
                         <p class="text-[15px]">
-                            {{ rel(picked) ? `${rel(picked)} · ` : ''
+                            {{ $tr(rel(picked) ? `${rel(picked)} · ` : '')
                             }}<span class="text-slate-500">{{
-                                pickedLabel
+                                $tr(pickedLabel)
                             }}</span>
                         </p>
                         <p
@@ -563,7 +567,7 @@ const syncCalendar = () => {
                         >
                             <span
                                 class="w-14 shrink-0 pt-3.5 text-right text-[11.5px] font-medium text-slate-500"
-                                >{{ kindOf(e.kind).short }}</span
+                                >{{ $tr(kindOf(e.kind).short) }}</span
                             >
                             <span class="relative w-3 shrink-0">
                                 <span
@@ -593,7 +597,7 @@ const syncCalendar = () => {
                                 >
                                     <span
                                         class="truncate text-[14.5px] font-medium"
-                                        >{{ e.title }}</span
+                                        >{{ $tr(e.title) }}</span
                                     >
                                     <b
                                         v-if="e.amount"
@@ -607,8 +611,8 @@ const syncCalendar = () => {
                                     <span
                                         class="font-semibold"
                                         :style="{ color: kindOf(e.kind).color }"
-                                        >{{ kindOf(e.kind).label }}</span>·
-                                    {{ e.sub }}
+                                        >{{ $tr(kindOf(e.kind).label) }}</span>·
+                                    {{ $tr(e.sub) }}
                                 </span>
                             </button>
                         </li>
@@ -654,7 +658,7 @@ const syncCalendar = () => {
                         >
                             <ChevronLeft class="h-4 w-4" />
                         </button>
-                        <p class="text-[14px] tabular-nums">{{ weekLabel }}</p>
+                        <p class="text-[14px] tabular-nums">{{ $tr(weekLabel) }}</p>
                         <button
                             type="button"
                             class="grid h-9 w-9 place-items-center rounded-xl hover:bg-slate-900/[0.06]"
@@ -713,10 +717,10 @@ const syncCalendar = () => {
                                     <span class="min-w-0 flex-1"
                                         ><span
                                             class="block truncate text-[13px]"
-                                            >{{ e.title }}</span
+                                            >{{ $tr(e.title) }}</span
                                         ><span
                                             class="block truncate text-[10.5px] text-slate-500"
-                                            >{{ kindOf(e.kind).label
+                                            >{{ $tr(kindOf(e.kind).label)
                                             }}<template v-if="e.amount">
                                                 ·
                                                 {{
@@ -770,7 +774,7 @@ const syncCalendar = () => {
                                 v-for="(d, i) in weekdayInitials"
                                 :key="i"
                                 class="py-1 text-[10px] font-semibold tracking-wider text-slate-400 uppercase"
-                                >{{ d }}</span
+                                >{{ $tr(d) }}</span
                             >
                             <template v-for="(c, i) in cells" :key="i">
                                 <span v-if="!c" />
@@ -823,7 +827,7 @@ const syncCalendar = () => {
                             ><span
                                 class="h-2 w-2 rounded-full"
                                 :style="{ background: k.color }"
-                            />{{ k.label }}</span
+                            />{{ $tr(k.label) }}</span
                         >
                     </div>
                 </section>
@@ -852,16 +856,16 @@ const syncCalendar = () => {
                             <span class="min-w-0 flex-1">
                                 <span
                                     class="block truncate text-[15px] font-medium"
-                                    >{{ e.title }}</span
+                                    >{{ $tr(e.title) }}</span
                                 >
                                 <span
                                     class="block text-xs text-slate-500 tabular-nums"
                                     >{{ formatDate(e.date) }} ·
-                                    {{ kindOf(e.kind).label }}</span
+                                    {{ $tr(kindOf(e.kind).label) }}</span
                                 >
                                 <span
                                     class="block truncate text-xs text-slate-500"
-                                    >{{ e.sub }}</span
+                                    >{{ $tr(e.sub) }}</span
                                 >
                                 <b class="mt-1 block text-sm tabular-nums">{{
                                     formatFCFA(e.amount ?? 0)
@@ -872,13 +876,7 @@ const syncCalendar = () => {
                             <button
                                 type="button"
                                 class="h-10 text-[13px] text-slate-500 hover:bg-slate-50"
-                                @click="
-                                    pushToast(
-                                        'Reminder sent',
-                                        `${e.title} was notified by SMS & email`,
-                                        'amber',
-                                    )
-                                "
+                                @click="e.remind?.()"
                             >
                                 {{ $t('Send reminder') }}
                             </button>
@@ -948,7 +946,7 @@ const syncCalendar = () => {
                             v-for="(d, i) in weekdayInitials"
                             :key="i"
                             class="py-1 text-[9px] font-semibold tracking-wider text-slate-400 uppercase"
-                            >{{ d }}</span
+                            >{{ $tr(d) }}</span
                         >
                         <template v-for="(c, i) in cells" :key="i">
                             <span v-if="!c" />
@@ -1021,7 +1019,7 @@ const syncCalendar = () => {
                                 />
                                 <span class="min-w-0 flex-1"
                                     ><span class="block truncate text-[13px]">{{
-                                        e.title
+                                        $tr(e.title)
                                     }}</span
                                     ><span
                                         class="block truncate text-[11px] text-slate-500 tabular-nums"

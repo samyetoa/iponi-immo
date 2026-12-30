@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trans } from 'laravel-vue-i18n';
 import { ChevronDown, Search, X } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import MPage from '../MPage.vue';
@@ -46,9 +47,9 @@ const statusLabel = (i: Invoice) => {
     if (st === 'Paid') return 'Fully paid';
     if (st === 'Partial')
         return i.status === 'Overdue'
-            ? `Partly paid · overdue ${i.daysLate}d`
+            ? trans('Partly paid · overdue :ad', { a: String(i.daysLate) })
             : 'Partly paid';
-    if (st === 'Overdue') return `Overdue ${i.daysLate}d`;
+    if (st === 'Overdue') return trans('Overdue :ad', { a: String(i.daysLate) });
     return 'Not yet due';
 };
 const statusColor = (i: Invoice) => {
@@ -67,7 +68,7 @@ const fill = (i: Invoice) => (i.amountPaid > 0 ? Math.max(4, pct(i)) : 0);
 const dueText = (i: Invoice) => {
     if (balance(i) <= 0) return 'Settled';
     const d = daysBetween(TODAY, i.dueDate);
-    return d < 0 ? `${-d}d late` : d === 0 ? 'Due today' : `due in ${d}d`;
+    return d < 0 ? trans(':ad late', { a: String(-d) }) : d === 0 ? 'Due today' : trans('due in :ad', { a: String(d) });
 };
 const receiptsOf = (i: Invoice) =>
     tenantReceipts.value
@@ -214,7 +215,7 @@ const rate = computed(() =>
                                         class="rounded bg-[#f0f0f2] px-1.5 font-semibold text-[#525252]"
                                         >{{ i.shopCode }}</b
                                     >
-                                    {{ i.periodLabel }}</span
+                                    {{ $tr(i.periodLabel) }}</span
                                 >
                             </span>
                             <span class="flex shrink-0 flex-col items-end">
@@ -382,7 +383,7 @@ const rate = computed(() =>
                                     class="flex justify-between gap-3"
                                 >
                                     <dt class="text-[#737373]">
-                                        {{ it.description }}
+                                        {{ $tr(it.description) }}
                                     </dt>
                                     <dd
                                         class="shrink-0 font-medium tabular-nums"

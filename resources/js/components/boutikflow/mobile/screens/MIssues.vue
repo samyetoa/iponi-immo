@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/lib/locale';
 import MSelectBar from '../MSelectBar.vue';
 import MSelectToggle from '../MSelectToggle.vue';
 import { useSelectMode } from '../useSelectMode';
@@ -159,7 +160,7 @@ const exportCsv = () => {
             r.resolvedAt ?? '',
         ]),
     ]
-        .map((r) => r.map((c) => `"${c ?? ''}"`).join(','))
+        .map((r) => r.map((c) => `"${tr(c ?? '')}"`).join(','))
         .join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));

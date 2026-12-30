@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trans } from 'laravel-vue-i18n';
 import { router } from '@inertiajs/vue3';
 import { Banknote, ChevronRight, LoaderCircle, Search } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
@@ -82,7 +83,7 @@ const openPay = () => {
 const submitPay = () => {
     const a = Number(amount.value);
     if (!Number.isInteger(a) || a < 1 || a > props.summary.balance) {
-        payError.value = `Enter an amount between 1 and ${props.summary.balance}.`;
+        payError.value = trans('Enter an amount between 1 and :a.', { a: String(props.summary.balance) });
         return;
     }
     if (processing.value) return;
@@ -214,7 +215,7 @@ const progress = computed(() =>
                         :class="tab === t[0] ? 'text-slate-900' : 'text-slate-500 hover:text-slate-800'"
                         @click="tab = t[0]"
                     >
-                        {{ $t(t[1]) }}<span class="rounded-full bg-slate-100 px-1.5 text-[11px] tabular-nums">{{ t[2] }}</span>
+                        {{ $t(t[1]) }}<span class="rounded-full bg-slate-100 px-1.5 text-[11px] tabular-nums">{{ $tr(t[2]) }}</span>
                         <span v-if="tab === t[0]" class="absolute inset-x-3 -bottom-px h-0.5 rounded-full bg-bf-accent" />
                     </button>
                 </div>

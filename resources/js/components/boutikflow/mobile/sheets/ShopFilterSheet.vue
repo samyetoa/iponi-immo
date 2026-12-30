@@ -55,7 +55,7 @@ const field =
                 </p>
                 <div class="flex flex-wrap gap-2">
                     <button
-                        v-for="z in [{ id: '', name: 'All zones' }, ...zones]"
+                        v-for="z in [{ id: '', name: $t('All zones') }, ...zones]"
                         :key="z.id"
                         :class="[chip, shopF.complex === z.id ? on : off]"
                         @click="shopF.complex = z.id"

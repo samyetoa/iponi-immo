@@ -24,24 +24,24 @@ const dash = computed(
             <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-2">
                     <p class="text-[12.5px] font-semibold text-[#737373]">
-                        {{ label }}
+                        {{ $tr(label) }}
                     </p>
                     <span
                         v-if="pill"
                         class="rounded-full bg-[#0071e3]/10 px-2 py-0.5 text-[11px] font-semibold text-[#0071e3]"
-                        >{{ pill }}</span
+                        >{{ $tr(pill) }}</span
                     >
                 </div>
                 <p
                     class="mt-1 text-[28px] leading-9 font-bold tracking-tight break-words tabular-nums"
                 >
-                    {{ value }}
+                    {{ $tr(value) }}
                 </p>
                 <p
                     v-if="context"
                     class="mt-0.5 text-[12.5px] leading-4 break-words text-[#737373]"
                 >
-                    {{ context }}
+                    {{ $tr(context) }}
                 </p>
             </div>
             <div
@@ -71,7 +71,7 @@ const dash = computed(
                 </svg>
                 <span
                     class="absolute inset-0 grid place-items-center text-[15px] font-bold tabular-nums"
-                    >{{ ring }}%</span
+                    >{{ $tr(ring) }}%</span
                 >
             </div>
         </div>
@@ -85,13 +85,13 @@ const dash = computed(
         >
             <div v-for="f in facts" :key="f.label" class="min-w-0 px-3 py-2.5">
                 <dt class="truncate text-[11px] text-[#737373]">
-                    {{ f.label }}
+                    {{ $tr(f.label) }}
                 </dt>
                 <dd
                     class="truncate text-[13.5px] font-bold tabular-nums"
                     :style="f.tone ? { color: f.tone } : {}"
                 >
-                    {{ f.value }}
+                    {{ $tr(f.value) }}
                 </dd>
             </div>
         </dl>

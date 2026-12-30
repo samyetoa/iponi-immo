@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trans } from 'laravel-vue-i18n';
 import { router } from '@inertiajs/vue3';
 import { ChevronLeft } from '@lucide/vue';
 import { computed, ref } from 'vue';
@@ -41,7 +42,7 @@ const submit = () => {
     error.value = '';
     if (!picked.value.size) return (error.value = 'Select at least one month.');
     if (paying.value < 1 || !Number.isInteger(paying.value)) return (error.value = 'Enter the amount paid.');
-    if (paying.value > owed.value) return (error.value = `The amount is above what is owed (${owed.value}).`);
+    if (paying.value > owed.value) return (error.value = trans('The amount is above what is owed (:a).', { a: String(owed.value) }));
     busy.value = true;
     const total = paying.value;
     router.post(

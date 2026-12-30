@@ -440,7 +440,7 @@ const off = 'text-slate-600 hover:bg-slate-100 hover:text-slate-900';
                                     <span
                                         v-if="c.badge"
                                         class="flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-[#FF3B30] px-1 text-[10px] leading-none font-semibold text-white tabular-nums"
-                                        >{{ c.badge }}</span
+                                        >{{ $tr(c.badge) }}</span
                                     >
                                     <span
                                         v-if="c.tag"
@@ -507,7 +507,7 @@ const off = 'text-slate-600 hover:bg-slate-100 hover:text-slate-900';
                         >
                         <span class="truncate text-xs text-slate-500">{{
                             role === 'manager'
-                                ? actingUser.role
+                                ? $tr(actingUser.role)
                                 : $t('Tenant')
                         }}</span>
                     </div>
@@ -560,7 +560,7 @@ const off = 'text-slate-600 hover:bg-slate-100 hover:text-slate-900';
                 <span
                     v-if="c.badge"
                     class="flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-[#FF3B30] px-1 text-[10px] leading-none font-semibold text-white tabular-nums"
-                    >{{ c.badge }}</span
+                    >{{ $tr(c.badge) }}</span
                 >
                 <span
                     v-if="c.tag"

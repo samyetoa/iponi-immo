@@ -50,6 +50,10 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(Login::class, function (Login $event): void {
             if ($event->user instanceof User) {
                 $event->user->forceFill(['last_seen_at' => now()])->saveQuietly();
+                // Sessions opened under an older number are signed out (see EnsureAccountActive).
+                if (request()->hasSession()) {
+                    request()->session()->put('session_version', (int) $event->user->session_version);
+                }
                 // Keep the sign-in (when, from where) for the tenant's login log.
                 app(ActivityLogService::class)->record('auth.login', 'Signed in', null, [], $event->user);
             }

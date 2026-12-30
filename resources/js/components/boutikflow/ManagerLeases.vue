@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '@/lib/locale';
+import { trans } from 'laravel-vue-i18n';
 import BulkDeleteButton from './BulkDeleteButton.vue';
 import RowDeleteButton from './RowDeleteButton.vue';
 import {
@@ -133,10 +135,10 @@ const daysLeft = (l: Lease) => daysBetween(TODAY, l.endDate);
 const termLabel = (l: Lease) => {
     const n = daysLeft(l);
     return n < 0
-        ? `ended ${-n}d ago`
+        ? trans('ended :ad ago', { a: String(-n) })
         : n === 0
           ? 'ends today'
-          : `${n} days left`;
+          : trans(':a days left', { a: String(n) });
 };
 
 const { leaseDetailId: detailId } = useBoutikFlowStore();
@@ -196,7 +198,7 @@ const exportCsv = (only = false) => {
             l.status,
         ]),
     ]
-        .map((r) => r.map((c) => `"${c}"`).join(','))
+        .map((r) => r.map((c) => `"${tr(c)}"`).join(','))
         .join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
@@ -402,7 +404,7 @@ const exportCsv = (only = false) => {
                                         :key="c"
                                         :value="c"
                                     >
-                                        {{ c }}
+                                        {{ $tr(c) }}
                                     </option>
                                 </select>
                             </div>
@@ -467,7 +469,7 @@ const exportCsv = (only = false) => {
                                         type="checkbox"
                                         class="bf-check"
                                         :checked="selected.has(g.id)"
-                                        :aria-label="`Select ${tenantName(g.leases[0]!)}`"
+                                        :aria-label="$t('Select :a', { a: String(tenantName(g.leases[0]!)) })"
                                         @change="toggleSel(g.id)"
                                     />
                                 </td>
@@ -531,7 +533,7 @@ const exportCsv = (only = false) => {
                                                 ? $t('Next: ')
                                                 : ''
                                         }}{{ leaseProgress(nearest(g)) }}% ·
-                                        {{ termLabel(nearest(g)) }}
+                                        {{ $tr(termLabel(nearest(g))) }}
                                     </p>
                                 </td>
                                 <td
@@ -564,7 +566,7 @@ const exportCsv = (only = false) => {
                                     />
                                     <button
                                         class="grid h-8 w-8 place-items-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-bf-accent"
-                                        :aria-label="`Open subscription ${tenantName(g.leases[0]!)}`"
+                                        :aria-label="$t('Open subscription :a', { a: String(tenantName(g.leases[0]!)) })"
                                         :title="$t('Open subscription')"
                                         @click="detailId = g.leases[0]!.id"
                                     >
@@ -690,7 +692,7 @@ const exportCsv = (only = false) => {
                                                                         : 'text-slate-500'
                                                                 "
                                                                 >{{
-                                                                    termLabel(l)
+                                                                    $tr(termLabel(l))
                                                                 }}</span
                                                             >
                                                             <button

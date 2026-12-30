@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { trans } from 'laravel-vue-i18n';
+import { tr } from '@/lib/locale';
 import { Download, Search, X } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import AvatarInitialsComponent from '../../AvatarInitialsComponent.vue';
@@ -275,11 +277,11 @@ const collectionOpts = computed<ApexOptions>(() =>
 );
 const collectionSeries = computed(() => [
     {
-        name: 'Collected',
+        name: trans('Collected'),
         type: 'column',
         data: year.value.map((m) => m.collected),
     },
-    { name: 'Billed', type: 'line', data: year.value.map((m) => m.billed) },
+    { name: trans('Billed'), type: 'line', data: year.value.map((m) => m.billed) },
 ]);
 const agingOpts = computed<ApexOptions>(() =>
     baseOptions({
@@ -305,7 +307,7 @@ const agingOpts = computed<ApexOptions>(() =>
             padding: { top: -8, bottom: -6, left: 0, right: 0 },
         },
         xaxis: {
-            categories: ['Outstanding'],
+            categories: [trans('Outstanding')],
             labels: { show: false },
             ...axisBase,
         },
@@ -318,7 +320,7 @@ const agingOpts = computed<ApexOptions>(() =>
     }),
 );
 const agingSeries = computed(() =>
-    aging.value.map((a) => ({ name: a.label, data: [a.amount] })),
+    aging.value.map((a) => ({ name: tr(a.label), data: [a.amount] })),
 );
 const statementOpts = computed<ApexOptions>(() =>
     baseOptions({
@@ -380,13 +382,13 @@ const statementOpts = computed<ApexOptions>(() =>
     }),
 );
 const statementSeries = computed(() => [
-    { name: 'Paid', type: 'column', data: statements.value.map((s) => s.paid) },
+    { name: trans('Paid'), type: 'column', data: statements.value.map((s) => s.paid) },
     {
-        name: 'Outstanding',
+        name: trans('Outstanding'),
         type: 'column',
         data: statements.value.map((s) => Math.max(0, s.balance)),
     },
-    { name: 'Rate', type: 'line', data: statements.value.map((s) => s.rate) },
+    { name: trans('Rate'), type: 'line', data: statements.value.map((s) => s.rate) },
 ]);
 const statementWidth = computed(() =>
     Math.max(300, statements.value.length * 46),
@@ -430,7 +432,7 @@ const exportCsv = () => {
                     s.rate + '%',
                 ]);
     const csv = [head, ...rows]
-        .map((r) => r.map((c) => `"${c}"`).join(','))
+        .map((r) => r.map((c) => `"${tr(c)}"`).join(','))
         .join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));

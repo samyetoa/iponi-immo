@@ -58,126 +58,15 @@ const CHECKLISTS: Partial<Record<OpType, string[]>> = {
 };
 
 export const workOrders = reactive<WorkOrder[]>([]);
-// True once the list comes from the database; the phone layout still runs on in-memory sample orders.
-let dbBacked = false;
+/** The phone screens load the list themselves: they set this to load it again after every save. */
+let refresh: (() => void) | null = null;
+export const onOrdersSaved = (reload: (() => void) | null) => {
+    refresh = reload;
+};
 
 /** Replace the list with the work orders from the database. */
 export const hydrateOperations = (rows: WorkOrder[]) => {
-    dbBacked = true;
     workOrders.splice(0, workOrders.length, ...rows);
-};
-
-const shift = (days: number) => {
-    const d = new Date(`${TODAY}T00:00:00`);
-    d.setDate(d.getDate() + days);
-    return d.toISOString().slice(0, 10);
-};
-
-/** Sample work orders for the phone layout (in memory only). Does nothing once database orders are loaded. */
-export const seedOperations = (shopIds: string[]) => {
-    if (dbBacked || workOrders.length || !shopIds.length) return;
-    const pick = (i: number) => shopIds[i % shopIds.length];
-    const rows: [
-        OpType,
-        string,
-        Priority,
-        OpStatus,
-        string,
-        number,
-        number,
-        number,
-    ][] = [
-        [
-            'Repair',
-            'Fix water leak under the sink',
-            'High',
-            'In progress',
-            'Hydro Services',
-            0,
-            35000,
-            -3,
-        ],
-        [
-            'Maintenance',
-            'Replace flickering ceiling tubes',
-            'Medium',
-            'Scheduled',
-            'ElectroPro',
-            1,
-            18000,
-            2,
-        ],
-        [
-            'Security',
-            'Replace jammed shutter lock',
-            'Urgent',
-            'Open',
-            '',
-            2,
-            25000,
-            -1,
-        ],
-        [
-            'Inspection',
-            'Quarterly unit inspection',
-            'Low',
-            'Scheduled',
-            'In-house',
-            3,
-            0,
-            6,
-        ],
-        [
-            'Cleaning',
-            'Deep clean before re-letting',
-            'Low',
-            'Done',
-            'CleanCo',
-            4,
-            12000,
-            -9,
-        ],
-        [
-            'Move-out',
-            'Move-out walkthrough',
-            'Medium',
-            'Open',
-            'In-house',
-            5,
-            0,
-            1,
-        ],
-        [
-            'Repair',
-            'Patch crack in back wall',
-            'Medium',
-            'Done',
-            'BatiFix',
-            6,
-            60000,
-            -15,
-        ],
-    ];
-    rows.forEach(([type, title, priority, status, vendor, i, cost, due], n) => {
-        workOrders.push({
-            id: `wo-${n + 1}`,
-            shopId: pick(i),
-            type,
-            title,
-            notes: '',
-            priority,
-            status,
-            vendor,
-            cost,
-            scheduledFor: shift(due),
-            createdAt: shift(due - 4),
-            completedAt: status === 'Done' ? shift(due) : undefined,
-            checklist: (CHECKLISTS[type] ?? []).map((label, k) => ({
-                label,
-                done: status === 'Done' || (k < 1 && status === 'In progress'),
-            })),
-        });
-    });
 };
 
 /** Save to the database; on error the page reloads the stored data. */
@@ -187,13 +76,14 @@ const persist = (
     data: Record<string, unknown>,
     onError: (m: string) => void,
 ) =>
-    dbBacked &&
     router[method](url, data as never, {
         preserveScroll: true,
         async: true,
+        onSuccess: () => refresh?.(),
         onError: (e) => {
             onError(Object.values(e)[0] ?? 'Something went wrong');
             router.reload();
+            refresh?.();
         },
     });
 

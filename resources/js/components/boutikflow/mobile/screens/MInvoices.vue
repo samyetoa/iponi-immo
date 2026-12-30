@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trans } from 'laravel-vue-i18n';
 import MSelectBar from '../MSelectBar.vue';
 import MSelectToggle from '../MSelectToggle.vue';
 import { useSelectMode } from '../useSelectMode';
@@ -67,9 +68,9 @@ const statusLabel = (i: Invoice) => {
     if (st === 'Paid') return 'Fully paid';
     if (st === 'Partial')
         return i.status === 'Overdue'
-            ? `Partly paid · overdue ${i.daysLate}d`
+            ? trans('Partly paid · overdue :ad', { a: String(i.daysLate) })
             : 'Partly paid';
-    if (st === 'Overdue') return `Overdue ${i.daysLate}d`;
+    if (st === 'Overdue') return trans('Overdue :ad', { a: String(i.daysLate) });
     return 'Not yet due';
 };
 const statusColor = (i: Invoice) => {
@@ -92,7 +93,7 @@ const pct = (i: Invoice) =>
 const dueText = (i: Invoice) => {
     if (balance(i) <= 0) return 'Settled';
     const d = daysBetween(TODAY, i.dueDate);
-    return d < 0 ? `${-d}d late` : d === 0 ? 'Due today' : `due in ${d}d`;
+    return d < 0 ? trans(':ad late', { a: String(-d) }) : d === 0 ? 'Due today' : trans('due in :ad', { a: String(d) });
 };
 
 const inTab = (i: Invoice, t: PayTab) =>
@@ -265,7 +266,7 @@ const sel = useSelectMode();
                                 <span
                                     class="block truncate text-[12.5px] text-[#737373]"
                                     >{{ i.shopCode }} · {{ i.invoiceNumber }} ·
-                                    {{ i.periodLabel }}</span
+                                    {{ $tr(i.periodLabel) }}</span
                                 >
                             </span>
                             <span class="flex shrink-0 flex-col items-end">
@@ -409,7 +410,7 @@ const sel = useSelectMode();
                                     class="flex justify-between gap-3"
                                 >
                                     <dt class="text-[#737373]">
-                                        {{ it.description }}
+                                        {{ $tr(it.description) }}
                                     </dt>
                                     <dd
                                         class="shrink-0 font-medium tabular-nums"

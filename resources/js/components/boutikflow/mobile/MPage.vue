@@ -108,7 +108,7 @@ watchEffect(() => {
                 <span
                     class="min-w-0 truncate text-[16px] leading-5 font-semibold transition-colors"
                     :class="overImage ? 'text-white' : 'text-[#171717]'"
-                    >{{ userName }}</span
+                    >{{ $tr(userName) }}</span
                 >
             </button>
             <h2
@@ -117,7 +117,7 @@ watchEffect(() => {
                 :class="index > 0 ? 'pl-1' : 'pl-3'"
                 :style="{ opacity: showTitle ? 1 : 0 }"
             >
-                {{ title }}
+                {{ $tr(title) }}
             </h2>
             <div
                 class="m-trailing flex items-center"

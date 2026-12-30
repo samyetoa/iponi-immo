@@ -18,6 +18,8 @@ export type ActivityEvent = {
 </script>
 
 <script setup lang="ts">
+import { tr } from '@/lib/locale';
+import { trans, transChoice } from 'laravel-vue-i18n';
 import {
     Banknote,
     CalendarDays,
@@ -181,10 +183,10 @@ const toggle = (e: Ev) => {
 const ago = (iso: string) => {
     const n = daysBetween(iso, TODAY);
     return n === 0
-        ? 'today'
+        ? trans('today')
         : n > 0
-          ? `${n} day${n > 1 ? 's' : ''} ago`
-          : `in ${-n} day${n < -1 ? 's' : ''}`;
+          ? transChoice(':a day ago|:a days ago', n, { a: String(n) })
+          : transChoice('in :a day|in :a days', -n, { a: String(-n) });
 };
 const selected = ref<Set<string>>(new Set());
 const allKeys = computed(() => filtered.value.map(key));
@@ -264,7 +266,7 @@ const exportCsv = (onlySelected = false) => {
             e.ref,
         ]),
     ]
-        .map((r) => r.map((c) => `"${c}"`).join(','))
+        .map((r) => r.map((c) => `"${tr(c)}"`).join(','))
         .join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
@@ -410,7 +412,7 @@ const exportCsv = (onlySelected = false) => {
                         v-if="k.color"
                         class="h-2 w-2 rounded-full"
                         :style="{ background: k.color }"
-                    />{{ k.label }}
+                    />{{ $tr(k.label) }}
                     <span
                         class="rounded-full bg-slate-100 px-1.5 text-[11px] tabular-nums"
                         >{{
@@ -473,7 +475,7 @@ const exportCsv = (onlySelected = false) => {
                                         :key="t"
                                         :value="t"
                                     >
-                                        {{ t }}
+                                        {{ $tr(t) }}
                                     </option>
                                 </select>
                             </div>
@@ -499,7 +501,7 @@ const exportCsv = (onlySelected = false) => {
                                         :key="t"
                                         :value="t"
                                     >
-                                        {{ t }}
+                                        {{ $tr(t) }}
                                     </option>
                                 </select>
                             </div>
@@ -591,7 +593,7 @@ const exportCsv = (onlySelected = false) => {
                                         type="checkbox"
                                         class="bf-check"
                                         :checked="selected.has(key(e))"
-                                        :aria-label="`Select ${e.ref}`"
+                                        :aria-label="$t('Select :a', { a: String(e.ref) })"
                                         @change="toggleSel(e)"
                                     />
                                 </td>
@@ -607,7 +609,7 @@ const exportCsv = (onlySelected = false) => {
                                             <p
                                                 class="font-medium text-slate-900"
                                             >
-                                                {{ e.title }}
+                                                {{ $tr(e.title) }}
                                             </p>
                                             <p
                                                 class="text-xs text-slate-400 tabular-nums"
@@ -624,7 +626,7 @@ const exportCsv = (onlySelected = false) => {
                                             size="sm"
                                             variant="soft"
                                         /><span class="text-slate-700">{{
-                                            e.who
+                                            $tr(e.who)
                                         }}</span>
                                     </div>
                                 </td>
@@ -676,10 +678,10 @@ const exportCsv = (onlySelected = false) => {
                                                             <span
                                                                 class="font-medium text-slate-900"
                                                                 >{{
-                                                                    e.title
+                                                                    $tr(e.title)
                                                                 }}</span
                                                             >
-                                                            · {{ e.who }} ·
+                                                            · {{ $tr(e.who) }} ·
                                                             <span
                                                                 class="tabular-nums"
                                                                 >{{
@@ -728,9 +730,9 @@ const exportCsv = (onlySelected = false) => {
                                                                                     ),
                                                                             }"
                                                                         />{{
-                                                                            labelOf(
+                                                                            $tr(labelOf(
                                                                                 e.kind,
-                                                                            )
+                                                                            ))
                                                                         }}
                                                                     </dd>
                                                                 </div>
@@ -792,9 +794,9 @@ const exportCsv = (onlySelected = false) => {
                                                                         class="font-medium"
                                                                     >
                                                                         {{
-                                                                            ago(
+                                                                            $tr(ago(
                                                                                 e.at,
-                                                                            )
+                                                                            ))
                                                                         }}
                                                                     </dd>
                                                                 </div>
@@ -992,7 +994,7 @@ const exportCsv = (onlySelected = false) => {
                                                             <p
                                                                 class="mt-3 text-[11.5px] leading-snug text-slate-500"
                                                             >
-                                                                {{ labelOf(e.kind) }}
+                                                                {{ $tr(labelOf(e.kind)) }}
                                                             </p>
                                                         </div>
                                                         <div class="rounded-xl border border-slate-100 bg-white p-4">

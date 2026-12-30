@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Http\Controllers\Manager\UserController;
 use App\Models\User;
+use App\Support\Automation;
 use App\Support\Catalog;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Http\Request;
@@ -75,6 +76,9 @@ class HandleInertiaRequests extends Middleware
                 // What their role allows, so the menus only offer what the server accepts.
                 'permissions' => array_values(array_filter(RolesAndPermissionsSeeder::PERMISSIONS, fn (string $p) => $request->user()->hasPermission($p))),
             ] : null,
+            // Automatic invoicing and reminders, as saved by an administrator.
+            'automation' => fn () => $request->user() && ! $request->user()->isTenant()
+                ? ['billing' => Automation::billing(), 'reminders' => [...Automation::reminders(), 'templates' => (object) Automation::reminders()['templates']]] : null,
             // Administrators only: staff a payment can be recorded for (the "Collected by" field).
             'dbStaff' => fn () => $request->user()?->isAdministrator() ? Catalog::collectors() : null,
             'dbCollectorLog' => fn () => $request->user() && ! $request->user()->isTenant() ? Catalog::collectorLog($request->user()) : null,

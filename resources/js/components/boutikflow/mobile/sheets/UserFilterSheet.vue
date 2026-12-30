@@ -54,7 +54,7 @@ const off = 'bg-white shadow-[0_0_0_1px_rgba(0,0,0,.08)]';
                         :class="[chip, usrF.role === r.name ? on : off]"
                         @click="usrF.role = r.name"
                     >
-                        {{ r.name }}
+                        {{ $tr(r.name) }}
                     </button>
                 </div>
             </section>

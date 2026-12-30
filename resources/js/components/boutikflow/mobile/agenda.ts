@@ -1,3 +1,5 @@
+import { trans } from 'laravel-vue-i18n';
+import { tr } from '@/lib/locale';
 import { computed } from 'vue';
 import { useBoutikFlowStore } from '../useBoutikFlowStore';
 import { TODAY } from '../shared';
@@ -53,7 +55,7 @@ export function useAgendaEvents() {
                 date: i.dueDate.slice(0, 10),
                 kind: i.dueDate.slice(0, 10) < TODAY ? 'overdue' : 'due',
                 title: getTenantById(i.tenantId)?.contactName ?? '',
-                sub: `Shop ${i.shopCode} · ${i.invoiceNumber} · ${i.periodLabel}`,
+                sub: trans('Shop :a · :b · :c', { a: String(i.shopCode), b: String(i.invoiceNumber), c: tr(i.periodLabel) }),
                 amount: bal,
                 tenantId: i.tenantId,
                 shopCode: i.shopCode,
@@ -67,7 +69,7 @@ export function useAgendaEvents() {
                 date: r.paidAt.slice(0, 10),
                 kind: 'paid',
                 title: r.tenantContactName,
-                sub: `Shop ${r.shopCode} · ${r.receiptNumber}`,
+                sub: trans('Shop :a · :b', { a: String(r.shopCode), b: String(r.receiptNumber) }),
                 amount: r.amountPaid,
                 tenantId: r.tenantId,
                 shopCode: r.shopCode,
@@ -82,7 +84,7 @@ export function useAgendaEvents() {
                 date: l.endDate,
                 kind: 'lease_end',
                 title: t,
-                sub: `Shop ${l.shopCode} · lease expires`,
+                sub: trans('Shop :a · lease expires', { a: String(l.shopCode) }),
                 tenantId: l.tenantId,
                 shopCode: l.shopCode,
                 action: 'Open Shop',
@@ -93,7 +95,7 @@ export function useAgendaEvents() {
                 date: l.startDate,
                 kind: 'lease_start',
                 title: t,
-                sub: `Shop ${l.shopCode} · lease begins`,
+                sub: trans('Shop :a · lease begins', { a: String(l.shopCode) }),
                 tenantId: l.tenantId,
                 shopCode: l.shopCode,
                 action: 'Open Shop',

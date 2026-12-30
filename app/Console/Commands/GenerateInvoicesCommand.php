@@ -5,8 +5,8 @@ namespace App\Console\Commands;
 use App\Services\ActivityLogService;
 use App\Services\BillingNotifier;
 use App\Services\InvoiceGenerator;
+use App\Support\Automation;
 use Illuminate\Console\Command;
-use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 
 class GenerateInvoicesCommand extends Command
@@ -19,7 +19,13 @@ class GenerateInvoicesCommand extends Command
     {
         $today = $this->option('date') ? Carbon::parse($this->option('date')) : now();
 
-        $created = $generator->run($today);
+        // Automatic invoicing can be switched off on the Invoices page; statuses are still brought up to date.
+        if (Automation::billing()['auto']) {
+            $created = $generator->run($today);
+        } else {
+            $created = [];
+            $generator->refreshStatuses($today);
+        }
 
         foreach ($created as $invoice) {
             $invoice->loadMissing('lease.shop', 'lease.tenant');

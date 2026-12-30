@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trans } from 'laravel-vue-i18n';
 import {
     Calendar,
     ChartPie,
@@ -98,7 +99,7 @@ const allGroups = computed<{ h: string; items: Item[] }[]>(() => [
             {
                 icon: Calendar,
                 title: 'Agenda',
-                value: `${unpaid.value} to collect`,
+                value: trans(':a to collect', { a: String(unpaid.value) }),
                 run: () => push('MAgenda'),
             },
             {
@@ -128,7 +129,7 @@ const allGroups = computed<{ h: string; items: Item[] }[]>(() => [
                 icon: FileText,
                 title: 'Invoices',
                 value: overdue.value
-                    ? `${overdue.value} overdue`
+                    ? trans(':a overdue', { a: String(overdue.value) })
                     : String(state.invoices.length),
                 alert: overdue.value > 0,
                 run: () => push('MInvoices'),
@@ -239,7 +240,7 @@ const tap = (fn: () => void) => {
                         >{{ actingUser.name }}</span
                     >
                     <span class="block truncate text-[13px] text-[#737373]">{{
-                        actingUser.title || actingUser.role
+                        $tr(actingUser.title || actingUser.role)
                     }}</span>
                 </span>
                 <ChevronRight :size="20" class="shrink-0 text-[#a3a3a3]" />

@@ -1,4 +1,5 @@
 import { trans, transChoice } from 'laravel-vue-i18n';
+import { tr } from '@/lib/locale';
 import type { DocSpec, Section } from './engine';
 import { money } from './engine';
 
@@ -39,6 +40,9 @@ interface Inv {
     dueDate: string;
     amountDue: number;
     amountPaid: number;
+    status: string;
+    daysLate: number;
+    createdAt?: string;
     items: { description: string; amount: number }[];
 }
 interface Ten {
@@ -46,6 +50,7 @@ interface Ten {
     contactName: string;
     category: string;
     email: string;
+    phone: string;
     joinedDate: string;
 }
 interface Lse {
@@ -55,6 +60,10 @@ interface Lse {
     complexName: string;
     tenantId: string;
     monthlyRent: number;
+    billingCycle: string;
+    securityDeposit: number;
+    activity?: string | null;
+    startDate: string;
     endDate: string;
 }
 interface Shp {
@@ -193,6 +202,85 @@ export const receiptSpecs = (d: AppData, receipts: Rec[], currency: string): Doc
             signatures: [trans('Received by'), trans('Tenant')],
         } satisfies DocSpec;
     });
+};
+
+/** One invoice, like InvoicePdf on the server. */
+export const invoiceSpec = (d: AppData, inv: Inv, app: { currency: string; grace?: number; penalty?: number }): DocSpec => {
+    const m = (n: number) => money(n, app.currency);
+    const tenant = d.tenants.find((t) => t.id === inv.tenantId);
+    const lease = d.leases.find((l) => l.id === inv.leaseId);
+    const shop = d.shops.find((s) => s.code === inv.shopCode && s.complexId === inv.complexId);
+    const due = balance(inv);
+
+    return {
+        doc: 'invoice',
+        title: trans('INVOICE'),
+        number: inv.invoiceNumber,
+        badge: [trans(inv.status).toUpperCase(), inv.status === 'Paid' ? 'green' : inv.status === 'Overdue' ? 'red' : 'amber'],
+        meta: [
+            ...(inv.createdAt ? [[trans('Issue date'), fmtDate(inv.createdAt)] as [string, string]] : []),
+            [trans('Due date'), fmtDate(inv.dueDate)],
+            [trans('Billing period'), tr(inv.periodLabel)],
+            [trans('Amount due'), m(inv.amountDue)],
+        ],
+        from: { name: d.company, lines: [trans('Zone: :name', { name: inv.complexName })] },
+        to: { heading: trans('Bill to'), name: tenant?.contactName ?? '', lines: [tenant?.email ?? '', tenant?.phone ?? '', sinceOf(tenant) ?? ''].filter(Boolean) },
+        facts: [
+            [trans('Shop'), inv.shopCode],
+            ...(shop ? [[trans('Surface'), `${shop.areaSqm} m2`] as [string, string]] : []),
+            ...(lease ? [[trans('Billing cycle'), trans(lease.billingCycle)], [trans('Monthly rent'), m(lease.monthlyRent)]] as [string, string][] : []),
+        ],
+        columns: [[trans('Description'), 6, 'left'], [trans('Amount'), 2, 'right']],
+        rows: inv.items.map((i) => [tr(i.description), m(i.amount)]),
+        summary: [
+            [trans('Subtotal'), m(inv.amountDue), false],
+            ...(inv.amountPaid > 0 ? [[trans('Amount paid'), `- ${m(inv.amountPaid)}`, false] as [string, string, boolean]] : []),
+            [due > 0 ? trans('Balance due') : trans('Balance'), m(due), true],
+        ],
+        sections: [paymentsSection(d, inv, m), openInvoicesSection(d, inv, m)],
+        notes: [
+            [trans('Payment instructions'), trans('Pay by cash to your zone manager, by Mobile Money or by bank transfer. Quote the invoice number :number as the payment reference. A payment receipt is issued automatically as soon as your payment is recorded.', { number: inv.invoiceNumber })],
+            [trans('Late payment'), trans('Invoices are payable by :due. After a grace period of :grace days, a late fee of :penalty% may apply to the outstanding balance. Reminders are sent until the invoice is settled.', { due: fmtDate(inv.dueDate), grace: String(app.grace ?? 0), penalty: String(app.penalty ?? 0) })],
+        ],
+        signatures: [trans('Issued by'), trans('Received by tenant')],
+    };
+};
+
+/** The terms of one subscription: who rents which shop, for how much and until when. */
+export const leaseSpec = (d: AppData, lease: Lse, app: { currency: string; grace?: number; penalty?: number }): DocSpec => {
+    const m = (n: number) => money(n, app.currency);
+    const tenant = d.tenants.find((t) => t.id === lease.tenantId);
+    const shop = d.shops.find((s) => s.id === lease.shopId);
+    const months = lease.billingCycle === 'Yearly' ? 12 : lease.billingCycle === 'Quarterly' ? 3 : 1;
+
+    return {
+        doc: 'subscription',
+        title: trans('SUBSCRIPTION'),
+        number: trans('Shop :a', { a: lease.shopCode }),
+        meta: [
+            [trans('Start date'), fmtDate(lease.startDate)],
+            [trans('End date'), fmtDate(lease.endDate)],
+            [trans('Billing cycle'), trans(lease.billingCycle)],
+        ],
+        from: { name: d.company, lines: [trans('Zone: :name', { name: lease.complexName })] },
+        to: { heading: trans('Tenant'), name: tenant?.contactName ?? '', lines: [tenant?.email ?? '', tenant?.phone ?? '', sinceOf(tenant) ?? ''].filter(Boolean) },
+        facts: [
+            [trans('Shop'), `${lease.shopCode} - ${lease.complexName}`],
+            ...(shop ? [[trans('Surface'), `${shop.areaSqm} m2`] as [string, string]] : []),
+            ...(lease.activity ? [[trans('Business activity'), lease.activity] as [string, string]] : []),
+        ],
+        columns: [[trans('Description'), 6, 'left'], [trans('Amount'), 2, 'right']],
+        rows: [
+            [trans('Monthly rent'), m(lease.monthlyRent)],
+            [trans('Security deposit'), m(lease.securityDeposit)],
+        ],
+        summary: [[trans('Rent per invoice'), m(lease.monthlyRent * months), true]],
+        notes: [
+            [trans('Late payment'), trans('After a grace period of :grace days, a late fee of :penalty% may apply to the unpaid amount.', { grace: String(app.grace ?? 0), penalty: String(app.penalty ?? 0) })],
+            [trans('Caution deposit'), trans('The caution is refundable: it is returned when the subscription ends and the shop is left in good condition, less the cost of any damage.')],
+        ],
+        signatures: [trans('Landlord'), trans('Tenant')],
+    };
 };
 
 /** Shop occupation by zone, like OccupancyPdf on the server. */

@@ -33,7 +33,7 @@ const user = computed(() => page.props.auth.user);
         <Heading
             variant="small"
             :title="$t('Profile')"
-            description="Update your name and email address"
+            :description="$t('Update your name and email address')"
         />
 
         <Form

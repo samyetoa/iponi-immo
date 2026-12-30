@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/lib/locale';
 import { trans } from 'laravel-vue-i18n';
 import { dateLocale } from '@/lib/dateLocale';
 import {
@@ -283,7 +284,7 @@ const priceHistory = computed<Price[]>(() => {
         .map((o) => ({
             at: o.from,
             rent: o.rent,
-            reason: `New tenant · ${o.name}`,
+            reason: trans('New tenant · :a', { a: String(o.name) }),
         }));
     // the shop's current list price, when it differs from what the occupant signed at
     const last = pts.at(-1);
@@ -361,14 +362,14 @@ const priceOptions = computed<ApexOptions>(() =>
         },
         tooltip: {
             x: { format: 'dd MMM yyyy' },
-            y: { formatter: (v: number) => `${formatFCFA(v)} / month` },
+            y: { formatter: (v: number) => trans(':a / month', { a: formatFCFA(v) }) },
         },
     }),
 );
 
 // ── Collectors log (follows the zone's rent-collection manager) ──
 const userName = (id: string) =>
-    users.find((u) => u.id === id)?.name ?? 'Unassigned';
+    users.find((u) => u.id === id)?.name ?? trans('Unassigned');
 const collectors = computed(() =>
     zone.value ? collectorsOf(zone.value.id) : [],
 );
@@ -406,15 +407,15 @@ const log = computed<Log[]>(() => {
     occupants.value.forEach((o) => {
         out.push({
             at: o.from,
-            text: `${o.name} moved in`,
-            sub: `${formatFCFA(o.rent)} / month`,
+            text: trans(':a moved in', { a: String(o.name) }),
+            sub: trans(':a / month', { a: formatFCFA(o.rent) }),
             color: '#0071E3',
             icon: DoorOpen,
         });
         if (o.to)
             out.push({
                 at: o.to,
-                text: `${o.name} moved out`,
+                text: trans(':a moved out', { a: String(o.name) }),
                 sub: o.reason,
                 color: '#FF9500',
                 icon: Flag,
@@ -425,7 +426,7 @@ const log = computed<Log[]>(() => {
         .forEach((p) =>
             out.push({
                 at: p.at,
-                text: `Rent ${p.delta > 0 ? 'raised' : 'lowered'} to ${formatFCFA(p.rent)}`,
+                text: trans(p.delta > 0 ? 'Rent raised to :a' : 'Rent lowered to :a', { a: formatFCFA(p.rent) }),
                 sub: `${p.delta > 0 ? '+' : ''}${formatFCFA(p.delta)} (${p.pct > 0 ? '+' : ''}${p.pct}%) · ${p.reason}`,
                 color: '#FF9500',
                 icon: Banknote,
@@ -434,8 +435,8 @@ const log = computed<Log[]>(() => {
     collectors.value.forEach((c) =>
         out.push({
             at: c.from,
-            text: `${userName(c.userId)} became collector`,
-            sub: c.to ? `until ${formatDate(c.to)}` : 'current collector',
+            text: trans(':a became collector', { a: String(userName(c.userId)) }),
+            sub: c.to ? trans('until :a', { a: formatDate(c.to) }) : 'current collector',
             color: '#5856D6',
             icon: UserCheck,
         }),
@@ -443,15 +444,15 @@ const log = computed<Log[]>(() => {
     shopReports.value.forEach((x) => {
         out.push({
             at: x.at,
-            text: `Problem reported: ${x.title}`,
-            sub: `${x.category} · ${x.severity} · by ${userName(x.reportedBy)}`,
+            text: trans('Problem reported: :a', { a: String(x.title) }),
+            sub: trans(':a · :b · by :c', { a: tr(x.category), b: tr(x.severity), c: String(userName(x.reportedBy)) }),
             color: '#FF3B30',
             icon: TriangleAlert,
         });
         if (x.resolvedAt)
             out.push({
                 at: x.resolvedAt,
-                text: `Resolved: ${x.title}`,
+                text: trans('Resolved: :a', { a: String(x.title) }),
                 sub: x.category,
                 color: '#34C759',
                 icon: ClipboardList,
@@ -460,7 +461,7 @@ const log = computed<Log[]>(() => {
     receipts.value.forEach((r) =>
         out.push({
             at: r.paidAt,
-            text: `Rent received ${formatFCFA(r.amountPaid)}`,
+            text: trans('Rent received :a', { a: formatFCFA(r.amountPaid) }),
             sub: `${r.receiptNumber} · ${r.tenantContactName}`,
             color: '#34C759',
             icon: Banknote,
@@ -469,7 +470,7 @@ const log = computed<Log[]>(() => {
     invoices.value.forEach((i) =>
         out.push({
             at: i.dueDate,
-            text: `Invoice ${i.invoiceNumber} due`,
+            text: trans('Invoice :a due', { a: String(i.invoiceNumber) }),
             sub: `${i.periodLabel} · ${formatFCFA(i.amountDue)}`,
             color: '#8e8e93',
             icon: FileText,
@@ -586,7 +587,7 @@ const openTenant = (id: string | null) => {
                 <p
                     class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-slate-500"
                 >
-                    <span>{{ shop.block }}</span><span>{{ shop.floor }}</span
+                    <span>{{ $tr(shop.block) }}</span><span>{{ $tr(shop.floor) }}</span
                     ><span class="tabular-nums">{{ shop.areaSqm }} m²</span>
                     <span v-if="tenant" class="font-medium text-slate-700">{{
                         $t('Occupied by :a', { a: String(tenant.contactName) })
@@ -734,7 +735,7 @@ const openTenant = (id: string | null) => {
                                     >
                                     <span
                                         class="shrink-0 font-medium text-slate-900 tabular-nums"
-                                        >{{ human(r.days) }}</span
+                                        >{{ $tr(human(r.days)) }}</span
                                     >
                                 </li>
                             </ul>
@@ -794,7 +795,7 @@ const openTenant = (id: string | null) => {
                                                 }}
                                                 ·
                                                 {{
-                                                    human(
+                                                    $tr(human(
                                                         Math.max(
                                                             0,
                                                             daysBetween(
@@ -802,7 +803,7 @@ const openTenant = (id: string | null) => {
                                                                 o.to ?? TODAY,
                                                             ),
                                                         ),
-                                                    )
+                                                    ))
                                                 }}</span
                                             ></span
                                         ></span
@@ -975,9 +976,9 @@ const openTenant = (id: string | null) => {
                                         "
                                     >
                                         {{
-                                            p.delta
+                                            $tr(p.delta
                                                 ? `${p.delta > 0 ? '+' : ''}${formatFCFA(p.delta)} (${p.pct > 0 ? '+' : ''}${p.pct}%)`
-                                                : 'First price'
+                                                : 'First price')
                                         }}
                                     </td>
                                     <td class="p-3.5 pr-6 text-slate-600">
@@ -1049,7 +1050,7 @@ const openTenant = (id: string | null) => {
                                 </td>
                                 <td class="p-3.5 text-slate-600 tabular-nums">
                                     {{
-                                        human(
+                                        $tr(human(
                                             Math.max(
                                                 0,
                                                 daysBetween(
@@ -1057,7 +1058,7 @@ const openTenant = (id: string | null) => {
                                                     c.to ?? TODAY,
                                                 ),
                                             ),
-                                        )
+                                        ))
                                     }}
                                 </td>
                                 <td class="p-3.5 pr-6">
@@ -1216,7 +1217,7 @@ const openTenant = (id: string | null) => {
                                         {{ $t(e.text) }}
                                     </p>
                                     <p class="text-[12px] text-slate-500">
-                                        {{ e.sub }}
+                                        {{ $tr(e.sub) }}
                                     </p>
                                 </div>
                             </li>
@@ -1254,11 +1255,11 @@ const openTenant = (id: string | null) => {
                         </div>
                         <div class="flex justify-between">
                             <dt class="text-slate-500">{{ $t('Block') }}</dt>
-                            <dd class="font-medium">{{ shop.block }}</dd>
+                            <dd class="font-medium">{{ $tr(shop.block) }}</dd>
                         </div>
                         <div class="flex justify-between">
                             <dt class="text-slate-500">{{ $t('Floor') }}</dt>
-                            <dd class="font-medium">{{ shop.floor }}</dd>
+                            <dd class="font-medium">{{ $tr(shop.floor) }}</dd>
                         </div>
                         <div class="flex justify-between">
                             <dt class="text-slate-500">
@@ -1296,7 +1297,7 @@ const openTenant = (id: string | null) => {
                                 {{ $t('Total occupied') }}
                             </dt>
                             <dd class="font-medium tabular-nums">
-                                {{ human(occupiedDays) }}
+                                {{ $tr(human(occupiedDays)) }}
                             </dd>
                         </div>
                     </dl>
@@ -1305,7 +1306,7 @@ const openTenant = (id: string | null) => {
                             v-for="a in shop.amenities"
                             :key="a"
                             class="rounded-lg bg-slate-100 px-2 py-0.5 text-[11.5px] font-medium text-slate-700"
-                            >{{ a }}</span
+                            >{{ $tr(a) }}</span
                         >
                         <span
                             v-if="!shop.amenities.length"

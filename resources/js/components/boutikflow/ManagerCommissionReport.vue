@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { trans } from 'laravel-vue-i18n';
+import { dateLocale } from '@/lib/dateLocale';
 import { router } from '@inertiajs/vue3';
 import { ArrowRight, Search } from '@lucide/vue';
 import type { ApexOptions } from 'apexcharts';
@@ -51,7 +53,7 @@ const pct = (a: number, b: number) => (b ? Math.min(100, Math.round((a / b) * 10
 const typeLabel = (t: string | null) => (t === 'owner' ? 'Proprietor' : t === 'manager' ? 'App manager' : 'Administrator');
 // Charts ignore the period filter: they always show the trend over the whole history.
 const last = computed(() => props.months.slice(-12));
-const shortMonth = (k: string) => new Date(`${k}-01T00:00:00`).toLocaleDateString(undefined, { month: 'short', year: '2-digit' });
+const shortMonth = (k: string) => new Date(`${k}-01T00:00:00`).toLocaleDateString(dateLocale(), { month: 'short', year: '2-digit' });
 const yearly = computed(() => {
     const by = new Map<string, { commission: number; paid: number; rents: number }>();
     for (const m of props.months) {
@@ -92,9 +94,9 @@ const chartOptions = computed<ApexOptions>(() =>
     }),
 );
 const series = computed(() => [
-    { name: 'Paid', data: points.value.map((p) => p.paid) },
-    { name: 'Unpaid', data: points.value.map((p) => Math.max(0, p.commission - p.paid)) },
-    { name: 'Commission rate', data: points.value.map((p) => p.rate) },
+    { name: trans('Paid'), data: points.value.map((p) => p.paid) },
+    { name: trans('Unpaid'), data: points.value.map((p) => Math.max(0, p.commission - p.paid)) },
+    { name: trans('Commission rate'), data: points.value.map((p) => p.rate) },
 ]);
 const top = computed(() => rows.value[0]);
 </script>
@@ -143,7 +145,7 @@ const top = computed(() => rows.value[0]);
             <div class="flex w-full flex-wrap gap-2 sm:w-auto">
                 <select v-model="period" :class="inputCls" class="sm:w-48">
                     <option value="all">{{ $t('All time') }}</option>
-                    <option v-for="p in periods" :key="p" :value="p">{{ monthLabel(p) }}</option>
+                    <option v-for="p in periods" :key="p" :value="p">{{ $tr(monthLabel(p)) }}</option>
                 </select>
                 <div class="relative w-full sm:w-64">
                     <Search class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />

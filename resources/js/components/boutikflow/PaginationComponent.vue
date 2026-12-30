@@ -60,7 +60,7 @@ const pageItems = computed<(number | '…')[]>(() => {
             <span class="font-medium text-slate-800 tabular-nums"
                 >{{ first }}–{{ last }}</span
             >
-            of <span class="tabular-nums">{{ totalItems }}</span>
+            {{ $t('of') }} <span class="tabular-nums">{{ totalItems }}</span>
         </p>
 
         <!-- Pages -->
@@ -103,7 +103,7 @@ const pageItems = computed<(number | '…')[]>(() => {
                     type="button"
                     @click="go(item)"
                     :aria-current="currentPage === item ? 'page' : undefined"
-                    :aria-label="`Page ${item}`"
+                    :aria-label="$t('Page :a', { a: String(item) })"
                     class="grid h-8 min-w-8 place-items-center rounded-[0.75rem] px-2 text-[12.5px] tabular-nums transition-colors"
                     :class="
                         currentPage === item

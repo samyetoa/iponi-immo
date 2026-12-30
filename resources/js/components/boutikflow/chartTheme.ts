@@ -1,3 +1,4 @@
+import { tr } from '@/lib/locale';
 import type { ApexOptions } from 'apexcharts';
 import { isDark } from './mobile/theme';
 
@@ -33,7 +34,7 @@ const MONTHS = [
     'Dec',
 ];
 export const monthLabel = (ym: string) =>
-    `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(2, 4)}`;
+    `${tr(MONTHS[Number(ym.slice(5, 7)) - 1])} ${ym.slice(2, 4)}`;
 
 /** Shared Apple-style chart defaults; pass overrides to merge on top. */
 const baseOptionsRaw = (extra: ApexOptions = {}): ApexOptions => ({
@@ -41,6 +42,9 @@ const baseOptionsRaw = (extra: ApexOptions = {}): ApexOptions => ({
         fontFamily: 'inherit',
         toolbar: { show: false },
         background: 'transparent',
+        // Month names on date axes, in the language of the page.
+        locales: [{ name: 'app', options: { months: MONTHS.map(tr), shortMonths: MONTHS.map(tr) } }],
+        defaultLocale: 'app',
         foreColor: isDark.value ? 'rgba(235,235,245,.55)' : '#6e6e73',
         animations: { enabled: true, speed: 500 },
         ...extra.chart,

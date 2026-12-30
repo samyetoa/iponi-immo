@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trans } from 'laravel-vue-i18n';
 import {
     ChevronDown,
     ExternalLink,
@@ -49,7 +50,7 @@ const figures = (z: Zone) => {
 const removeZone = (z: Zone) => {
     if (shopsOf(z).length)
         return pushToast('Cannot delete zone', 'Move or delete its shops first.', 'amber');
-    if (!window.confirm(`Delete zone "${z.name}"?`)) return;
+    if (!window.confirm(trans('Delete zone ":a"?', { a: String(z.name) }))) return;
     const i = allZones.findIndex((x) => x.id === z.id);
     if (i >= 0) allZones.splice(i, 1);
     router.delete(`/zones/${z.id}`, {

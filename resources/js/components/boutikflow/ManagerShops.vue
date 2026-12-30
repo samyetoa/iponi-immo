@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from '@/lib/locale';
 import BulkDeleteButton from './BulkDeleteButton.vue';
 import RowDeleteButton from './RowDeleteButton.vue';
 import {
@@ -209,7 +210,7 @@ const exportCsv = (only = false) => {
             shopStatusStyle[s.status].label,
         ]),
     ]
-        .map((r) => r.map((c) => `"${c}"`).join(','))
+        .map((r) => r.map((c) => `"${tr(c)}"`).join(','))
         .join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
@@ -286,14 +287,14 @@ const exportCsv = (only = false) => {
             :lead="{
                 label: 'Monthly rent roll',
                 value: formatFCFA(rented),
-                note: `of ${formatFCFA(potential)}`,
+                note: $t('of :a', { a: formatFCFA(potential) }),
             }"
             :items="[
                 { label: 'Total shops', value: state.shops.length },
                 {
                     label: 'Occupancy',
                     value: pctOcc + '%',
-                    note: `${occupied} let`,
+                    note: $t(':a let', { a: String(occupied) }),
                 },
                 {
                     label: 'Available',
@@ -463,7 +464,7 @@ const exportCsv = (only = false) => {
                                         :key="f"
                                         :value="f"
                                     >
-                                        {{ f }}
+                                        {{ $tr(f) }}
                                     </option>
                                 </select>
                             </div>
@@ -563,7 +564,7 @@ const exportCsv = (only = false) => {
                                         type="checkbox"
                                         class="bf-check"
                                         :checked="selected.has(s.id)"
-                                        :aria-label="`Select ${s.code}`"
+                                        :aria-label="$t('Select :a', { a: String(s.code) })"
                                         @change="toggleSel(s.id)"
                                     />
                                 </td>
@@ -609,7 +610,7 @@ const exportCsv = (only = false) => {
                                     </p>
                                     <p class="text-xs text-slate-400">
                                         {{ zoneOf(s)?.town ?? '—' }} ·
-                                        {{ s.floor }}
+                                        {{ $tr(s.floor) }}
                                     </p>
                                 </td>
                                 <td
@@ -638,7 +639,7 @@ const exportCsv = (only = false) => {
                                         <button
                                             type="button"
                                             class="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-bf-accent"
-                                            :aria-label="`Edit ${s.code}`"
+                                            :aria-label="$t('Edit :a', { a: String(s.code) })"
                                             :title="$t('Edit shop')"
                                             @click="openEditShop(s.id)"
                                         >
@@ -646,7 +647,7 @@ const exportCsv = (only = false) => {
                                         ><button
                                             type="button"
                                             class="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-bf-accent"
-                                            :aria-label="`Open ${s.code}`"
+                                            :aria-label="$t('Open :a', { a: String(s.code) })"
                                             :title="$t('Open shop')"
                                             @click="detailId = s.id"
                                         >
@@ -691,7 +692,7 @@ const exportCsv = (only = false) => {
                                                             {{
                                                                 s.complexName
                                                             }}
-                                                            · {{ s.floor }}
+                                                            · {{ $tr(s.floor) }}
                                                         </p>
                                                         <div class="flex gap-2">
                                                             <button
@@ -797,7 +798,7 @@ const exportCsv = (only = false) => {
                                                                         class="font-medium"
                                                                     >
                                                                         {{
-                                                                            s.floor
+                                                                            $tr(s.floor)
                                                                         }}
                                                                     </dd>
                                                                 </div>
@@ -1105,7 +1106,7 @@ const exportCsv = (only = false) => {
                         >
                     </div>
                     <p class="text-xs text-slate-500">
-                        {{ s.complexName }} · {{ s.floor }}
+                        {{ s.complexName }} · {{ $tr(s.floor) }}
                     </p>
                     <div class="mt-4 flex justify-between text-sm">
                         <span class="text-slate-500 tabular-nums"

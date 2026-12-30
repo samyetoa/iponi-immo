@@ -25,7 +25,7 @@ const idx = computed(() =>
             :class="o.k === modelValue ? 'text-[#0071e3]' : 'text-[#737373]'"
             @click="(vibrate(4), emit('update:modelValue', o.k))"
         >
-            {{ o.l
+            {{ $tr(o.l)
             }}<span
                 v-if="o.n !== undefined"
                 class="ml-1.5 text-[12px] tabular-nums"

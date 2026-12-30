@@ -152,7 +152,7 @@ const label = 'mb-1 block text-[12.5px] font-medium text-[#737373]';
                 <div v-for="(r, i) in imported" :key="i" class="rounded-xl p-3" :class="importErrors[i] ? 'bg-[#fef2f2]' : 'bg-[#f5f5f7]'">
                     <p class="text-[14px] font-medium">{{ r.shopCode || '?' }} · {{ r.contactName || r.phone || '?' }}</p>
                     <p class="text-[12.5px] text-[#737373]">{{ $t('Paid up to') }} {{ r.paidUpTo || '?' }} · {{ $t('Old debt') }} {{ r.oldDebt || 0 }}</p>
-                    <p v-for="(m, k) in importErrors[i]" :key="k" class="text-[12.5px] text-[#ef4444]">{{ m }}</p>
+                    <p v-for="(m, k) in importErrors[i]" :key="k" class="text-[12.5px] text-[#ef4444]">{{ $tr(m) }}</p>
                 </div>
                 <button class="m-ripple h-12 w-full rounded-2xl bg-[#0071e3] text-[15px] font-medium text-white disabled:opacity-40" :disabled="saving" @click="submitImport">
                     {{ $t('Save all :count', { count: String(imported.length) }) }}

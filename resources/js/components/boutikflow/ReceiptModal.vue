@@ -255,7 +255,7 @@ const qr = computed(() => {
                                                 >
                                                     {{ $t('Method') }}
                                                 </p>
-                                                {{ receipt.paymentMethod }}
+                                                {{ $tr(receipt.paymentMethod) }}
                                             </div>
                                             <div>
                                                 <p
@@ -389,7 +389,7 @@ const qr = computed(() => {
                                                 <p
                                                     class="mt-3 font-serif text-base text-slate-700 italic"
                                                 >
-                                                    {{ receipt.issuedBy }}
+                                                    {{ $tr(receipt.issuedBy) }}
                                                 </p>
                                                 <p
                                                     class="w-36 border-t border-slate-400 pt-0.5"

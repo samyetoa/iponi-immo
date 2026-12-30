@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { trans, transChoice } from 'laravel-vue-i18n';
 import { CalendarDays, Mail, Phone, Store } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import MAvatar from '../MAvatar.vue';
@@ -6,6 +7,7 @@ import MPage from '../MPage.vue';
 import { kindOf, useAgendaEvents } from '../agenda';
 import type { AgendaEv } from '../agenda';
 import { openSheet, push } from '../nav';
+import { sendReminders } from '../../reminders';
 import { TODAY, daysBetween, formatDate } from '../../shared';
 import { formatFCFA, useBoutikFlowStore } from '../../useBoutikFlowStore';
 
@@ -25,10 +27,10 @@ const delta = computed(() =>
 );
 const timing = computed(() =>
     delta.value === 0
-        ? 'Today'
+        ? trans('Today')
         : delta.value > 0
-          ? `In ${delta.value} day${delta.value === 1 ? '' : 's'}`
-          : `${-delta.value} day${delta.value === -1 ? '' : 's'} ago`,
+          ? transChoice('In :a day|In :a days', delta.value, { a: String(delta.value) })
+          : transChoice(':a day ago|:a days ago', -delta.value, { a: String(-delta.value) }),
 );
 const sameDay = computed(() =>
     all.value.filter((e) => e.date === ev.value?.date && e.id !== ev.value?.id),
@@ -54,6 +56,9 @@ const TABS = computed<{ k: Tab; l: string; n?: number }[]>(() => [
     { k: 'tenant', l: 'Tenant timeline', n: timeline.value.length },
 ]);
 
+/** Email or text the tenant about this unpaid invoice. */
+const remind = (e: AgendaEv) =>
+    sendReminders(state.invoices.filter((i) => i.id === e.go.id));
 const run = () => {
     const g = ev.value!.go;
     if (g.type === 'invoice') openSheet('PaySheet', { invoiceId: g.id });
@@ -87,9 +92,9 @@ const eyebrow =
                 <h1
                     class="mt-2.5 text-[21px] leading-tight font-bold tracking-tight"
                 >
-                    {{ ev.title }}
+                    {{ $tr(ev.title) }}
                 </h1>
-                <p class="mt-1 text-[12.5px] text-[#737373]">{{ ev.sub }}</p>
+                <p class="mt-1 text-[12.5px] text-[#737373]">{{ $tr(ev.sub) }}</p>
                 <dl
                     class="mt-3 grid grid-cols-2 gap-3 border-t border-[#f0f0f2] pt-3 text-[13px]"
                 >
@@ -157,7 +162,7 @@ const eyebrow =
                         <p class="text-[14px] font-semibold">
                             {{ $t(kind.label) }} · {{ formatDate(ev.date) }}
                         </p>
-                        <p class="text-[12.5px] text-[#737373]">{{ ev.sub }}</p>
+                        <p class="text-[12.5px] text-[#737373]">{{ $tr(ev.sub) }}</p>
                     </div>
                 </div>
                 <div
@@ -186,18 +191,12 @@ const eyebrow =
                             {{ $t('Remind the tenant') }}
                         </p>
                         <p class="text-[12.5px] text-[#737373]">
-                            {{ $t('Sends an SMS and an email.') }}
+                            {{ $t('By email if they gave one, otherwise by SMS.') }}
                         </p>
                     </div>
                     <button
                         class="h-10 shrink-0 rounded-xl px-4 text-[13.5px] font-semibold shadow-[inset_0_0_0_1px_rgba(0,0,0,.12)] active:bg-black/5"
-                        @click="
-                            pushToast(
-                                'Reminder sent',
-                                `${ev.title} was notified by SMS & email`,
-                                'amber',
-                            )
-                        "
+                        @click="remind(ev)"
                     >
                         {{ $t('Send reminder') }}
                     </button>
@@ -248,7 +247,7 @@ const eyebrow =
                             }}</span
                             ><span
                                 class="block truncate text-[12px] text-[#737373]"
-                                >{{ shop.complexName }} · {{ shop.floor }} ·
+                                >{{ shop.complexName }} · {{ $tr(shop.floor) }} ·
                                 {{ shop.areaSqm }} m² ·
                                 {{ formatFCFA(shop.monthlyRent) }}</span
                             ></span
@@ -299,10 +298,10 @@ const eyebrow =
                         <span class="min-w-0 flex-1"
                             ><span
                                 class="block truncate text-[14px] font-medium"
-                                >{{ e.title }}</span
+                                >{{ $tr(e.title) }}</span
                             ><span
                                 class="block truncate text-[12px] text-[#737373]"
-                                >{{ formatDate(e.date) }} · {{ e.sub }}</span
+                                >{{ formatDate(e.date) }} · {{ $tr(e.sub) }}</span
                             ></span
                         >
                         <b

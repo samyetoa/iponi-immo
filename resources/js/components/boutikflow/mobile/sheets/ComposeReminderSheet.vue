@@ -3,25 +3,22 @@ import { ChevronLeft } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import { closeSheet, vibrate } from '../nav';
 import {
-    CHANNELS,
     LEVELS,
     balanceOf,
     levelFor,
-    reminderSettings,
     renderMessage,
     sendReminders,
 } from '../../reminders';
-import type { Channel, Level } from '../../reminders';
+import type { Level } from '../../reminders';
 import { formatFCFA, useBoutikFlowStore } from '../../useBoutikFlowStore';
 
-// Compose a reminder: same options as the desktop modal (channels, tone, message).
+// Compose a reminder: same options as the desktop modal (tone, message).
 const props = defineProps<{ invoiceIds: string[] }>();
-const { state, getTenantById, pushToast } = useBoutikFlowStore();
+const { state, getTenantById } = useBoutikFlowStore();
 
 const targets = computed(() =>
     state.invoices.filter((i) => props.invoiceIds.includes(i.id)),
 );
-const channels = ref<Channel[]>([...reminderSettings.channels]);
 const tone = ref<'auto' | Level>('auto');
 const custom = ref('');
 const editing = ref(false);
@@ -48,33 +45,16 @@ watch(
     },
     { immediate: true },
 );
-const toggleChannel = (c: Channel) => {
-    channels.value = channels.value.includes(c)
-        ? channels.value.filter((x) => x !== c)
-        : [...channels.value, c];
-};
 
 const canSend = computed(
-    () => targets.value.length > 0 && channels.value.length > 0,
+    () => targets.value.length > 0,
 );
 function send() {
-    if (!channels.value.length)
-        return pushToast(
-            'Pick a channel',
-            'Choose at least one way to reach the tenant',
-            'amber',
-        );
     const single = targets.value.length === 1 && editing.value;
-    const n = sendReminders(targets.value, getTenantById, {
-        channels: channels.value,
+    sendReminders(targets.value, {
         level: tone.value,
         message: single ? custom.value : undefined,
     });
-    pushToast(
-        `${n} reminder${n > 1 ? 's' : ''} sent`,
-        `via ${channels.value.join(' + ')}`,
-        'emerald',
-    );
     vibrate(30);
     closeSheet();
 }
@@ -114,22 +94,6 @@ const pill = (on: boolean) =>
                 }}</b>
                 {{ $t('overdue in total') }}
             </p>
-
-            <section>
-                <p :class="label">{{ $t('Channels') }}</p>
-                <div class="grid grid-cols-3 gap-2">
-                    <button
-                        v-for="c in CHANNELS"
-                        :key="c"
-                        type="button"
-                        class="min-h-11 rounded-xl px-1.5 text-[13.5px] font-semibold transition"
-                        :class="pill(channels.includes(c))"
-                        @click="toggleChannel(c)"
-                    >
-                        {{ c }}
-                    </button>
-                </div>
-            </section>
 
             <section>
                 <p :class="label">{{ $t('Tone') }}</p>

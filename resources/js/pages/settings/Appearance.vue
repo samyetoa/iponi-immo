@@ -25,7 +25,7 @@ defineOptions({
         <Heading
             variant="small"
             :title="$t('Appearance settings')"
-            description="Update the appearance settings for your account"
+            :description="$t('Update the appearance settings for your account')"
         />
         <AppearanceTabs />
     </div>

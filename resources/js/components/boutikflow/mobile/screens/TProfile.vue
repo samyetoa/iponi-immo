@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { trans } from 'laravel-vue-i18n';
+import { tr } from '@/lib/locale';
 import { router } from '@inertiajs/vue3';
 import {
     AlertTriangle,
@@ -69,7 +71,7 @@ const activity = computed<Act[]>(() =>
             kind: 'payment' as const,
             action: 'Payment received',
             title: r.receiptNumber,
-            detail: `${r.paymentMethod} · ${formatFCFA(r.amountPaid)} · Shop ${r.shopCode}`,
+            detail: trans(':a · :b · Shop :c', { a: tr(r.paymentMethod), b: formatFCFA(r.amountPaid), c: String(r.shopCode) }),
             at: r.paidAt,
             tint: 'bg-emerald-50 text-emerald-600',
             icon: Banknote,
@@ -79,7 +81,7 @@ const activity = computed<Act[]>(() =>
             kind: 'invoice' as const,
             action: 'Invoice issued',
             title: i.invoiceNumber,
-            detail: `${i.periodLabel} · Shop ${i.shopCode}`,
+            detail: trans(':a · Shop :b', { a: tr(i.periodLabel), b: String(i.shopCode) }),
             at: i.dueDate,
             tint: 'bg-amber-50 text-amber-600',
             icon: FileText,
@@ -89,7 +91,7 @@ const activity = computed<Act[]>(() =>
             kind: 'issue' as const,
             action: 'Issue reported',
             title: r.title,
-            detail: `Shop ${tenantShops.value.find((x) => x.id === r.shopId)?.code ?? ''} · ${r.status}`,
+            detail: trans('Shop :a · :b', { a: String(tenantShops.value.find((x) => x.id === r.shopId)?.code ?? ''), b: tr(r.status) }),
             at: r.at,
             tint: 'bg-rose-50 text-rose-600',
             icon: AlertTriangle,
@@ -388,7 +390,7 @@ const tile =
                     </div>
                     <div class="flex justify-between gap-3 px-4 py-3">
                         <dt class="text-[#737373]">{{ $t('Category') }}</dt>
-                        <dd class="text-right font-medium">{{ t.category }}</dd>
+                        <dd class="text-right font-medium">{{ $tr(t.category) }}</dd>
                     </div>
                     <div class="flex justify-between gap-3 px-4 py-3">
                         <dt class="text-[#737373]">{{ $t('Shops') }}</dt>
@@ -449,7 +451,7 @@ const tile =
                         <h3
                             class="mb-2.5 text-[11.5px] font-semibold tracking-wide text-[#737373] uppercase"
                         >
-                            {{ g.label }}
+                            {{ $tr(g.label) }}
                         </h3>
                         <ol>
                             <li
@@ -476,13 +478,13 @@ const tile =
                                         ·
                                         <span
                                             class="font-medium text-[#0071e3]"
-                                            >{{ a.title }}</span
+                                            >{{ $tr(a.title) }}</span
                                         >
                                     </p>
                                     <p
                                         class="mt-0.5 text-[12px] leading-4 break-words text-[#737373]"
                                     >
-                                        {{ a.detail }}
+                                        {{ $tr(a.detail) }}
                                     </p>
                                 </div>
                             </li>
