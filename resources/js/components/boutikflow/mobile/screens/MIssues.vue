@@ -28,17 +28,15 @@ import {
 } from '../../shopLogs';
 import { useBoutikFlowStore } from '../../useBoutikFlowStore';
 import { users } from '../../usersData';
-import { zones } from '../../zonesData';
 
 // Desktop "Shop issues": the log of problems recorded per shop, with status updates.
 const { state, getTenantById, pushToast } = useBoutikFlowStore();
 
 const shopOf = (id: string) => state.shops.find((s) => s.id === id);
 const userName = (id: string) => users.find((u) => u.id === id)?.name ?? '—';
-const managerOf = (shopId: string) => {
-    const z = zones.find((x) => x.id === shopOf(shopId)?.complexId);
-    return users.find((u) => u.id === z?.managerId) ?? null;
-};
+/** Who is handling the issue. */
+const assigneeOf = (r: { assignedTo?: string }) =>
+    users.find((u) => u.id === r.assignedTo) ?? null;
 const all = computed(() =>
     reports
         .filter((r) => shopOf(r.shopId))
@@ -431,12 +429,12 @@ const sel = useSelectMode();
                                 class="flex justify-between gap-3 px-3.5 py-2.5"
                             >
                                 <dt class="text-[#737373]">
-                                    {{ $t('Zone manager') }}
+                                    {{ $t('Assigned to') }}
                                 </dt>
                                 <dd
                                     class="min-w-0 text-right font-medium break-words"
                                 >
-                                    {{ managerOf(r.shopId)?.name ?? '—' }}
+                                    {{ assigneeOf(r)?.name ?? '—' }}
                                 </dd>
                             </div>
                             <div

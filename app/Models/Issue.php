@@ -52,6 +52,17 @@ class Issue extends Model
     }
 
     /**
+     * Who a new issue is assigned to: the administrator who opens it, else (a tenant's report) the first active one.
+     * Never the hidden super admin, who is not shown to anyone.
+     */
+    public static function defaultAssignee(User $reporter): ?int
+    {
+        return $reporter->isAdministrator() && ! $reporter->is_super_admin
+            ? $reporter->id
+            : User::listed()->where('active', true)->whereHas('role', fn ($q) => $q->where('name', 'Administrator'))->orderBy('id')->value('id');
+    }
+
+    /**
      * @return HasMany<IssueComment, $this>
      */
     public function comments(): HasMany

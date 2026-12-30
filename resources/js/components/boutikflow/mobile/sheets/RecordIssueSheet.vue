@@ -6,8 +6,6 @@ import { closeSheet, vibrate } from '../nav';
 import { CATEGORIES, addReport } from '../../shopLogs';
 import type { Category, Severity } from '../../shopLogs';
 import { useBoutikFlowStore } from '../../useBoutikFlowStore';
-import { zones } from '../../zonesData';
-import { users } from '../../usersData';
 
 // Record an issue: same fields as the desktop modal (photos are added on desktop).
 const { state, pushToast } = useBoutikFlowStore();
@@ -20,13 +18,6 @@ const f = reactive({
 });
 const canSubmit = computed(() => !!f.shopId && f.title.trim().length > 0);
 const shop = computed(() => state.shops.find((s) => s.id === f.shopId));
-const manager = computed(() =>
-    users.find(
-        (u) =>
-            u.id ===
-            zones.find((z) => z.id === shop.value?.complexId)?.managerId,
-    ),
-);
 
 function submit() {
     if (!canSubmit.value)
@@ -149,9 +140,9 @@ const pill = (on: boolean) =>
             </section>
 
             <p class="text-[12px] leading-5 text-[#737373]">
-                {{ $t('Zone manager in charge') }}:
+                {{ $t('Assigned to') }}:
                 <b class="font-semibold text-[#171717]">{{
-                    manager?.name ?? '—'
+                    actingUser.name
                 }}</b
                 ><br />{{
                     $t('Reported by :a', { a: String(actingUser.name) })

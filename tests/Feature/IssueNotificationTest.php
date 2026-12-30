@@ -94,6 +94,7 @@ class IssueNotificationTest extends TestCase
     {
         $this->actingAs($this->admin)->post('/issues', $this->form())->assertSessionHasNoErrors();
         $issue = Issue::sole();
+        $this->assertSame($this->admin->id, $issue->assigned_to, 'the administrator who opens it, not the zone manager');
         $this->assertCount(1, $this->sms->sent);
         $this->assertSame('+237600000002', $this->sms->sent[0][0]);
         $this->assertStringContainsString('Water leak', $this->sms->sent[0][1]);
@@ -119,6 +120,7 @@ class IssueNotificationTest extends TestCase
         $issue = Issue::sole();
         $this->assertSame('Open', $issue->status->value);
         $this->assertSame($this->tenant->id, $issue->reported_by);
+        $this->assertSame($this->admin->id, $issue->assigned_to);
         Storage::disk('public')->assertExists($issue->photos[0]);
 
         $this->assertSame(['+237600000001'], array_column($this->sms->sent, 0));

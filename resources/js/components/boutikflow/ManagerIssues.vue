@@ -48,7 +48,6 @@ import {
 import StatStrip from './StatStrip.vue';
 import { useBoutikFlowStore } from './useBoutikFlowStore';
 import { users } from './usersData';
-import { zones } from './zonesData';
 
 const { state, getTenantById, pushToast } = useBoutikFlowStore();
 const detailId = ref<string | null>(null);
@@ -60,11 +59,9 @@ const openDetail = (id: string) => {
 // Issues of the shops the acting user can see (sample issues are created once per shop).
 const shopOf = (id: string) => state.shops.find((s) => s.id === id);
 const userName = (id: string) => users.find((u) => u.id === id)?.name ?? '—';
-/** The zone manager responsible for a shop's zone. */
-const managerOf = (shopId: string) => {
-    const z = zones.find((x) => x.id === shopOf(shopId)?.complexId);
-    return users.find((u) => u.id === z?.managerId) ?? null;
-};
+/** Who is handling the issue. */
+const assigneeOf = (r: { assignedTo?: string }) =>
+    users.find((u) => u.id === r.assignedTo) ?? null;
 const all = computed(() =>
     reports
         .filter((r) => shopOf(r.shopId))
@@ -594,7 +591,7 @@ const daysOpen = (r: Issue) =>
                             <th class="p-3.5 text-left">{{ $t('Issue') }}</th>
                             <th class="p-3.5 text-left">{{ $t('Shop') }}</th>
                             <th class="p-3.5 text-left">
-                                {{ $t('Zone manager') }}
+                                {{ $t('Assigned to') }}
                             </th>
                             <th class="p-3.5 text-left">
                                 {{ $t('Severity') }}
@@ -656,15 +653,15 @@ const daysOpen = (r: Issue) =>
                                 </td>
                                 <td class="p-3.5">
                                     <div
-                                        v-if="managerOf(r.shopId)"
+                                        v-if="assigneeOf(r)"
                                         class="flex items-center gap-2.5"
                                     >
                                         <AvatarInitialsComponent
-                                            :name="managerOf(r.shopId)!.name"
+                                            :name="assigneeOf(r)!.name"
                                             size="sm"
                                             variant="solid"
                                         /><span class="text-slate-700">{{
-                                            managerOf(r.shopId)!.name
+                                            assigneeOf(r)!.name
                                         }}</span>
                                     </div>
                                     <span v-else class="text-slate-300">—</span>
@@ -898,7 +895,7 @@ const daysOpen = (r: Issue) =>
                                                                     >
                                                                         {{
                                                                             $t(
-                                                                                'Zone manager',
+                                                                                'Assigned to',
                                                                             )
                                                                         }}
                                                                     </dt>
@@ -906,9 +903,7 @@ const daysOpen = (r: Issue) =>
                                                                         class="truncate font-medium"
                                                                     >
                                                                         {{
-                                                                            managerOf(
-                                                                                r.shopId,
-                                                                            )
+                                                                            assigneeOf(r)
                                                                                 ?.name ??
                                                                             '—'
                                                                         }}
@@ -1416,12 +1411,12 @@ const daysOpen = (r: Issue) =>
                 <div
                     class="space-y-1 rounded-xl bg-slate-50 p-3 text-[12px] text-slate-500"
                 >
-                    <p class="flex items-center gap-2">
+                    <p v-if="!editingId" class="flex items-center gap-2">
                         <UserRound class="h-3.5 w-3.5 text-slate-400" />{{
-                            $t('Zone manager in charge')
+                            $t('Assigned to')
                         }}:
                         <span class="font-medium text-slate-700">{{
-                            managerOf(form.shopId)?.name ?? '—'
+                            actingUser.name
                         }}</span>
                     </p>
                     <p v-if="!editingId" class="flex items-center gap-2">

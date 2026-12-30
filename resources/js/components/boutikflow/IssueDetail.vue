@@ -48,7 +48,7 @@ const zoneManager = computed(
 const assignee = computed(
     () =>
         users.find(
-            (u) => u.id === (issue.value?.assignedTo ?? zone.value?.managerId),
+            (u) => u.id === issue.value?.assignedTo,
         ) ?? null,
 );
 const reporter = computed(
@@ -860,7 +860,7 @@ const ref8 = computed(() =>
                         <p class="mt-1 text-[12.5px] text-slate-500">
                             {{
                                 $t(
-                                    'Choose who is responsible for fixing this issue. The zone manager is the default.',
+                                    'Choose who is responsible for fixing this issue. An administrator is the default.',
                                 )
                             }}
                         </p>

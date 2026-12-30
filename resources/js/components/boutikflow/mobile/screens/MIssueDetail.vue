@@ -48,7 +48,7 @@ const zoneManager = computed(
 const assignee = computed(
     () =>
         users.find(
-            (u) => u.id === (issue.value?.assignedTo ?? zone.value?.managerId),
+            (u) => u.id === issue.value?.assignedTo,
         ) ?? null,
 );
 const tenant = computed(() =>
@@ -739,7 +739,7 @@ const H = 'text-[11.5px] font-semibold tracking-wide text-[#737373] uppercase';
                     <p class="text-[13px] text-[#737373]">
                         {{
                             $t(
-                                'Choose who is responsible for fixing this issue. The zone manager is the default.',
+                                'Choose who is responsible for fixing this issue. An administrator is the default.',
                             )
                         }}
                     </p>

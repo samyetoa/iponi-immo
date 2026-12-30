@@ -742,7 +742,7 @@
     "Call": "Appeler",
     "Channels": "Canaux",
     "Checklist": "Liste de contrôle",
-    "Choose who is responsible for fixing this issue. The zone manager is the default.": "Choisissez qui est responsable de la résolution de ce problème. Le gestionnaire de zone est le choix par défaut.",
+    "Choose who is responsible for fixing this issue. An administrator is the default.": "Choisissez qui est responsable de la résolution de ce problème. Un administrateur est le choix par défaut.",
     "Clear": "Effacer",
     "Collected in log": "Encaissé dans le journal",
     "Collection · last 12 months": "Encaissements · 12 derniers mois",

@@ -68,7 +68,7 @@ class IssueController extends BoutikFlowController
             'severity' => $data['severity'],
             'status' => IssueStatus::Open,
             'reported_by' => $request->user()->id,
-            'assigned_to' => $shop->zone->manager_id,
+            'assigned_to' => Issue::defaultAssignee($request->user()),
             'photos' => $this->storePhotos($data['photos'] ?? []),
         ]);
 

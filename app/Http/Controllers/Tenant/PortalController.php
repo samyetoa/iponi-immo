@@ -110,7 +110,7 @@ class PortalController extends BoutikFlowController
             'photos.*' => ['string', 'starts_with:data:image/'],
         ], [], ['shopId' => 'shop']);
 
-        $shop = $tenant->leases()->active()->whereDate('start_date', '<=', now())->with('shop.zone')->get()
+        $shop = $tenant->leases()->active()->whereDate('start_date', '<=', now())->with('shop')->get()
             ->map(fn (Lease $l) => $l->shop)
             ->first(fn ($s) => 'shop-'.strtolower(str_replace('-', '', $s->code)) === $data['shopId']);
         if (! $shop) {
@@ -125,7 +125,7 @@ class PortalController extends BoutikFlowController
         $issue = Issue::create([
             'shop_id' => $shop->id, 'title' => $data['title'], 'detail' => $data['detail'] ?? null,
             'category' => $data['category'], 'severity' => $data['severity'], 'status' => IssueStatus::Open,
-            'reported_by' => $request->user()->id, 'assigned_to' => $shop->zone->manager_id,
+            'reported_by' => $request->user()->id, 'assigned_to' => Issue::defaultAssignee($request->user()),
             'photos' => $this->storePhotos($data['photos'] ?? []),
         ]);
         $activity->record('issue.created', "Tenant {$tenant->business_name} reported \"{$issue->title}\" for shop {$shop->code}", $issue, ['category' => $issue->category, 'severity' => $issue->severity, 'shop' => $shop->code]);

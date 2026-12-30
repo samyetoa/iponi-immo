@@ -29,7 +29,7 @@ export interface ShopReport {
     resolvedAt?: string;
     /** Photo evidence (compressed data URLs). */
     photos?: string[];
-    /** Who is handling it. Defaults to the zone manager. */
+    /** Who is handling it. A new issue goes to an administrator. */
     assignedTo?: string;
     /** Discussion on the issue. */
     comments?: IssueComment[];
@@ -152,6 +152,7 @@ export const addReport = (
     );
     reports.unshift({
         ...r,
+        assignedTo: r.assignedTo ?? r.reportedBy,
         id: `rep-${Date.now()}`,
         at: TODAY,
         status: 'Open',
