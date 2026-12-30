@@ -8,6 +8,7 @@ import {
     onMounted,
     ref,
     watch,
+    watchEffect,
 } from 'vue';
 import AddShopModal from '@/components/boutikflow/AddShopModal.vue';
 import PaymentDrawer from '@/components/boutikflow/PaymentDrawer.vue';
@@ -238,8 +239,12 @@ onMounted(() => {
     onResize();
     ready.value = true;
 });
+// Desktop dark mode (Settings › Appearance) is scoped to the desktop UI: the phone UI has its own dark theme.
+watchEffect(() => {
+    if (typeof document !== 'undefined') document.documentElement.classList.toggle('bf-desk', ready.value && !mobileMode.value);
+});
 onBeforeUnmount(() => {
-    document.documentElement.classList.remove('bf-apple');
+    document.documentElement.classList.remove('bf-apple', 'bf-desk');
     window.removeEventListener('resize', onResize);
 });
 </script>

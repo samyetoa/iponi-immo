@@ -109,7 +109,7 @@ const card =
                     <ChevronRight :size="18" class="shrink-0 text-[#c4c4c4]" />
                 </button>
             </div>
-            <p v-else class="py-10 text-center text-[#737373]">{{ $t('No months match.') }}</p>
+            <p v-else class="py-10 text-center text-[#737373]">{{ months.length ? $t('No months match.') : $t('No rent paid yet, so no commission.') }}</p>
         </div>
     </MPage>
 </template>

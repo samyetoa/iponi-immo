@@ -309,7 +309,7 @@ const settled = computed(() => props.months.reduce((t, m) => t + m.paid, 0));
                         </tr>
                         <tr v-if="!filtered.length">
                             <td colspan="8" class="px-6 py-14 text-center text-slate-400">
-                                {{ months.length ? $t('No month matches.') : $t('No lease yet, so no commission.') }}
+                                {{ months.length ? $t('No month matches.') : $t('No rent paid yet, so no commission.') }}
                             </td>
                         </tr>
                     </tbody>

@@ -134,7 +134,7 @@ const top = computed(() => rows.value[0]);
                 </div>
             </div>
             <VueApexCharts v-if="points.length" :key="view" type="area" height="320" :options="chartOptions" :series="series" />
-            <p v-else class="py-10 text-center text-[13px] text-slate-400">{{ $t('No lease yet, so no commission.') }}</p>
+            <p v-else class="py-10 text-center text-[13px] text-slate-400">{{ $t('No rent paid yet, so no commission.') }}</p>
         </div>
 
         <div class="flex flex-wrap items-end justify-between gap-4">

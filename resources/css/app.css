@@ -314,3 +314,162 @@ body:has(> .fixed.inset-0),
 body:has(> aside.fixed) {
     overflow: hidden;
 }
+
+/* ───────────────────────── BoutikFlow desktop · dark mode ─────────────────────────
+   Settings › Appearance puts `dark` on <html>; the desktop layout adds `bf-desk` (the phone UI has its own dark
+   theme in MobileApp.vue). The screens are written with the light palette, so dark mode re-points that palette:
+   the slate scale is inverted (slate-900 text becomes near-white, slate-50/100 fills become raised surfaces) and
+   white surfaces become the "midnight indigo" of the login screen. Teleported modals inherit it from <html>. */
+html.bf-apple.bf-desk.dark {
+    color-scheme: dark;
+    background-color: #1d1d30 !important;
+
+    --color-bf-canvas: #1d1d30;
+    --color-bf-surface: #26263e;
+    --color-bf-accent: #0a84ff;
+    --color-bf-accent-hover: #409cff;
+    --color-white: #ffffff;
+
+    --color-slate-50: #2b2b45;
+    --color-slate-100: #32324f;
+    --color-slate-200: #3b3b5a;
+    --color-slate-300: #4c4c6e;
+    --color-slate-400: #8b8ba8;
+    --color-slate-500: #a5a5bf;
+    --color-slate-600: #bebed3;
+    --color-slate-700: #d3d3e2;
+    --color-slate-800: #e4e4ee;
+    --color-slate-900: #f4f4f9;
+    --color-slate-950: #ffffff;
+
+    /* Status colours: brighter text, the tinted fills stay translucent */
+    --color-emerald-50: rgba(48, 209, 88, 0.14);
+    --color-emerald-100: rgba(48, 209, 88, 0.2);
+    --color-emerald-200: rgba(48, 209, 88, 0.32);
+    --color-emerald-600: #30d158;
+    --color-emerald-700: #30d158;
+    --color-emerald-800: #5fe07f;
+    --color-emerald-900: #8ae9a2;
+    --color-amber-50: rgba(255, 159, 10, 0.14);
+    --color-amber-100: rgba(255, 159, 10, 0.2);
+    --color-amber-200: rgba(255, 159, 10, 0.32);
+    --color-amber-600: #ffb340;
+    --color-amber-700: #ffb340;
+    --color-amber-800: #ffc56b;
+    --color-rose-50: rgba(255, 69, 58, 0.14);
+    --color-rose-100: rgba(255, 69, 58, 0.2);
+    --color-rose-200: rgba(255, 69, 58, 0.32);
+    --color-rose-600: #ff6961;
+    --color-rose-700: #ff6961;
+    --color-rose-800: #ff8a84;
+    --color-rose-900: #ffa7a2;
+    --color-red-50: rgba(255, 69, 58, 0.14);
+    --color-red-600: #ff6961;
+    --color-red-700: #ff6961;
+    --color-indigo-50: rgba(125, 122, 255, 0.14);
+    --color-indigo-600: #9d9bff;
+    --color-indigo-700: #9d9bff;
+    --color-blue-50: rgba(10, 132, 255, 0.16);
+    --color-blue-100: rgba(10, 132, 255, 0.22);
+    --color-blue-600: #4aa3ff;
+    --color-blue-700: #4aa3ff;
+    --color-blue-800: #6cb5ff;
+    --color-sky-50: rgba(100, 210, 255, 0.14);
+    --color-sky-600: #64d2ff;
+    --color-sky-700: #64d2ff;
+    --color-teal-700: #6de0d5;
+    --color-yellow-700: #ffd60a;
+}
+
+html.bf-apple.bf-desk.dark body {
+    background: #1d1d30;
+    color: #f4f4f9;
+}
+
+/* White cards, inputs and frosted panels become the raised dark surface (text-white keeps its colour). */
+html.bf-desk.dark .bg-white,
+html.bf-desk.dark .hover\:bg-white:hover {
+    background-color: var(--color-bf-surface);
+}
+html.bf-desk.dark .bg-white\/95,
+html.bf-desk.dark .bg-white\/80 {
+    background-color: rgb(38 38 62 / 0.9);
+}
+html.bf-desk.dark .bg-white\/40 {
+    background-color: rgb(38 38 62 / 0.5);
+}
+
+/* Elements that are dark in light mode (toasts, dark buttons) stay dark, a step above the surface. */
+html.bf-desk.dark .bg-slate-900,
+html.bf-desk.dark .hover\:bg-slate-900:hover {
+    background-color: #45456a;
+}
+html.bf-desk.dark .border-slate-900 {
+    border-color: #45456a;
+}
+
+/* Hard-coded Apple greys used by a few screens */
+html.bf-desk.dark [class~='text-[#1d1d1f]'],
+html.bf-desk.dark [class~='text-[#171717]'],
+html.bf-desk.dark [class~='text-[#1d1d30]'],
+html.bf-desk.dark .text-black {
+    color: #f4f4f9;
+}
+html.bf-desk.dark [class~='text-[#44474e]'],
+html.bf-desk.dark [class~='text-[#525252]'] {
+    color: #d3d3e2;
+}
+html.bf-desk.dark [class~='text-[#6e6e73]'],
+html.bf-desk.dark [class~='text-[#737373]'] {
+    color: #a5a5bf;
+}
+html.bf-desk.dark [class~='text-[#a3a3a3]'] {
+    color: #8b8ba8;
+}
+html.bf-desk.dark [class~='text-[#0071e3]'] {
+    color: #4aa3ff;
+}
+html.bf-desk.dark [class~='bg-[#f5f5f7]'],
+html.bf-desk.dark [class~='bg-[#f5f5f5]'],
+html.bf-desk.dark [class~='bg-[#e1e3e8]'] {
+    background-color: #32324f;
+}
+html.bf-desk.dark [class~='bg-[#d2d2d7]'] {
+    background-color: #4c4c6e;
+}
+html.bf-desk.dark [class~='bg-[#fff5f5]'] {
+    background-color: rgba(255, 69, 58, 0.14);
+}
+html.bf-desk.dark [class~='border-[#e8e8ed]'],
+html.bf-desk.dark [class~='border-[#d2d2d7]'] {
+    border-color: #3b3b5a;
+}
+html.bf-desk.dark [class~='ring-[#f5f5f7]'] {
+    --tw-ring-color: #1d1d30;
+}
+html.bf-desk.dark .border-black\/10 {
+    border-color: rgb(255 255 255 / 0.1);
+}
+
+html.bf-desk.dark .bf-check {
+    background: #26263e;
+    border-color: #5a5a7c;
+}
+html.bf-desk.dark .bf-check:checked,
+html.bf-desk.dark .bf-check:indeterminate {
+    background: var(--color-bf-accent);
+    border-color: var(--color-bf-accent);
+}
+html.bf-desk.dark ::selection {
+    background: rgba(10, 132, 255, 0.42);
+    color: #fff;
+}
+html.bf-desk.dark ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.18);
+}
+html.bf-desk.dark .bf-scroll:hover::-webkit-scrollbar-thumb {
+    background: #4c4c6e;
+}
+html.bf-desk.dark ::placeholder {
+    color: #8b8ba8;
+}

@@ -21,8 +21,8 @@ use Inertia\Response;
 /**
  * Management commission owed to the administrator(s) who run the properties.
  *
- * Charged per month on every lease running that month, whether or not the tenant has paid:
- * a percentage of the monthly rent agreed when the lease was created.
+ * Earned per month on the rent tenants actually paid that month: a percentage of it. With no subscriptions or no
+ * payments there is no commission, and such months are not listed.
  */
 class CommissionController extends BoutikFlowController
 {
@@ -33,16 +33,8 @@ class CommissionController extends BoutikFlowController
     {
         $this->authorizeAdmin($request);
 
-        $leases = $this->leases();
         $this->people = CommissionBeneficiary::with('user')->get();
-        $paid = CommissionPayment::orderBy('id')->get()->groupBy('month');
-        $current = Carbon::today()->format('Y-m');
-        $first = $leases->min(fn (array $l) => substr($l['start'], 0, 7)) ?? $current;
-
-        $months = [];
-        for ($c = Carbon::createFromFormat('Y-m-d', $first.'-01'); $c->format('Y-m') <= $current; $c->addMonth()) {
-            $months[] = $this->summary($c->format('Y-m'), $leases, $paid->get($c->format('Y-m'), collect()));
-        }
+        $months = $this->months();
 
         return $this->page('manager/Commissions', 'commissions', props: [
             ...$this->fullCatalog($request),
@@ -56,16 +48,8 @@ class CommissionController extends BoutikFlowController
     {
         $this->authorizeAdmin($request);
 
-        $leases = $this->leases();
         $this->people = CommissionBeneficiary::with('user')->get();
-        $paid = CommissionPayment::orderBy('id')->get()->groupBy('month');
-        $current = Carbon::today()->format('Y-m');
-        $first = $leases->min(fn (array $l) => substr($l['start'], 0, 7)) ?? $current;
-
-        $months = [];
-        for ($c = Carbon::createFromFormat('Y-m-d', $first.'-01'); $c->format('Y-m') <= $current; $c->addMonth()) {
-            $months[] = $this->summary($c->format('Y-m'), $leases, $paid->get($c->format('Y-m'), collect()));
-        }
+        $months = $this->months();
 
         return $this->page('manager/CommissionReport', 'rep-commission', props: [
             ...$this->fullCatalog($request),
@@ -93,7 +77,8 @@ class CommissionController extends BoutikFlowController
             $rows = $paid->get($m, collect());
             $s = $this->summary($m, $leases, $rows);
             $mine = collect($s['beneficiaries'])->firstWhere('ref', $beneficiary->id);
-            if (! $mine) {
+            // No rent paid that month (or no contract): nothing was earned, so the month is not listed.
+            if (! $mine || ($mine['amount'] <= 0 && $mine['paid'] <= 0)) {
                 continue;
             }
             $w = $s['commission'] > 0 ? $mine['amount'] / $s['commission'] : 0;
@@ -229,6 +214,35 @@ class CommissionController extends BoutikFlowController
         }
 
         return $out;
+    }
+
+    /**
+     * The summary of every month that has a commission, oldest first. A month only counts once tenants paid rent
+     * in it (no subscriptions or no payments: no commission), or once a commission payment was recorded for it.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function months(): array
+    {
+        $leases = $this->leases();
+        $paid = CommissionPayment::orderBy('id')->get()->groupBy('month');
+        $current = Carbon::today()->format('Y-m');
+        $first = $leases->min(fn (array $l) => substr($l['start'], 0, 7));
+        if ($first === null && $paid->isEmpty()) {
+            return [];
+        }
+        $first = min(array_filter([$first, $paid->keys()->min()])) ?: $current;
+
+        $months = [];
+        for ($c = Carbon::createFromFormat('Y-m-d', $first.'-01'); $c->format('Y-m') <= $current; $c->addMonth()) {
+            $m = $c->format('Y-m');
+            $s = $this->summary($m, $leases, $paid->get($m, collect()));
+            if ($s['commission'] > 0 || $s['paid'] > 0) {
+                $months[] = $s;
+            }
+        }
+
+        return $months;
     }
 
     /** Record a payment (full or partial) towards several finished months at once. */

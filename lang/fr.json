@@ -1892,6 +1892,7 @@
     "November": "Novembre",
     "December": "Décembre",
     "Texted when a payment is received or a subscription is created.": "Reçoit un SMS quand un paiement est reçu ou qu'un abonnement est créé.",
+    "No rent paid yet, so no commission.": "Aucun loyer payé pour l'instant, donc aucune commission.",
     "Your statement on :date: billed :billed FCFA, paid :paid FCFA, left to pay :owed FCFA (:count unpaid invoice(s)).": "Votre relevé au :date : facturé :billed FCFA, payé :paid FCFA, reste à payer :owed FCFA (:count facture(s) impayée(s)).",
     ":invoice · shop :shop · :amount FCFA · due :due": ":invoice · boutique :shop · :amount FCFA · échéance :due",
     "Your statement from Iponi Immo": "Votre relevé Iponi Immo",
@@ -2368,6 +2369,5 @@
     "Zone Created": "Zone créée",
     "Zone Updated": "Zone mise à jour",
     "User Sessions Revoked": "Sessions de l'utilisateur fermées",
-    "Chase overdue tenants by email or SMS, manually or on a schedule": "Relancez les locataires en retard par e-mail ou SMS, manuellement ou selon un calendrier",
-    "No lease yet, so no commission.": "Aucun bail pour l'instant, donc aucune commission."
+    "Chase overdue tenants by email or SMS, manually or on a schedule": "Relancez les locataires en retard par e-mail ou SMS, manuellement ou selon un calendrier"
 }
