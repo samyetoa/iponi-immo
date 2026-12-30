@@ -9,27 +9,30 @@ use App\Models\Receipt;
 use App\Models\Reminder;
 use App\Models\User;
 use App\Services\Sms\SmsSender;
-use Carbon\CarbonImmutable;
 use Database\Seeders\DemoPaymentsSeeder;
 use Database\Seeders\DemoRemindersSeeder;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Concerns\SeedsDatabaseOncePerClass;
 use Tests\TestCase;
 
 class FinanceTest extends TestCase
 {
-    use RefreshDatabase;
+    use SeedsDatabaseOncePerClass;
+
+    protected string $seeder = DemoPaymentsSeeder::class;
+
+    /**
+     * The demo data replays the calendar up to today, so freeze a day that has every invoice status:
+     * a part-paid invoice only shows as Partial until its due date (B-105 is due on the 25th).
+     */
+    protected string $seedAt = '2026-12-24 12:00';
 
     private User $admin;
 
     protected function setUp(): void
     {
         parent::setUp();
-        // The demo data replays the calendar up to today, so freeze a day that has every invoice status:
-        // a part-paid invoice only shows as Partial until its due date (B-105 is due on the 25th).
-        $this->travelTo(CarbonImmutable::parse('2026-12-24 12:00'));
-        $this->seed(DemoPaymentsSeeder::class);
         $this->admin = User::where('email', 'admin@boutikflow.cm')->firstOrFail();
     }
 

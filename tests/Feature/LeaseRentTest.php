@@ -10,22 +10,23 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Sms\SmsSender;
 use Database\Seeders\DemoPaymentsSeeder;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Concerns\SeedsDatabaseOncePerClass;
 use Tests\TestCase;
 
 class LeaseRentTest extends TestCase
 {
-    use RefreshDatabase;
+    use SeedsDatabaseOncePerClass;
+
+    protected string $seeder = DemoPaymentsSeeder::class;
 
     private User $admin;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(DemoPaymentsSeeder::class);
         $this->admin = User::where('email', 'admin@boutikflow.cm')->firstOrFail();
     }
 

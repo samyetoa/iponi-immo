@@ -9,16 +9,18 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Zone;
 use Database\Seeders\DemoPaymentsSeeder;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Concerns\SeedsDatabaseOncePerClass;
 use Tests\TestCase;
 
 /** A zone manager (Property Manager role) works only in the zones they manage, and only on the screens they need. */
 class ZoneManagerAccessTest extends TestCase
 {
-    use RefreshDatabase;
+    use SeedsDatabaseOncePerClass;
+
+    protected string $seeder = DemoPaymentsSeeder::class;
 
     private const ALLOWED = [
         'dashboard', 'agenda', 'shops.index', 'shops.show', 'shops.update', 'shops.occupancy.pdf',
@@ -32,7 +34,6 @@ class ZoneManagerAccessTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(DemoPaymentsSeeder::class);
         $this->chantal = User::where('email', 'chantal@boutikflow.cm')->firstOrFail();
     }
 
