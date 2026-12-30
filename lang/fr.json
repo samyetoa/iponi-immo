@@ -2162,6 +2162,8 @@
     "Final Notice": "Dernier avis",
     "Not yet late": "Pas encore en retard",
     "Bucket": "Tranche",
+    "Not in the app yet": "Pas encore dans l'application",
+    "Paid in advance? Choose the last month already paid, even a future one: the app bills nothing until then.": "Payé d'avance ? Choisissez le dernier mois déjà payé, même futur : l'application ne facture rien avant.",
     "Iponi Immo: invoice :number issued to :tenant for shop :shop (:period), :amount FCFA, due :due.": "Iponi Immo : facture :number émise pour :tenant, boutique :shop (:period), :amount FCFA, échéance le :due.",
     "First invoice :invoice: :amount FCFA, due :due.": "Première facture :invoice : :amount FCFA, échéance le :due.",
     "This reference has already been used for a payment.": "Cette référence a déjà été utilisée pour un paiement.",

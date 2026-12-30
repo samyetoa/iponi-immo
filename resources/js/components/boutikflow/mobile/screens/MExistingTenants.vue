@@ -60,6 +60,7 @@ const save = (rows: ExistingRow[], onDone: () => void, onErrors: (e: Record<numb
 };
 
 const adding = ref(false);
+const tenantMode = ref<'new' | 'existing'>('new');
 const form = reactive<ExistingRow>(emptyRow());
 const formErrors = ref<Record<string, string>>({});
 const startAdding = () => {
@@ -70,6 +71,7 @@ const startAdding = () => {
         return;
     }
     Object.assign(form, emptyRow(), { debtDueDate: TODAY, shopCode: shop?.code ?? '', monthlyRent: String(shop?.monthlyRent ?? '') });
+    tenantMode.value = 'new';
     formErrors.value = {};
     adding.value = true;
 };
@@ -79,8 +81,8 @@ const pickShop = () => {
 };
 const submitForm = () => {
     const row: ExistingRow = { ...form };
-    // Only a tenant already in the app: their own details are not sent again.
-    row.businessName = row.contactName = row.phone = row.email = '';
+    if (tenantMode.value === 'existing') row.businessName = row.contactName = row.phone = row.email = '';
+    else delete row.tenantId;
     save([row], () => (adding.value = false), (byRow, all) => (formErrors.value = byRow[0] ?? { shopCode: Object.values(all)[0] ?? '' }));
 };
 
@@ -170,13 +172,33 @@ const label = 'mb-1 block text-[12.5px] font-medium text-[#737373]';
                     </select>
                     <p v-if="formErrors.shopCode" class="mt-1 text-[12.5px] text-[#ef4444]">{{ formErrors.shopCode }}</p>
                 </div>
-                <div>
+                <div class="grid grid-cols-2 gap-1 rounded-xl bg-[#f0f0f2] p-1 text-[13px] font-medium">
+                    <button type="button" class="h-9 rounded-lg" :class="tenantMode === 'new' ? 'bg-white shadow-sm' : 'text-[#737373]'" @click="tenantMode = 'new'">{{ $t('Not in the app yet') }}</button>
+                    <button type="button" class="h-9 rounded-lg" :class="tenantMode === 'existing' ? 'bg-white shadow-sm' : 'text-[#737373]'" @click="tenantMode = 'existing'">{{ $t('Already in the app') }}</button>
+                </div>
+                <div v-if="tenantMode === 'existing'">
                     <label :class="label">{{ $t('Tenant') }}</label>
                     <select v-model="form.tenantId" :class="field" required>
                         <option value="" disabled>{{ $t('Choose a tenant') }}</option>
                         <option v-for="t in data?.tenantChoices" :key="t.id" :value="t.id">{{ t.contactName }} · {{ t.phone }}</option>
                     </select>
                 </div>
+                <template v-else>
+                    <div>
+                        <label :class="label">{{ $t('Tenant name') }}</label>
+                        <input v-model="form.contactName" :class="field" required />
+                        <p v-if="formErrors.contactName" class="mt-1 text-[12.5px] text-[#ef4444]">{{ formErrors.contactName }}</p>
+                    </div>
+                    <div>
+                        <label :class="label">{{ $t('Company (optional)') }}</label>
+                        <input v-model="form.businessName" :class="field" />
+                    </div>
+                    <div>
+                        <label :class="label">{{ $t('Phone') }}</label>
+                        <input v-model="form.phone" :class="field" inputmode="tel" placeholder="6XX XX XX XX" required />
+                        <p v-if="formErrors.phone" class="mt-1 text-[12.5px] text-[#ef4444]">{{ formErrors.phone }}</p>
+                    </div>
+                </template>
                 <div class="grid grid-cols-2 gap-2">
                     <div>
                         <label :class="label">{{ $t('Monthly rent') }}</label>
@@ -213,7 +235,7 @@ const label = 'mb-1 block text-[12.5px] font-medium text-[#737373]';
                         <input v-model="form.caution" type="number" inputmode="numeric" min="0" :class="field" />
                     </div>
                 </div>
-                <p class="text-[12.5px] text-[#737373]">{{ $t('The app bills from the month after "paid up to". Months before it are never billed.') }}</p>
+                <p class="text-[12.5px] text-[#737373]">{{ $t('The app bills from the month after "paid up to". Months before it are never billed.') }} {{ $t('Paid in advance? Choose the last month already paid, even a future one: the app bills nothing until then.') }}</p>
                 <button type="submit" class="m-ripple h-12 w-full rounded-2xl bg-[#0071e3] text-[15px] font-medium text-white disabled:opacity-40" :disabled="saving">
                     {{ $t('Save existing tenant') }}
                 </button>

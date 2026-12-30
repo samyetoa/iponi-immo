@@ -98,6 +98,20 @@ class ExistingTenantsTest extends TestCase
         $this->assertTrue($rent->every(fn (Invoice $i) => $i->period_start->toDateString() === '2027-01-01'));
     }
 
+    public function test_months_paid_in_advance_are_not_billed(): void
+    {
+        // Paid up to June 2027 and owes nothing: no invoice before July 2027.
+        $this->actingAs($this->admin)->post('/configuration/existing-tenants', ['rows' => [$this->row(['paidUpTo' => '2027-06', 'oldDebt' => '0'])]])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(0, Invoice::count());
+
+        app(InvoiceGenerator::class)->run(Carbon::parse('2027-03-15'));
+        $this->assertSame(0, Invoice::count());
+
+        app(InvoiceGenerator::class)->run(Carbon::parse('2027-07-15'));
+        $this->assertSame(['2027-07-01'], Invoice::pluck('period_start')->map->toDateString()->all());
+    }
+
     public function test_one_wrong_row_saves_nothing_and_says_which_row(): void
     {
         $tenants = Tenant::count();

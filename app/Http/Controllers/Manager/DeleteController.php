@@ -112,9 +112,11 @@ class DeleteController extends Controller
                 $record->issues()->exists() || $record->workOrders()->exists() => __('This shop has issues or work orders. Delete them first.'),
                 default => null,
             },
+            // A tenant entered by mistake (an old tenant from the import, say) goes with their subscriptions,
+            // as long as no money was ever received from them.
             'tenant' => match (true) {
-                $record->leases()->exists() => __('This tenant has subscriptions. Delete or end them first.'),
                 $record->payments()->exists() => __('This tenant has made payments.'),
+                $record->leases()->get()->contains(fn (Lease $l) => $this->leaseHasMoney($l)) => __('Money has been received on this subscription. End it instead.'),
                 default => null,
             },
             'lease' => $this->leaseHasMoney($record) ? __('Money has been received on this subscription. End it instead.') : null,
@@ -159,9 +161,10 @@ class DeleteController extends Controller
         };
     }
 
-    /** The tenant's sign-in account goes with it. */
+    /** Their subscriptions (no money received on them) and sign-in account go with it. */
     private function deleteTenant(Tenant $tenant): void
     {
+        $tenant->leases()->each(fn (Lease $lease) => $this->deleteLease($lease));
         $user = $tenant->user;
         $tenant->delete();
         $user?->delete();

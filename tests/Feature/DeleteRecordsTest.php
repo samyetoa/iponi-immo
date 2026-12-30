@@ -110,13 +110,27 @@ class DeleteRecordsTest extends TestCase
     {
         $tenant = $this->tenant();
         $busy = $this->tenant('+237600000888');
-        $this->lease($this->shop('D-01'), $busy);
+        $this->lease($this->shop('D-01'), $busy)->invoices()->first()->update(['amount_paid' => 5000]);
 
         $this->actingAs($this->admin)->post('/records/delete', ['type' => 'tenant', 'ids' => [$tenant->slug, $busy->slug]]);
 
         $this->assertModelMissing($tenant);
         $this->assertNull(User::find($tenant->user_id));
         $this->assertModelExists($busy);
+    }
+
+    public function test_a_tenant_entered_by_mistake_goes_with_their_unpaid_subscription(): void
+    {
+        $tenant = $this->tenant();
+        $shop = $this->shop('D-02');
+        $lease = $this->lease($shop, $tenant);
+
+        $this->actingAs($this->admin)->post('/records/delete', ['type' => 'tenant', 'ids' => [$tenant->slug]])->assertSessionHasNoErrors();
+
+        $this->assertModelMissing($tenant);
+        $this->assertModelMissing($lease);
+        $this->assertSame(0, Invoice::where('lease_id', $lease->id)->count());
+        $this->assertSame('available', $shop->fresh()->status->value);
     }
 
     public function test_an_administrator_cannot_delete_their_own_account(): void

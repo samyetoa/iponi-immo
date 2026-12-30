@@ -65,6 +65,7 @@ const sendSignIn = (ids: string[]) => {
 // ---- One tenant (form)
 const formOpen = ref(false);
 const saving = ref(false);
+const tenantMode = ref<'new' | 'existing'>('new');
 const form = reactive<ExistingRow>(emptyRow());
 const formErrors = ref<Record<string, string>>({});
 const openForm = () => {
@@ -75,6 +76,7 @@ const openForm = () => {
     }
     Object.assign(form, emptyRow(), { debtDueDate: TODAY, shopCode: props.freeShops[0]?.code ?? '' });
     form.monthlyRent = String(props.freeShops[0]?.monthlyRent ?? '');
+    tenantMode.value = 'new';
     formErrors.value = {};
     formOpen.value = true;
 };
@@ -104,8 +106,9 @@ const save = (rowsToSave: ExistingRow[], onDone: () => void, onErrors: (e: Recor
 };
 const submitForm = () => {
     const row: ExistingRow = { ...form };
-    // Only a tenant already in the app: their own details are not sent again.
-    row.businessName = row.contactName = row.phone = row.email = '';
+    if (tenantMode.value === 'existing') {
+        row.businessName = row.contactName = row.phone = row.email = '';
+    } else delete row.tenantId;
     save([row], () => (formOpen.value = false), (byRow, all) => (formErrors.value = byRow[0] ?? { shopCode: Object.values(all)[0] ?? '' }));
 };
 
@@ -260,7 +263,11 @@ const titleOf = (key: keyof ExistingRow) => COLUMNS.find((c) => c[1] === key)?.[
                     <p v-if="formErrors.shopCode" class="mt-1 text-xs text-rose-600">{{ formErrors.shopCode }}</p>
                 </div>
 
-                <div>
+                <div class="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 text-[13px] font-medium">
+                    <button type="button" class="rounded-lg py-1.5" :class="tenantMode === 'new' ? 'bg-white shadow-sm' : 'text-slate-500'" @click="tenantMode = 'new'">{{ $t('Not in the app yet') }}</button>
+                    <button type="button" class="rounded-lg py-1.5" :class="tenantMode === 'existing' ? 'bg-white shadow-sm' : 'text-slate-500'" @click="tenantMode = 'existing'">{{ $t('Tenant already in the app') }}</button>
+                </div>
+                <div v-if="tenantMode === 'existing'">
                     <label :class="labelCls">{{ $t('Tenant') }}</label>
                     <select v-model="form.tenantId" :class="inputCls" required>
                         <option value="" disabled>{{ $t('Choose a tenant') }}</option>
@@ -268,6 +275,34 @@ const titleOf = (key: keyof ExistingRow) => COLUMNS.find((c) => c[1] === key)?.[
                     </select>
                     <p v-if="formErrors.tenantId" class="mt-1 text-xs text-rose-600">{{ formErrors.tenantId }}</p>
                 </div>
+                <template v-else>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label :class="labelCls">{{ $t('Tenant name') }}</label>
+                            <input v-model="form.contactName" :class="inputCls" required />
+                            <p v-if="formErrors.contactName" class="mt-1 text-xs text-rose-600">{{ formErrors.contactName }}</p>
+                        </div>
+                        <div>
+                            <label :class="labelCls">{{ $t('Company (optional)') }}</label>
+                            <input v-model="form.businessName" :class="inputCls" />
+                            <p v-if="formErrors.businessName" class="mt-1 text-xs text-rose-600">{{ formErrors.businessName }}</p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label :class="labelCls">{{ $t('Phone') }}</label>
+                            <input v-model="form.phone" :class="inputCls" inputmode="tel" placeholder="6XX XX XX XX" required />
+                            <p v-if="formErrors.phone" class="mt-1 text-xs text-rose-600">{{ formErrors.phone }}</p>
+                        </div>
+                        <div>
+                            <label :class="labelCls">{{ $t('Language') }}</label>
+                            <select v-model="form.language" :class="inputCls">
+                                <option value="fr">Français</option>
+                                <option value="en">English</option>
+                            </select>
+                        </div>
+                    </div>
+                </template>
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
@@ -296,7 +331,7 @@ const titleOf = (key: keyof ExistingRow) => COLUMNS.find((c) => c[1] === key)?.[
                         <p v-if="formErrors.paidUpTo" class="mt-1 text-xs text-rose-600">{{ formErrors.paidUpTo }}</p>
                     </div>
                 </div>
-                <p class="-mt-2 text-[12px] text-slate-500">{{ $t('The app bills from the month after "paid up to". Months before it are never billed.') }}</p>
+                <p class="-mt-2 text-[12px] text-slate-500">{{ $t('The app bills from the month after "paid up to". Months before it are never billed.') }} {{ $t('Paid in advance? Choose the last month already paid, even a future one: the app bills nothing until then.') }}</p>
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
