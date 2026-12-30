@@ -60,7 +60,6 @@ const save = (rows: ExistingRow[], onDone: () => void, onErrors: (e: Record<numb
 };
 
 const adding = ref(false);
-const tenantMode = ref<'new' | 'existing'>('new');
 const form = reactive<ExistingRow>(emptyRow());
 const formErrors = ref<Record<string, string>>({});
 const startAdding = () => {
@@ -71,7 +70,6 @@ const startAdding = () => {
         return;
     }
     Object.assign(form, emptyRow(), { debtDueDate: TODAY, shopCode: shop?.code ?? '', monthlyRent: String(shop?.monthlyRent ?? '') });
-    tenantMode.value = 'new';
     formErrors.value = {};
     adding.value = true;
 };
@@ -81,8 +79,8 @@ const pickShop = () => {
 };
 const submitForm = () => {
     const row: ExistingRow = { ...form };
-    if (tenantMode.value === 'existing') row.businessName = row.contactName = row.phone = row.email = '';
-    else delete row.tenantId;
+    // Only a tenant already in the app: their own details are not sent again.
+    row.businessName = row.contactName = row.phone = row.email = '';
     save([row], () => (adding.value = false), (byRow, all) => (formErrors.value = byRow[0] ?? { shopCode: Object.values(all)[0] ?? '' }));
 };
 
@@ -172,33 +170,13 @@ const label = 'mb-1 block text-[12.5px] font-medium text-[#737373]';
                     </select>
                     <p v-if="formErrors.shopCode" class="mt-1 text-[12.5px] text-[#ef4444]">{{ formErrors.shopCode }}</p>
                 </div>
-                <div class="grid grid-cols-2 gap-1 rounded-xl bg-[#f0f0f2] p-1 text-[13px] font-medium">
-                    <button type="button" class="h-9 rounded-lg" :class="tenantMode === 'new' ? 'bg-white shadow-sm' : 'text-[#737373]'" @click="tenantMode = 'new'">{{ $t('New tenant') }}</button>
-                    <button type="button" class="h-9 rounded-lg" :class="tenantMode === 'existing' ? 'bg-white shadow-sm' : 'text-[#737373]'" @click="tenantMode = 'existing'">{{ $t('Already in the app') }}</button>
-                </div>
-                <div v-if="tenantMode === 'existing'">
+                <div>
                     <label :class="label">{{ $t('Tenant') }}</label>
                     <select v-model="form.tenantId" :class="field" required>
                         <option value="" disabled>{{ $t('Choose a tenant') }}</option>
                         <option v-for="t in data?.tenantChoices" :key="t.id" :value="t.id">{{ t.contactName }} · {{ t.phone }}</option>
                     </select>
                 </div>
-                <template v-else>
-                    <div>
-                        <label :class="label">{{ $t('Tenant name') }}</label>
-                        <input v-model="form.contactName" :class="field" required />
-                        <p v-if="formErrors.contactName" class="mt-1 text-[12.5px] text-[#ef4444]">{{ formErrors.contactName }}</p>
-                    </div>
-                    <div>
-                        <label :class="label">{{ $t('Company (optional)') }}</label>
-                        <input v-model="form.businessName" :class="field" />
-                    </div>
-                    <div>
-                        <label :class="label">{{ $t('Phone') }}</label>
-                        <input v-model="form.phone" :class="field" inputmode="tel" placeholder="6XX XX XX XX" required />
-                        <p v-if="formErrors.phone" class="mt-1 text-[12.5px] text-[#ef4444]">{{ formErrors.phone }}</p>
-                    </div>
-                </template>
                 <div class="grid grid-cols-2 gap-2">
                     <div>
                         <label :class="label">{{ $t('Monthly rent') }}</label>

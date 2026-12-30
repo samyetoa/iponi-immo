@@ -111,6 +111,18 @@ class MessageChannelTest extends TestCase
         $this->assertSame([], $this->textsTo($this->tenantUser()));
     }
 
+    public function test_every_new_invoice_texts_administrators_once(): void
+    {
+        app(BillingNotifier::class)->notifyInvoice($this->invoice);
+        // Announced again (the tenant's message failed and is retried): the administrators are not texted twice.
+        $this->invoice->update(['notified_at' => null]);
+        app(BillingNotifier::class)->notifyInvoice($this->invoice->fresh());
+
+        $texts = $this->textsTo($this->admin);
+        $this->assertCount(1, $texts);
+        $this->assertStringContainsString("invoice {$this->invoice->invoice_number} issued to", $texts[0]);
+    }
+
     public function test_an_administrator_can_turn_sms_alerts_off(): void
     {
         $this->actingAs($this->admin)->patch("/configuration/users/{$this->admin->id}", [

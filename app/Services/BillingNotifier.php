@@ -19,6 +19,7 @@ use App\Services\Sms\SmsSender;
 use App\Support\Automation;
 use Carbon\CarbonInterface;
 use Closure;
+use Illuminate\Mail\Mailable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\App;
@@ -71,7 +72,7 @@ class BillingNotifier
     }
 
     /** Text the tenant that this invoice was issued, with the total they owe if it is more than this invoice. */
-    public function notifyInvoice(Invoice $invoice, ?CarbonInterface $today = null): bool
+    public function notifyInvoice(Invoice $invoice, ?CarbonInterface $today = null, bool $tellAdministrators = true): bool
     {
         $today = $this->day($today);
         $invoice->loadMissing('lease.shop', 'lease.tenant.user');
@@ -83,6 +84,16 @@ class BillingNotifier
             $invoice->update(['notified_at' => $today]);
 
             return false;
+        }
+
+        // Administrators get one SMS per invoice, the first time it is announced (a retry of the tenant's message
+        // does not text them again). The first invoice of a new subscription is in the subscription's own SMS.
+        $firstTime = ! DB::table('notifications')->where('data', 'like', '%"ref":"staff-invoice-'.$invoice->id.'"%')->exists();
+        if ($firstTime && $tellAdministrators) {
+            $this->textAdministrators(__('Iponi Immo: invoice :number issued to :tenant for shop :shop (:period), :amount FCFA, due :due.', [
+                'number' => $invoice->invoice_number, 'tenant' => $tenant->displayName(), 'shop' => $invoice->lease->shop->code,
+                'period' => $invoice->period_label, 'amount' => $this->money($invoice->balance()), 'due' => $invoice->due_date->format('d/m/Y'),
+            ]));
         }
 
         $this->staffInApp([$invoice->lease->shop], 'invoice', __('Invoice :number issued · :tenant', ['number' => $invoice->invoice_number, 'tenant' => $tenant->displayName()]),
@@ -229,9 +240,12 @@ class BillingNotifier
             ]), 'green', 'staff-lease-'.$lease->id);
 
         $about = ['tenant' => $tenant->displayName(), 'shop' => $lease->shop->code, 'rent' => $this->money($lease->monthly_rent), 'start' => $lease->start_date->format('d/m/Y')];
-        $this->textAdministrators($newTenant
+        $this->textAdministrators(($newTenant
             ? __('Iponi Immo: new tenant :tenant created, subscribed to shop :shop at :rent FCFA per month from :start.', $about)
-            : __('Iponi Immo: new subscription for :tenant, shop :shop at :rent FCFA per month from :start.', $about));
+            : __('Iponi Immo: new subscription for :tenant, shop :shop at :rent FCFA per month from :start.', $about))
+            .' '.__('First invoice :invoice: :amount FCFA, due :due.', [
+                'invoice' => $invoice->invoice_number, 'amount' => $this->money($invoice->amount_due), 'due' => $invoice->due_date->format('d/m/Y'),
+            ]));
 
         if ($this->byEmail($tenant)) {
             return false;
@@ -290,12 +304,12 @@ class BillingNotifier
                 $useEmail = $this->byEmail($tenant) && (Setting::get('notifications', [])['emailReminders'] ?? true);
                 $delivered = $useEmail
                     ? $this->emailTenant($tenant, $this->reminderEmail($level, $tenant, isset($settings['templates'][$level->value]) ? $message : null, [
-                            'level' => match ($level) {
-                                ReminderLevel::Friendly => 'friendly', ReminderLevel::Firm => 'firm', ReminderLevel::FinalNotice => 'final',
-                            },
-                            'name' => $tenant->displayName(), 'count' => $debts->count(), 'days' => $late,
-                            'total' => $this->money($total).' FCFA', 'invoice' => $oldest->invoice_number,
-                            'due' => $oldest->due_date->format('d/m/Y'), 'shops' => $shops,
+                        'level' => match ($level) {
+                            ReminderLevel::Friendly => 'friendly', ReminderLevel::Firm => 'firm', ReminderLevel::FinalNotice => 'final',
+                        },
+                        'name' => $tenant->displayName(), 'count' => $debts->count(), 'days' => $late,
+                        'total' => $this->money($total).' FCFA', 'invoice' => $oldest->invoice_number,
+                        'due' => $oldest->due_date->format('d/m/Y'), 'shops' => $shops,
                     ]))
                     : $this->send($tenant, $message);
                 if (! $delivered) {
@@ -363,13 +377,13 @@ class BillingNotifier
 
             $ownText = trim((string) $message) !== '' || isset(Automation::reminders()['templates'][$level->value]);
             if ($asked && $useEmail && $this->emailTenant($tenant, $this->reminderEmail($level, $tenant, $ownText ? $text : null, [
-                        'level' => match ($level) {
-                            ReminderLevel::Friendly => 'friendly', ReminderLevel::Firm => 'firm', ReminderLevel::FinalNotice => 'final',
-                        },
-                        'name' => $tenant->displayName(), 'count' => 1, 'days' => $late,
-                        'total' => $this->money($balance).' FCFA', 'invoice' => $invoice->invoice_number,
-                        'due' => $invoice->due_date->format('d/m/Y'), 'shops' => $shop,
-                ]))) {
+                'level' => match ($level) {
+                    ReminderLevel::Friendly => 'friendly', ReminderLevel::Firm => 'firm', ReminderLevel::FinalNotice => 'final',
+                },
+                'name' => $tenant->displayName(), 'count' => 1, 'days' => $late,
+                'total' => $this->money($balance).' FCFA', 'invoice' => $invoice->invoice_number,
+                'due' => $invoice->due_date->format('d/m/Y'), 'shops' => $shop,
+            ]))) {
                 $sent[] = ReminderChannel::Email->value;
             }
 
@@ -556,7 +570,7 @@ class BillingNotifier
     }
 
     /** Email a tenant who gave an address (or the test address while PAYMENT_MAIL_TEST_TO is set). Never fails the caller. */
-    private function emailTenant(Tenant $tenant, \Illuminate\Mail\Mailable $mail): bool
+    private function emailTenant(Tenant $tenant, Mailable $mail): bool
     {
         if (! $this->byEmail($tenant)) {
             return false;

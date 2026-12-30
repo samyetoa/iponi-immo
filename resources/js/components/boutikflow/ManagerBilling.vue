@@ -3,7 +3,6 @@ import { tr } from '@/lib/locale';
 import { trans } from 'laravel-vue-i18n';
 import { isAdmin } from './access';
 import BulkDeleteButton from './BulkDeleteButton.vue';
-import RowDeleteButton from './RowDeleteButton.vue';
 import {
     CalendarDays,
     Layers,
@@ -685,7 +684,6 @@ const exportCsv = (only = false) => {
                                             class="h-[19px] w-[19px]"
                                             stroke-width="2"
                                     /></span>
-                                    <RowDeleteButton type="invoice" :id="i.id" :name="i.invoiceNumber" />
                                     </div>
                                 </td>
                             </tr>

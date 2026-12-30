@@ -2162,6 +2162,8 @@
     "Final Notice": "Dernier avis",
     "Not yet late": "Pas encore en retard",
     "Bucket": "Tranche",
+    "Iponi Immo: invoice :number issued to :tenant for shop :shop (:period), :amount FCFA, due :due.": "Iponi Immo : facture :number émise pour :tenant, boutique :shop (:period), :amount FCFA, échéance le :due.",
+    "First invoice :invoice: :amount FCFA, due :due.": "Première facture :invoice : :amount FCFA, échéance le :due.",
     "This reference has already been used for a payment.": "Cette référence a déjà été utilisée pour un paiement.",
     "1 – 30 days": "1 – 30 jours",
     "31 – 60 days": "31 – 60 jours",

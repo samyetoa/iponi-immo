@@ -16,8 +16,8 @@ use App\Models\User;
 use App\Services\ActivityLogService;
 use App\Services\BillingNotifier;
 use App\Services\InvoiceGenerator;
-use App\Services\PhoneLoginCode;
 use App\Services\Messenger;
+use App\Services\PhoneLoginCode;
 use App\Services\StringSanitizationService;
 use App\Support\Catalog;
 use App\Support\Sequence;
@@ -182,7 +182,7 @@ class LeaseController extends BoutikFlowController
         if ($invoice) {
             $notifier->emailLease($invoice);
             $notifier->notifyLease($invoice, $temporaryPassword !== null);
-            $notifier->notifyInvoice($invoice);
+            $notifier->notifyInvoice($invoice, tellAdministrators: false);
         }
 
         return back();
