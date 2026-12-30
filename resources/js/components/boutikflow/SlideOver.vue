@@ -84,4 +84,12 @@ defineEmits<{ close: [] }>();
 .bf-slide-leave-to {
     transform: translateX(100%);
 }
+/* Redrawing a blur on every frame makes panels and modals stutter: blur only once they are in place. */
+.bf-fade-enter-active,
+.bf-fade-leave-active,
+.bf-slide-enter-active,
+.bf-slide-leave-active {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
 </style>
