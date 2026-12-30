@@ -14,6 +14,8 @@ export default defineConfig({
             fonts: [
                 bunny('Instrument Sans', {
                     weights: [400, 500, 600],
+                    // Needs the optional "fontaine" package, which is not used here.
+                    optimizedFallbacks: false,
                 }),
             ],
         }),

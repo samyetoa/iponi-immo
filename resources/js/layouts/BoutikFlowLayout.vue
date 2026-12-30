@@ -1,8 +1,14 @@
 <script setup lang="ts">
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import MobileApp from '@/components/boutikflow/mobile/MobileApp.vue';
+import {
+    computed,
+    defineAsyncComponent,
+    onBeforeUnmount,
+    onMounted,
+    ref,
+    watch,
+} from 'vue';
 import AddShopModal from '@/components/boutikflow/AddShopModal.vue';
 import PaymentDrawer from '@/components/boutikflow/PaymentDrawer.vue';
 import ReceiptModal from '@/components/boutikflow/ReceiptModal.vue';
@@ -22,6 +28,11 @@ import type {
     UserRole,
 } from '@/components/boutikflow/types';
 import { useBoutikFlowStore } from '@/components/boutikflow/useBoutikFlowStore';
+
+// The phone screens are a large download: computers never fetch them.
+const MobileApp = defineAsyncComponent(
+    () => import('@/components/boutikflow/mobile/MobileApp.vue'),
+);
 
 type BoutikFlowProps = {
     role: UserRole;
