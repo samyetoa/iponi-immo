@@ -20,6 +20,7 @@ import {
 import { urlFor } from '@/components/boutikflow/routing';
 import ShopDrawer from '@/components/boutikflow/ShopDrawer.vue';
 import SideBar from '@/components/boutikflow/SideBar.vue';
+import { sidebarFolded } from '@/components/boutikflow/sidebarState';
 import ToastStack from '@/components/boutikflow/ToastStack.vue';
 import TopNavBar from '@/components/boutikflow/TopNavBar.vue';
 import type {
@@ -250,7 +251,10 @@ onBeforeUnmount(() => {
 
     <div v-else class="min-h-screen bg-bf-canvas text-slate-900">
         <SideBar />
-        <div class="pl-64">
+        <div
+            class="transition-[padding] duration-200"
+            :class="sidebarFolded ? 'pl-16' : 'pl-64'"
+        >
             <TopNavBar />
             <main
                 class="mx-auto max-w-[1440px] px-4 py-8 transition-opacity duration-150 sm:px-6 lg:px-8"
