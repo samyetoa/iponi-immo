@@ -2,14 +2,17 @@
 
 namespace Tests\Feature;
 
+use App\Mail\BillingEmail;
 use App\Models\ActivityLog;
 use App\Models\Lease;
 use App\Models\Shop;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Sms\SmsSender;
 use Database\Seeders\DemoPaymentsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -56,17 +59,17 @@ class LeaseRentTest extends TestCase
     public function test_the_tenant_is_emailed_the_subscription_details(): void
     {
         config(['services.payment_mail_test_to' => null]);
-        \Illuminate\Support\Facades\Mail::fake();
+        Mail::fake();
 
         $this->actingAs($this->admin)->post('/subscriptions', $this->payload())->assertSessionHasNoErrors();
 
-        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\BillingEmail::class, fn ($m) => str_contains($m->envelope()->subject, 'A-05')
+        Mail::assertSent(BillingEmail::class, fn ($m) => str_contains($m->envelope()->subject, 'A-05')
             && count($m->attachments()) === 1 && $m->data['shop'] === 'A-05' && $m->data['months'] === 3 && $m->data['upfront'] === '1 500 000 FCFA');
     }
 
     public function test_the_tenant_is_texted_the_subscription_details(): void
     {
-        $sms = new class implements \App\Services\Sms\SmsSender
+        $sms = new class implements SmsSender
         {
             /** @var list<string> */
             public array $sent = [];
@@ -76,8 +79,8 @@ class LeaseRentTest extends TestCase
                 $this->sent[] = $message;
             }
         };
-        $this->app->instance(\App\Services\Sms\SmsSender::class, $sms);
-        \App\Models\Tenant::where('slug', 'ten-techhub')->firstOrFail()->user->update(['phone' => '+237600000222']);
+        $this->app->instance(SmsSender::class, $sms);
+        Tenant::where('slug', 'ten-techhub')->firstOrFail()->user->update(['phone' => '+237600000222']);
 
         $this->actingAs($this->admin)->post('/subscriptions', $this->payload())->assertSessionHasNoErrors();
 
@@ -86,7 +89,7 @@ class LeaseRentTest extends TestCase
 
     public function test_renting_puts_the_events_in_the_tenant_bell_and_they_can_be_read(): void
     {
-        $user = \App\Models\Tenant::where('slug', 'ten-techhub')->firstOrFail()->user;
+        $user = Tenant::where('slug', 'ten-techhub')->firstOrFail()->user;
         $before = $user->notifications()->count();
         $this->assertSame(0, $user->unreadNotifications()->count()); // seeded history is already read
 
@@ -127,6 +130,49 @@ class LeaseRentTest extends TestCase
         $this->actingAs($this->admin)->post('/subscriptions', $this->payload([
             'shopId' => 'shop-a09', 'tenantId' => 'ten-no-phone', 'newTenant' => ['businessName' => 'No Phone', 'contactName' => 'Bo', 'email' => 'bo@x.cm', 'language' => 'en'],
         ]))->assertSessionHasErrors('newTenant.phone');
+    }
+
+    public function test_a_new_tenant_gets_their_password_by_sms_in_their_language(): void
+    {
+        $sent = [];
+        $this->app->instance(SmsSender::class, new class($sent) implements SmsSender
+        {
+            /** @param  list<array{0: string, 1: string}>  $sent */
+            public function __construct(private array &$sent) {}
+
+            public function send(string $phone, string $message): void
+            {
+                $this->sent[] = [$phone, $message];
+            }
+        });
+
+        $this->actingAs($this->admin)->post('/subscriptions', $this->payload([
+            'tenantId' => 'ten-sms-fr', 'newTenant' => ['businessName' => 'Chez Ada', 'contactName' => 'Ada Lo', 'phone' => '+237600000002', 'email' => 'ada@chez.cm', 'language' => 'fr'],
+        ]))->assertSessionHasNoErrors()->assertInertiaFlash('welcomeSms', ['name' => 'Chez Ada', 'phone' => '+237600000002', 'sent' => true]);
+
+        $welcome = collect($sent)->first(fn ($m) => $m[0] === '+237600000002' && str_contains($m[1], 'mot de passe'));
+        $this->assertNotNull($welcome, 'The password SMS is in French');
+        preg_match('/mot de passe (\S+)/', $welcome[1], $m);
+        $tenant = Tenant::where('slug', 'ten-sms-fr')->firstOrFail();
+        $this->assertTrue(Hash::check(rtrim($m[1], ',.'), $tenant->user->password), 'The texted password signs in');
+        $this->assertNotNull($tenant->sign_in_sent_at);
+    }
+
+    public function test_a_failed_password_sms_keeps_the_lease_and_tells_the_manager(): void
+    {
+        $this->app->instance(SmsSender::class, new class implements SmsSender
+        {
+            public function send(string $phone, string $message): void
+            {
+                throw new \RuntimeException('SMS provider down');
+            }
+        });
+
+        $this->actingAs($this->admin)->post('/subscriptions', $this->payload([
+            'tenantId' => 'ten-sms-ko', 'newTenant' => ['businessName' => 'No Signal', 'contactName' => 'Bo', 'phone' => '+237600000003', 'email' => 'bo@ns.cm', 'language' => 'en'],
+        ]))->assertSessionHasNoErrors()->assertInertiaFlash('welcomeSms.sent', false);
+
+        $this->assertTrue(Tenant::where('slug', 'ten-sms-ko')->firstOrFail()->leases()->exists());
     }
 
     public function test_an_occupied_shop_unknown_customer_and_other_zone_are_refused(): void

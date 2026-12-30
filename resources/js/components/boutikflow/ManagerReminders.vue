@@ -999,7 +999,7 @@ const exportLog = () => {
             <Transition name="bf-fade">
                 <div
                     v-if="composeOpen"
-                    class="fixed inset-0 z-[60] grid place-items-center bg-black/30 p-4 backdrop-blur-sm"
+                    class="fixed inset-0 z-[60] grid place-items-center bg-black/40 p-4"
                     @click.self="composeOpen = false"
                 >
                     <div

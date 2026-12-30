@@ -505,7 +505,8 @@ export function useBoutikFlowStore() {
             cautionMonths: newShop.cautionMonths,
             category: newShop.category,
         });
-        isAddShopModalOpen.value = false;
+        // The desktop panel stays open so the next shop can be typed straight away (it shows what was added);
+        // the phone sheet closes itself.
         pushToast(
             `Shop ${newShop.code} added`,
             `${newShop.complexName} · ${newShop.areaSqm} m² listed at ${formatFCFA(newShop.monthlyRent)}/mo`,

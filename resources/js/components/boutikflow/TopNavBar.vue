@@ -22,6 +22,7 @@ import {
     watch,
 } from 'vue';
 import { actingUser, initialsOf, isZoneManager } from './access';
+import { urlFor } from './routing';
 import { TODAY, daysBetween, formatDate, shopStatusStyle } from './shared';
 import { formatFCFA, useBoutikFlowStore } from './useBoutikFlowStore';
 
@@ -75,10 +76,14 @@ const titles: Record<string, string> = {
     invoices: 'Invoices & Bills',
     subscriptions: 'My Subscriptions',
 };
+// Follows the page that is on screen (sent by the server), not the sidebar click: the title changes together with the content.
+const shownPage = usePage();
 const pageTitle = computed(
     () =>
-        titles[role.value === 'manager' ? managerTab.value : tenantTab.value] ??
-        'Dashboard',
+        titles[
+            (shownPage.props as { tab?: string }).tab ??
+                (role.value === 'manager' ? managerTab.value : tenantTab.value)
+        ] ?? 'Dashboard',
 );
 
 // ── Search with ghost-text autocomplete ─────────────────────────────
@@ -265,9 +270,24 @@ const goReceipts = () =>
     role.value === 'manager'
         ? (managerTab.value = 'receipts')
         : (tenantTab.value = 'receipts');
+const goIssues = () =>
+    role.value === 'manager'
+        ? (managerTab.value = 'issues')
+        : (tenantTab.value = 'issues');
 const goAgenda = () => {
     if (role.value === 'manager') managerTab.value = 'agenda';
 };
+// The page buttons are real links (address on hover, Ctrl/middle-click opens a new tab); a plain click stays in the app.
+const hrefTo = (tab: string) => urlFor(role.value, tab);
+const follow = (e: MouseEvent, go: () => void) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    go();
+};
+const goProfile = () =>
+    role.value === 'manager'
+        ? (managerTab.value = 'profile')
+        : (tenantTab.value = 'profile');
 const goBell = () => (notifOpen.value = !notifOpen.value);
 
 // ── Notifications (derived from invoices & receipts) ────────────────
@@ -340,6 +360,7 @@ const notifs = computed<Notif[]>(() => {
             run: () => {
                 if (!n.read) router.post(`/notifications/${n.id}/read`, {}, { preserveScroll: true, preserveState: true });
                 if (n.kind === 'payment') goReceipts();
+                else if (n.kind === 'issue') goIssues();
                 else goBilling();
             },
         }),
@@ -636,12 +657,12 @@ const countBadge =
                             </div>
                         </Transition>
                     </div>
-                    <button
+                    <a
                         v-if="role === 'manager'"
-                        type="button"
+                        :href="hrefTo('agenda')"
                         :class="iconBtn"
                         :title="$t('Agenda')"
-                        @click="goAgenda"
+                        @click="follow($event, goAgenda)"
                     >
                         <CalendarDays class="h-[18px] w-[18px]" /><span
                             v-if="agendaCount"
@@ -649,31 +670,31 @@ const countBadge =
                             class="!bg-[#FF9500]"
                             >{{ agendaCount }}</span
                         >
-                    </button>
-                    <button
-                        type="button"
+                    </a>
+                    <a
+                        :href="hrefTo(role === 'manager' ? 'billing' : 'invoices')"
                         :class="iconBtn"
                         :title="
                             role === 'manager'
                                 ? 'Billing & Debtors'
                                 : 'Invoices & Bills'
                         "
-                        @click="goBilling()"
+                        @click="follow($event, () => goBilling())"
                     >
                         <Wallet class="h-[18px] w-[18px]" /><span
                             v-if="role === 'manager' && overdueCount"
                             :class="countBadge"
                             >{{ overdueCount > 9 ? '9+' : overdueCount }}</span
                         >
-                    </button>
-                    <button
-                        type="button"
+                    </a>
+                    <a
+                        :href="hrefTo('receipts')"
                         :class="iconBtn"
                         :title="$t('Receipts')"
-                        @click="goReceipts"
+                        @click="follow($event, goReceipts)"
                     >
                         <Receipt class="h-[18px] w-[18px]" />
-                    </button>
+                    </a>
                 </div>
 
                 <!-- Notifications -->
@@ -774,26 +795,22 @@ const countBadge =
                 </div>
 
                 <!-- Signed-in user -->
-                <button
-                    type="button"
+                <a
+                    :href="hrefTo('profile')"
                     class="ml-1 grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-bf-accent to-[#5856D6] text-[11px] font-bold text-white transition active:scale-95"
                     :title="
                         role === 'manager'
                             ? 'My Profile'
                             : currentTenant.businessName
                     "
-                    @click="
-                        role === 'manager'
-                            ? (managerTab = 'profile')
-                            : (tenantTab = 'profile')
-                    "
+                    @click="follow($event, goProfile)"
                 >
                     {{
                         role === 'manager'
                             ? initialsOf(actingUser.name)
                             : currentTenant.avatarInitials
                     }}
-                </button>
+                </a>
             </div>
         </div>
     </header>

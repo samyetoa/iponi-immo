@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
     Banknote,
+    CircleCheck,
     ShieldCheck,
     CalendarClock,
     Layers,
@@ -9,7 +10,7 @@ import {
     Ruler,
     Store,
 } from '@lucide/vue';
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, nextTick, reactive, ref, watch } from 'vue';
 import { btnPrimary, inputCls, labelCls } from './shared';
 import SlideOver from './SlideOver.vue';
 import type { ComplexId } from './types';
@@ -46,8 +47,12 @@ const block = computed(() => form.block.trim() || 'Block A');
 const editing = computed(
     () => state.shops.find((s) => s.id === editingShopId.value) ?? null,
 );
+// Shops added since the panel was opened: the panel stays open for the next one.
+const added = ref<string[]>([]);
+const codeInput = ref<HTMLInputElement | null>(null);
 watch(open, (o) => {
     error.value = '';
+    added.value = [];
     if (!o) {
         editingShopId.value = null;
         return;
@@ -94,7 +99,9 @@ const submit = () => {
         return;
     }
     addShop({ ...form, block: block.value });
+    added.value.push(code);
     form.code = '';
+    void nextTick(() => codeInput.value?.focus());
 };
 </script>
 
@@ -105,6 +112,25 @@ const submit = () => {
         @close="open = false"
     >
         <form id="shop-form" class="space-y-5" @submit.prevent="submit">
+            <div
+                v-if="added.length && !editing"
+                class="flex gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-900"
+                role="status"
+            >
+                <CircleCheck class="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+                <div class="space-y-1">
+                    <p class="font-semibold">
+                        {{
+                            added.length === 1
+                                ? $t('Shop :code has been added.', { code: added[0]! })
+                                : $t(':count shops added: :codes', { count: String(added.length), codes: added.join(', ') })
+                        }}
+                    </p>
+                    <p class="text-emerald-800">
+                        {{ $t('You can add the next shop now: the zone, size and rent are kept, just type the new space code and change what is different. Close this panel when you have finished.') }}
+                    </p>
+                </div>
+            </div>
             <section class="space-y-4">
                 <p
                     class="text-[11px] font-semibold tracking-wide text-slate-400 uppercase"
@@ -131,6 +157,7 @@ const submit = () => {
                         <Store
                             class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
                         /><input
+                            ref="codeInput"
                             v-model="form.code"
                             required
                             :placeholder="$t('A-13')"
@@ -300,7 +327,15 @@ const submit = () => {
                 :class="btnPrimary"
                 class="w-full !rounded-xl"
             >
-                {{ editing ? $t('Save changes') : $t('Add Shop') }}
+                {{ editing ? $t('Save changes') : added.length ? $t('Add this shop too') : $t('Add Shop') }}
+            </button>
+            <button
+                v-if="added.length && !editing"
+                type="button"
+                class="mt-2 w-full rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100"
+                @click="open = false"
+            >
+                {{ $t('Done, close') }}
             </button>
         </template>
     </SlideOver>

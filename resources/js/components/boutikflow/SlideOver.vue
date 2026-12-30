@@ -10,14 +10,14 @@ defineEmits<{ close: [] }>();
         <Transition name="bf-fade">
             <div
                 v-if="open"
-                class="fixed inset-0 z-40 bg-black/30 backdrop-blur-[2px]"
+                class="fixed inset-0 z-40 bg-black/35"
                 @click="$emit('close')"
             />
         </Transition>
         <Transition name="bf-slide">
             <aside
                 v-if="open"
-                class="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-slate-200 bg-bf-surface/85 text-slate-900 shadow-2xl backdrop-blur-md"
+                class="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-slate-200 bg-bf-surface text-slate-900 shadow-2xl"
             >
                 <header
                     class="flex items-start justify-between border-b border-slate-200/80 px-6 py-5"
@@ -78,6 +78,7 @@ defineEmits<{ close: [] }>();
 .bf-slide-enter-active,
 .bf-slide-leave-active {
     transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+    will-change: transform;
 }
 .bf-slide-enter-from,
 .bf-slide-leave-to {

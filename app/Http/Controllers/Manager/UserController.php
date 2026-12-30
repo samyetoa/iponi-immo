@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use Inertia\Inertia;
 use Inertia\Response;
 
 class UserController extends BoutikFlowController
@@ -90,11 +91,14 @@ class UserController extends BoutikFlowController
 
         // They sign in with phone + password, then an SMS code: text them the password once. A failed SMS
         // does not undo the account (it is reported; the password can be given another way).
+        $sent = true;
         try {
             $sms->send($user->phone, __('Welcome to Iponi Immo. Sign in with this phone number and the password :password, then change it.', ['password' => $data['password']]));
         } catch (\Throwable $e) {
             report($e);
+            $sent = false;
         }
+        Inertia::flash('welcomeSms', ['name' => $user->name, 'phone' => $user->phone, 'sent' => $sent]);
 
         return back();
     }

@@ -67,7 +67,7 @@ const qr = computed(() => {
         <Transition name="bf-fade">
             <div
                 v-if="receipt"
-                class="fixed inset-0 z-[70] grid place-items-center overflow-y-auto bg-black/30 p-4 backdrop-blur-sm"
+                class="fixed inset-0 z-[70] grid place-items-center overflow-y-auto bg-black/40 p-4"
                 @click.self="closeReceiptModal"
             >
                 <div class="w-full max-w-xl">

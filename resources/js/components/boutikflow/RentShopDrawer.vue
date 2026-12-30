@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { LoaderCircle, Search, X } from '@lucide/vue';
+import { CircleCheck, LoaderCircle, Search, X } from '@lucide/vue';
 import { useSubmitLock } from './useSubmitLock';
 import { computed, reactive, ref, watch } from 'vue';
 import { TODAY, btnPrimary, inputCls, labelCls } from './shared';
@@ -91,7 +91,10 @@ const toggle = (id: string) => {
         };
 };
 
+// Leases created since the panel was opened: it stays open for the next one.
+const done = ref<{ tenant: string; shops: string }[]>([]);
 watch(open, (isOpen) => {
+    done.value = [];
     if (!isOpen) return;
     Object.keys(picks).forEach((k) => delete picks[k]);
     zoneFilter.value = 'all';
@@ -107,7 +110,10 @@ const submit = () => {
     if (!selected.value.length || !run(() => undefined)) return;
     let tenantId: string | null =
         form.customer === '__new' ? null : form.customer;
-    for (const s of selected.value) {
+    // Read before renting: a rented shop leaves the "available" list.
+    const shopCodes = selected.value.map((x) => x.code).join(', ');
+    const n = selected.value.length;
+    for (const s of [...selected.value]) {
         const p = picks[s.id]!;
         tenantId = createLease({
             shopId: s.id,
@@ -135,8 +141,25 @@ const submit = () => {
             return;
         }
     }
-    const n = selected.value.length;
-    closeRentShopModal();
+    const tenantName =
+        state.tenants.find((t) => t.id === tenantId)?.businessName ||
+        form.businessName;
+    done.value.push({
+        tenant: tenantName,
+        shops: shopCodes,
+    });
+    // Ready for the next lease: no shop picked, a new tenant, same billing cycle and start date.
+    Object.keys(picks).forEach((k) => delete picks[k]);
+    Object.assign(form, {
+        customer: '__new',
+        businessName: '',
+        contactName: '',
+        phone: '',
+        email: '',
+        activity: '',
+    });
+    query.value = '';
+    unlock();
     closeShopDrawer();
     pushToast(
         n === 1 ? 'Lease activated' : `${n} leases activated`,
@@ -154,6 +177,25 @@ const submit = () => {
         @close="closeRentShopModal"
     >
         <form id="rent-form" class="space-y-4" @submit.prevent="submit">
+            <div
+                v-if="done.length"
+                class="flex gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-900"
+                role="status"
+            >
+                <CircleCheck class="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+                <div class="space-y-1">
+                    <p
+                        v-for="(d, i) in done"
+                        :key="i"
+                        class="font-semibold"
+                    >
+                        {{ $t('Lease created for :tenant (:shops).', { tenant: d.tenant, shops: d.shops }) }}
+                    </p>
+                    <p class="text-emerald-800">
+                        {{ $t('You can create the next lease now: pick the shop and the tenant below. The billing cycle and start date are kept. Close this panel when you have finished.') }}
+                    </p>
+                </div>
+            </div>
             <p
                 v-if="!availableShops.length"
                 class="rounded-xl bg-amber-50 p-4 text-sm text-amber-800"
@@ -476,6 +518,14 @@ const submit = () => {
                         ? $t('Create :a leases', { a: String(selected.length) })
                         : $t('Create Lease')
                 }}
+            </button>
+            <button
+                v-if="done.length"
+                type="button"
+                class="mt-2 w-full rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100"
+                @click="closeRentShopModal"
+            >
+                {{ $t('Done, close') }}
             </button>
         </template>
     </SlideOver>

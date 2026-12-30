@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Head, router, usePage } from '@inertiajs/vue3';
+import { trans } from 'laravel-vue-i18n';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import MobileApp from '@/components/boutikflow/mobile/MobileApp.vue';
 import AddShopModal from '@/components/boutikflow/AddShopModal.vue';
@@ -44,6 +45,7 @@ const {
     activePaymentInvoiceId,
     runAutoBilling,
     leasesToBill,
+    pushToast,
 } = useBoutikFlowStore();
 
 // Automatic invoicing: bill every subscription that has no invoice for the current period, now and whenever one appears (new lease, new period).
@@ -136,10 +138,21 @@ onMounted(() => {
         if (v.method === 'get' && !v.only.length) loading.value = true;
     });
     removeFinish = router.on('finish', () => (loading.value = false));
+    // A new tenant (lease) or user gets their password by SMS: say whether it went out.
+    removeFlash = router.on('flash', (e) => {
+        const w = (e.detail.flash as { welcomeSms?: { name: string; phone: string; sent: boolean } }).welcomeSms;
+        if (!w) return;
+        if (w.sent)
+            pushToast(trans('Password sent by SMS'), trans(':name will receive their sign-in password on :phone.', { name: w.name, phone: w.phone }), 'emerald');
+        else
+            pushToast(trans('The password SMS could not be sent'), trans(':name was saved, but the SMS to :phone failed. To send it again, set a new password for them in Users & User Roles.', { name: w.name, phone: w.phone }), 'amber');
+    });
 });
+let removeFlash: (() => void) | undefined;
 onBeforeUnmount(() => {
     removeStart?.();
     removeFinish?.();
+    removeFlash?.();
 });
 
 // ── Phone UI ──

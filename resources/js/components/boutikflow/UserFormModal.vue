@@ -30,9 +30,19 @@ watch(
     { immediate: true },
 );
 
+// Meets the server rule (production: 12+ characters, upper and lower case, a number and a symbol): 14 characters with
+// at least one of each kind, in random order. No look-alike characters (0/O, 1/l/I) and only symbols that are easy to type
+// on a phone, since the password is sent by SMS.
 const generate = () => {
-    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
-    form.password = Array.from(crypto.getRandomValues(new Uint32Array(10)), (n) => chars[n % chars.length]).join('');
+    const sets = ['ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnpqrstuvwxyz', '23456789', '@#$%&*?!+='];
+    const all = sets.join('');
+    const pick = (chars: string) => chars[crypto.getRandomValues(new Uint32Array(1))[0]! % chars.length]!;
+    const out = [...sets.map(pick), ...Array.from({ length: 10 }, () => pick(all))];
+    for (let i = out.length - 1; i > 0; i--) {
+        const j = crypto.getRandomValues(new Uint32Array(1))[0]! % (i + 1);
+        [out[i], out[j]] = [out[j]!, out[i]!];
+    }
+    form.password = out.join('');
     showPassword.value = true;
 };
 
@@ -101,9 +111,10 @@ const ico = 'pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/
             <div>
                 <label :class="labelCls">{{ user ? $t('New password') : $t('Password') }}</label>
                 <div class="flex gap-2">
-                    <div class="relative flex-1"><KeyRound :class="ico" /><input v-model="form.password" :type="showPassword ? 'text' : 'password'" minlength="8" :required="!user" autocomplete="new-password" :class="inputCls" class="!pl-9" :placeholder="user ? $t('Leave empty to keep the current one') : ''" /></div>
+                    <div class="relative flex-1"><KeyRound :class="ico" /><input v-model="form.password" :type="showPassword ? 'text' : 'password'" minlength="12" :required="!user" autocomplete="new-password" :class="inputCls" class="!pl-9" :placeholder="user ? $t('Leave empty to keep the current one') : ''" /></div>
                     <button type="button" class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-slate-100 px-3 text-[12.5px] font-medium text-slate-700 transition hover:bg-slate-200" @click="generate"><Wand2 class="h-4 w-4" />{{ $t('Generate') }}</button>
                 </div>
+                <p class="mt-1 text-[11px] text-slate-400">{{ $t('At least 12 characters, with upper and lower case letters, a number and a symbol.') }}</p>
                 <p v-if="errors.password" class="mt-1 text-xs text-rose-600">{{ errors.password }}</p>
             </div>
             <label class="flex items-center justify-between gap-4 rounded-xl border border-slate-200 p-3.5">

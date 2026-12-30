@@ -28,6 +28,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
 use Inertia\Response;
 
 class LeaseController extends BoutikFlowController
@@ -160,13 +161,19 @@ class LeaseController extends BoutikFlowController
         });
 
         // The tenant signs in with phone + password, then a code: send them the password once.
+        // In the tenant's language; the manager is told whether it went out (if not: Existing tenants > Send sign-in).
         if ($temporaryPassword !== null) {
-            $phone = $lease->tenant->user->phone;
+            $tenant = $lease->tenant;
+            $phone = $tenant->user->phone;
+            $sent = true;
             try {
-                $sms->send($phone, __('Welcome to Iponi Immo. Sign in with this phone number and the password :password, then change it.', ['password' => $temporaryPassword]));
+                $sms->send($phone, __('Welcome to Iponi Immo. Sign in with this phone number and the password :password, then change it.', ['password' => $temporaryPassword], $tenant->language ?: null));
+                $tenant->update(['sign_in_sent_at' => now()]);
             } catch (\Throwable $e) {
                 report($e);
+                $sent = false;
             }
+            Inertia::flash('welcomeSms', ['name' => $tenant->business_name, 'phone' => $phone, 'sent' => $sent]);
         }
 
         // Tell the tenant about the invoice (the upfront months to pay), like the scheduler does for every later one.
