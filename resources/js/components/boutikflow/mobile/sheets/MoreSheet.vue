@@ -48,7 +48,7 @@ const label = 'px-4 pt-4 pb-1 text-[14px] font-medium leading-5 text-[#0071e3]';
             }}</span>
         </MRow>
 
-        <p :class="label">Tenants &amp; leases</p>
+        <p :class="label">{{ $t('Tenants & leases') }}</p>
         <MRow
             :icon="Users2"
             :title="$t('Tenants')"

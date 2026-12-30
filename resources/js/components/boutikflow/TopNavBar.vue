@@ -325,9 +325,9 @@ const notifs = computed<Notif[]>(() => {
                 id: `inv-${i.id}`,
                 title:
                     i.status === 'Overdue'
-                        ? `${i.invoiceNumber} is ${i.daysLate} days overdue`
-                        : `${i.invoiceNumber} due soon`,
-                detail: `${role.value === 'manager' ? getTenantById(i.tenantId)?.businessName + ' · ' : ''}Shop ${i.shopCode} · ${formatFCFA(i.amountDue - i.amountPaid)}`,
+                        ? trans(':a is :b days overdue', { a: i.invoiceNumber, b: String(i.daysLate) })
+                        : trans(':a due soon', { a: i.invoiceNumber }),
+                detail: `${role.value === 'manager' ? getTenantById(i.tenantId)?.businessName + ' · ' : ''}${trans('Shop :a', { a: i.shopCode })} · ${formatFCFA(i.amountDue - i.amountPaid)}`,
                 at: i.dueDate,
                 tone:
                     i.status === 'Overdue'
@@ -342,7 +342,7 @@ const notifs = computed<Notif[]>(() => {
         .forEach((r) =>
             out.push({
                 id: `rec-${r.id}`,
-                title: `Payment received · ${r.receiptNumber}`,
+                title: trans('Payment received · :receipt', { receipt: r.receiptNumber }),
                 detail: `${r.tenantBusinessName} · ${formatFCFA(r.amountPaid)}`,
                 at: r.paidAt,
                 tone: 'bg-emerald-50 text-emerald-600',
@@ -381,7 +381,7 @@ const markAll = () => {
 };
 const ago = (iso: string) => {
     const d = daysBetween(iso, TODAY);
-    return d <= 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`;
+    return d <= 0 ? trans('today') : d === 1 ? trans('yesterday') : trans(':a days ago', { a: String(d) });
 };
 
 const iconBtn =

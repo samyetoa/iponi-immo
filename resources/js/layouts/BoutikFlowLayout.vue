@@ -234,7 +234,7 @@ onBeforeUnmount(() => {
             class="fixed top-4 right-4 z-[100] rounded-full bg-black px-4 py-2 text-sm font-semibold text-white shadow-lg"
             @click="setMobile('0')"
         >
-            Exit phone preview
+            {{ $t('Exit phone preview') }}
         </button>
     </template>
 

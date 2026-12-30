@@ -135,7 +135,7 @@ const sigLabels = computed(() => ({ invoice: ['Issued by', 'Received by tenant']
             <!-- Table -->
             <div v-else class="mt-2 overflow-hidden" :class="template === 'minimal' ? '' : 'rounded-sm'">
                 <div class="flex h-2.5 items-center justify-between px-0.5 text-[4px] font-bold uppercase" :class="template === 'modern' ? 'text-white' : 'text-slate-600'" :style="template === 'minimal' ? { borderBottom: `1px solid ${accent}` } : { background: template === 'modern' ? accent : accent + '26' }">
-                    <span>Description</span><span>Amount</span>
+                    <span>{{ $t('Description') }}</span><span>{{ $t('Amount') }}</span>
                 </div>
                 <div v-for="(r, i) in lines" :key="i" class="flex h-2.5 items-center justify-between gap-1 border-b border-slate-100 px-0.5 text-slate-600" :class="template === 'modern' && i % 2 === 1 ? 'bg-slate-50' : ''">
                     <span class="truncate">{{ r.label }}</span><span class="shrink-0">{{ money(r.amount) }}</span>
@@ -161,7 +161,7 @@ const sigLabels = computed(() => ({ invoice: ['Issued by', 'Received by tenant']
         </div>
 
         <div v-if="signature" class="absolute bottom-6 left-3 flex w-[calc(100%-1.5rem)] gap-4"><span class="flex-1 border-t border-slate-300 pt-0.5 text-[4.5px]">{{ sigLabels[0] }}</span><span class="flex-1 border-t border-slate-300 pt-0.5 text-[4.5px]">{{ sigLabels[1] }}</span></div>
-        <p class="absolute right-3 bottom-2 left-3 flex justify-between truncate text-[4.5px]"><span class="truncate">{{ footer }}</span><span class="shrink-0">Page 1 of 1</span></p>
+        <p class="absolute right-3 bottom-2 left-3 flex justify-between truncate text-[4.5px]"><span class="truncate">{{ footer }}</span><span class="shrink-0">{{ $t('Page 1 of 1') }}</span></p>
         <span class="absolute top-1 right-1.5 text-[5px] text-slate-300" :class="template === 'modern' ? '!text-white/60' : ''">{{ paper }}</span>
     </div>
 </template>

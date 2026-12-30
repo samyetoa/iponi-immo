@@ -385,9 +385,7 @@ const qr = computed(() => {
                                             <div
                                                 class="max-w-[55%] text-[11px] text-slate-500"
                                             >
-                                                Issued by BoutikFlow Property
-                                                Management. Scan the code to
-                                                verify this receipt.
+                                                {{ $t('Issued by BoutikFlow Property Management. Scan the code to verify this receipt.') }}
                                                 <p
                                                     class="mt-3 font-serif text-base text-slate-700 italic"
                                                 >

@@ -321,7 +321,7 @@ const label = 'mb-1.5 block text-[13px] font-medium text-[#44474e]';
                     </div>
                     <div class="grid grid-cols-2 gap-3">
                         <select v-model="pdf.paper" :class="field" class="px-3"><option>A4</option><option>A5</option><option>Letter</option></select>
-                        <select v-model="pdf.orientation" :class="field" class="px-3"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select>
+                        <select v-model="pdf.orientation" :class="field" class="px-3"><option value="portrait">{{ $t('Portrait') }}</option><option value="landscape">{{ $t('Landscape') }}</option></select>
                         <input v-model="pdf.invoicePrefix" :class="field" class="px-3" :placeholder="$t('Invoice prefix')" />
                         <input v-model="pdf.receiptPrefix" :class="field" class="px-3" :placeholder="$t('Receipt prefix')" />
                     </div>

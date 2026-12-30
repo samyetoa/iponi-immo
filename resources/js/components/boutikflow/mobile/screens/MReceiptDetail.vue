@@ -96,7 +96,7 @@ const rows = computed(() => [
             class="mx-4 mt-5 flex h-12 w-[calc(100%-2rem)] items-center justify-center gap-2 rounded-2xl bg-[#0071e3] text-[15px] font-medium text-white"
             @click="exportReceiptsPdf([r.id])"
         >
-            <Download :size="20" />Download PDF
+            <Download :size="20" />{{ $t('Download PDF') }}
         </button>
     </MPage>
 </template>

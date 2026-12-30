@@ -84,7 +84,7 @@ const submit = () => {
                     {{ formatFCFA(balance) }}
                 </p>
                 <p class="text-xs text-slate-500 tabular-nums">
-                    outstanding · due {{ formatDate(invoice.dueDate) }}
+                    {{ $t('outstanding · due :a', { a: formatDate(invoice.dueDate) }) }}
                 </p>
             </div>
             <div>
@@ -104,7 +104,7 @@ const submit = () => {
                         class="rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold hover:border-bf-accent"
                         @click="form.amount = balance"
                     >
-                        Full balance
+                        {{ $t('Full balance') }}
                     </button>
                     <button
                         type="button"
@@ -176,7 +176,7 @@ const submit = () => {
                 :disabled="!momoOk || locked"
             >
                 <LoaderCircle v-if="locked" class="h-4 w-4 animate-spin" />
-                Confirm & Issue Receipt
+                {{ $t('Confirm & Issue Receipt') }}
             </button>
         </template>
     </SlideOver>

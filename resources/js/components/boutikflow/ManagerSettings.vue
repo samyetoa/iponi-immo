@@ -244,7 +244,7 @@ const docMeta = computed(() => DOCS.find((d) => d.id === docTab.value)!);
                     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
                         <p class="text-[12.5px] text-slate-500">{{ $t('The latest messages sent by the app, newest first.') }}</p>
                         <div class="flex gap-2">
-                            <select v-model="logChannel" :class="inputCls" class="!w-auto" @change="logPage = 1"><option value="">{{ $t('All channels') }}</option><option value="sms">SMS</option><option value="email">Email</option></select>
+                            <select v-model="logChannel" :class="inputCls" class="!w-auto" @change="logPage = 1"><option value="">{{ $t('All channels') }}</option><option value="sms">SMS</option><option value="email">{{ $t('Email') }}</option></select>
                             <select v-model="logStatus" :class="inputCls" class="!w-auto" @change="logPage = 1"><option value="">{{ $t('All statuses') }}</option><option value="sent">{{ $t('sent') }}</option><option value="failed">{{ $t('failed') }}</option><option value="blocked">{{ $t('blocked') }}</option></select>
                         </div>
                     </div>

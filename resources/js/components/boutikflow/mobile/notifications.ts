@@ -1,4 +1,5 @@
 import { router, usePage } from '@inertiajs/vue3';
+import { trans } from 'laravel-vue-i18n';
 import { computed, reactive } from 'vue';
 import { daysBetween, TODAY } from '../shared';
 import { formatFCFA, useBoutikFlowStore } from '../useBoutikFlowStore';
@@ -33,9 +34,9 @@ export function useNotifications() {
                 id: `inv-${i.id}`,
                 title:
                     i.status === 'Overdue'
-                        ? `${i.invoiceNumber} is ${i.daysLate} days overdue`
-                        : `${i.invoiceNumber} due soon`,
-                detail: `${role.value === 'manager' ? getTenantById(i.tenantId)?.businessName + ' · ' : ''}Shop ${i.shopCode} · ${formatFCFA(i.amountDue - i.amountPaid)}`,
+                        ? trans(':a is :b days overdue', { a: i.invoiceNumber, b: String(i.daysLate) })
+                        : trans(':a due soon', { a: i.invoiceNumber }),
+                detail: `${role.value === 'manager' ? getTenantById(i.tenantId)?.businessName + ' · ' : ''}${trans('Shop :a', { a: i.shopCode })} · ${formatFCFA(i.amountDue - i.amountPaid)}`,
                 at: i.dueDate,
                 tone: i.status === 'Overdue' ? 'red' : 'orange',
                 screen: 'MInvoiceDetail',
@@ -47,7 +48,7 @@ export function useNotifications() {
             .slice(0, 3)) {
             out.push({
                 id: `rec-${r.id}`,
-                title: `Payment received · ${r.receiptNumber}`,
+                title: trans('Payment received · :receipt', { receipt: r.receiptNumber }),
                 detail: `${r.tenantBusinessName} · ${formatFCFA(r.amountPaid)}`,
                 at: r.paidAt,
                 tone: 'green',

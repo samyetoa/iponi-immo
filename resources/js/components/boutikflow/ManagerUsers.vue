@@ -381,7 +381,7 @@ const fmt = (d: string) =>
                             "
                             @click="showFilters = !showFilters"
                         >
-                            Sort &amp; filter
+                            {{ $t('Sort & filter') }}
                             <span
                                 v-if="activeFilterCount"
                                 class="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-bf-accent px-1 text-[10.5px] font-semibold text-white"

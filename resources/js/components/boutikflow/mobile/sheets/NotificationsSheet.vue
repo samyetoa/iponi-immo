@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Bell, CircleAlert, Clock, Wallet } from '@lucide/vue';
+import { trans } from 'laravel-vue-i18n';
 import { closeSheet, push, vibrate } from '../nav';
 import { daysBetween, TODAY } from '../../shared';
 import { useNotifications } from '../notifications';
@@ -12,7 +13,7 @@ const TONE = {
 } as const;
 const ago = (iso: string) => {
     const d = daysBetween(iso, TODAY);
-    return d <= 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`;
+    return d <= 0 ? trans('today') : d === 1 ? trans('yesterday') : trans(':a days ago', { a: String(d) });
 };
 const open = (n: (typeof notifs.value)[number]) => {
     vibrate(6);

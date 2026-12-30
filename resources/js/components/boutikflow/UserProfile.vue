@@ -816,8 +816,7 @@ const ico =
                         class="mt-6 flex items-center justify-between gap-3 border-t border-slate-100 pt-5"
                     >
                         <p class="text-[12px] text-slate-400">
-                            Role and permissions are managed in Users &amp; User
-                            Roles.
+                            {{ $t('Role and permissions are managed in Users & User Roles.') }}
                         </p>
                         <div class="flex items-center gap-2">
                             <button
@@ -1033,7 +1032,7 @@ const ico =
                         <h2
                             class="text-[11px] font-semibold tracking-[0.08em] text-slate-400 uppercase"
                         >
-                            Role &amp; access
+                            {{ $t('Role & access') }}
                         </h2>
                         <span
                             class="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-700"

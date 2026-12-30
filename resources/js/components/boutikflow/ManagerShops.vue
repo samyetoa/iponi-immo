@@ -315,7 +315,7 @@ const exportCsv = (only = false) => {
                 <h2
                     class="text-[16px] font-semibold tracking-[-0.01em] text-slate-900"
                 >
-                    Shops &amp; spaces
+                    {{ $t('Shops & spaces') }}
                 </h2>
                 <p class="mt-1 text-[12.5px] text-slate-500">
                     {{
@@ -396,7 +396,7 @@ const exportCsv = (only = false) => {
                         "
                         @click="showFilters = !showFilters"
                     >
-                        Sort &amp; filter
+                        {{ $t('Sort & filter') }}
                         <span
                             v-if="activeFilterCount"
                             class="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-bf-accent px-1 text-[10.5px] font-semibold text-white"

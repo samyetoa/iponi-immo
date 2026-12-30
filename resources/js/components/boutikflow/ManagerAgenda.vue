@@ -526,7 +526,7 @@ const syncCalendar = () => {
                         borderColor: '#5856D6',
                         background: showLeases ? '#5856D6' : 'transparent',
                     }"
-                />Lease milestones
+                />{{ $t('Lease milestones') }}
             </button>
         </div>
 
