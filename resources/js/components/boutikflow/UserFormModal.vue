@@ -125,7 +125,7 @@ const ico = 'pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/
             </label>
             <p v-if="errors.active" class="text-xs text-rose-600">{{ errors.active }}</p>
             <label v-if="!tenant && form.role === 'Administrator'" class="flex items-center justify-between gap-4 rounded-xl border border-slate-200 p-3.5">
-                <span><span class="block text-[13px] font-medium text-slate-900">{{ $t('SMS alerts') }}</span><span class="block text-[12px] text-slate-500">{{ $t('Texted when a payment is received, a subscription is created or a tenant reports a problem.') }}</span></span>
+                <span><span class="block text-[13px] font-medium text-slate-900">{{ $t('SMS alerts') }}</span><span class="block text-[12px] text-slate-500">{{ $t('Texted when a payment is received or a subscription is created.') }}</span></span>
                 <input v-model="form.smsAlerts" type="checkbox" class="h-4 w-4 accent-bf-accent" />
             </label>
         </form>

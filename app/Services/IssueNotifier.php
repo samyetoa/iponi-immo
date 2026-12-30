@@ -10,7 +10,6 @@ use App\Models\Lease;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Notifications\BillingEvent;
-use App\Services\Sms\SmsSender;
 use Closure;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\App;
@@ -22,15 +21,15 @@ use Throwable;
  * shop: zone managers and other staff are never told.
  *
  * - Opened by the administration: the tenant gets the bell and a message (email if they gave one, else SMS).
- * - Reported by the tenant: every administrator gets the bell and an SMS (administrators get no emails).
+ * - Reported by the tenant: every administrator gets the bell only (issues are opened by the administration).
  * - Closed (Resolved): the tenant gets the bell and a message. In progress or reopened: the bell only.
- * - Reply: the bell only, on the other side. Internal notes are never announced.
+ * - Reply: the bell only, on the other side, never an SMS or email. Internal notes are never announced.
  *
- * Never fails the caller: an SMS or email that cannot be sent is reported.
+ * Never fails the caller: a notification, SMS or email that cannot be sent is reported.
  */
 class IssueNotifier
 {
-    public function __construct(private readonly SmsSender $sms, private readonly Messenger $messenger) {}
+    public function __construct(private readonly Messenger $messenger) {}
 
     public function opened(Issue $issue): void
     {
@@ -55,15 +54,9 @@ class IssueNotifier
     public function reported(Issue $issue, Tenant $tenant): void
     {
         $title = __('Problem reported · :tenant', ['tenant' => $tenant->displayName()]);
-        $text = __('Iponi Immo: :tenant reported a problem in shop :shop: ":title".', [...$this->about($issue), 'tenant' => Str::limit($tenant->displayName(), 40)]);
 
         foreach ($this->administrators() as $admin) {
             $this->bell($admin, $title, $this->detail($issue, $issue->title), 'red');
-            // The hidden emergency account is not a person on duty, and an administrator can turn SMS alerts off: bell only.
-            if ($admin->is_super_admin || ! $admin->sms_alerts) {
-                continue;
-            }
-            $this->text($admin, $text);
         }
     }
 
@@ -134,13 +127,6 @@ class IssueNotifier
     private function bell(User $user, string $title, string $detail, string $tone): void
     {
         $this->quietly(fn () => $user->notify(new BillingEvent('issue', $title, $detail, $tone)));
-    }
-
-    private function text(User $user, string $message): void
-    {
-        if ($user->phone) {
-            $this->quietly(fn () => $this->sms->send($user->phone, $message));
-        }
     }
 
     private function quietly(Closure $send): void

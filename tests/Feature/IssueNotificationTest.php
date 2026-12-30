@@ -134,10 +134,10 @@ class IssueNotificationTest extends TestCase
         $this->assertSame($this->admin->id, $issue->assigned_to);
         Storage::disk('public')->assertExists($issue->photos[0]);
 
-        $this->assertSame(['+237600000001'], array_column($this->sms->sent, 0));
+        // In-app only: no SMS and no email to the administrators.
+        $this->assertSame([], $this->sms->sent);
         $this->assertCount(1, $this->bell($this->admin));
         $this->assertSame([], $this->bell($this->manager));
-        // Administrators get SMS, never emails.
         Mail::assertNothingSent();
 
         $this->get('/tenant/issues')->assertInertia(fn ($p) => $p->has('dbIssues', 1));
@@ -166,7 +166,9 @@ class IssueNotificationTest extends TestCase
         $this->actingAs($this->tenant)->post("/tenant/issues/{$issue->id}/comments", ['text' => 'Thank you']);
         $this->assertCount(1, $this->bell($this->admin));
         $this->assertCount(1, $this->bell($this->tenant));
+        // Replies are in-app only: no SMS and no email either way.
         $this->assertSame([], $this->sms->sent);
+        Mail::assertNothingSent();
     }
 
     public function test_only_administrators_open_and_close_issues(): void

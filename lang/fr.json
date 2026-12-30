@@ -1481,11 +1481,9 @@
     "Iponi Immo: an issue was opened for your shop :shop: \":title\". Sign in to follow it and reply.": "Iponi Immo : un problème a été ouvert pour votre boutique :shop : « :title ». Connectez-vous pour le suivre et répondre.",
     "Iponi Immo: the issue \":title\" for your shop :shop is resolved and closed.": "Iponi Immo : le problème « :title » de votre boutique :shop est résolu et clôturé.",
     "Problem reported · :tenant": "Problème signalé · :tenant",
-    "Iponi Immo: :tenant reported a problem in shop :shop: \":title\".": "Iponi Immo : :tenant a signalé un problème dans la boutique :shop : « :title ».",
     "New reply · :title": "Nouvelle réponse · :title",
     "Tenant replied · :title": "Réponse du locataire · :title",
     "Hello :name,": "Bonjour :name,",
-    ":tenant reported a problem in shop :shop.": ":tenant a signalé un problème dans la boutique :shop.",
     "You can only report a problem in a shop you rent.": "Vous ne pouvez signaler un problème que dans une boutique que vous louez.",
     "You have sent several reports already. Try again in an hour, or reply on an open issue.": "Vous avez déjà envoyé plusieurs signalements. Réessayez dans une heure ou répondez à un problème ouvert.",
     "The administration is notified and replies here.": "L'administration est prévenue et répond ici.",
@@ -1784,7 +1782,6 @@
     "The password email could not be sent": "L'e-mail du mot de passe n'a pas pu être envoyé",
     ":name was saved, but the email to :phone failed. To send it again, set a new password for them in Users & User Roles.": ":name a été enregistré, mais l'e-mail à :phone a échoué. Pour le renvoyer, définissez-lui un nouveau mot de passe dans Utilisateurs et rôles.",
     "SMS alerts": "Alertes SMS",
-    "Texted when a payment is received, a subscription is created or a tenant reports a problem.": "Reçoit un SMS quand un paiement est reçu, qu'un abonnement est créé ou qu'un locataire signale un problème.",
     ":count mo.": ":count mois",
     ":rate % OCCUPIED": ":rate % OCCUPÉ",
     ":rate COLLECTED": ":rate ENCAISSÉ",
@@ -1895,5 +1892,6 @@
     "September": "Septembre",
     "October": "Octobre",
     "November": "Novembre",
-    "December": "Décembre"
+    "December": "Décembre",
+    "Texted when a payment is received or a subscription is created.": "Reçoit un SMS quand un paiement est reçu ou qu'un abonnement est créé."
 }
