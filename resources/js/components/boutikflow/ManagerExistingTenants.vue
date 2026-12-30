@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
-import { Download, FileSpreadsheet, LoaderCircle, MessageSquareText, Plus, Search, Upload } from '@lucide/vue';
+import { Download, FileSpreadsheet, LoaderCircle, MessageSquareText, Pencil, Plus, Search, Upload } from '@lucide/vue';
 import { trans } from 'laravel-vue-i18n';
 import { computed, reactive, ref, watch } from 'vue';
 import { COLUMNS, emptyRow, errorsByRow, readSpreadsheet, TEMPLATE_URL, type Entered, type ExistingRow, type FreeShop, type TenantChoice } from './existingTenantsCsv';
+import BulkDeleteButton from './BulkDeleteButton.vue';
 import PaginationComponent from './PaginationComponent.vue';
 import SlideOver from './SlideOver.vue';
 import StatStrip from './StatStrip.vue';
@@ -112,6 +113,34 @@ const submitForm = () => {
     save([row], () => (formOpen.value = false), (byRow, all) => (formErrors.value = byRow[0] ?? { shopCode: Object.values(all)[0] ?? '' }));
 };
 
+// ---- Edit a tenant's details (name, company, phone, email, language)
+const editing = ref<Entered | null>(null);
+const editForm = reactive({ contactName: '', businessName: '', phone: '', email: '', language: 'fr' as 'fr' | 'en' });
+const editErrors = ref<Record<string, string>>({});
+const editSaving = ref(false);
+const openEdit = (e: Entered) => {
+    Object.assign(editForm, { contactName: e.contactName, businessName: e.businessName, phone: e.phone, email: e.email, language: e.language });
+    editErrors.value = {};
+    editing.value = e;
+};
+const saveEdit = () => {
+    const e = editing.value;
+    if (!e || editSaving.value) return;
+    editSaving.value = true;
+    router.patch(`/tenants/${e.tenantId}`, { ...editForm, businessName: editForm.businessName.trim(), email: editForm.email.trim() || null, category: e.category || 'Retail' } as never, {
+        preserveScroll: true,
+        onSuccess: () => {
+            pushToast(trans(':a updated', { a: editForm.contactName }), trans('Tenant details saved'), 'emerald');
+            editing.value = null;
+        },
+        onError: (err) => {
+            editErrors.value = err;
+            pushToast(trans('Could not save'), Object.values(err)[0] ?? trans('Check the highlighted fields'), 'amber');
+        },
+        onFinish: () => (editSaving.value = false),
+    });
+};
+
 // ---- Spreadsheet import
 const importOpen = ref(false);
 const imported = ref<ExistingRow[]>([]);
@@ -198,7 +227,8 @@ const titleOf = (key: keyof ExistingRow) => COLUMNS.find((c) => c[1] === key)?.[
                             <th class="p-3.5 text-left">{{ $t('Paid up to') }}</th>
                             <th class="p-3.5 text-right">{{ $t('Opening balance') }}</th>
                             <th class="p-3.5 text-right">{{ $t('Still owed') }}</th>
-                            <th class="p-3.5 pr-6 text-left">{{ $t('Sign-in') }}</th>
+                            <th class="p-3.5 text-left">{{ $t('Sign-in') }}</th>
+                            <th class="p-3.5 pr-6"><span class="sr-only">{{ $t('Actions') }}</span></th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
@@ -221,15 +251,20 @@ const titleOf = (key: keyof ExistingRow) => COLUMNS.find((c) => c[1] === key)?.[
                             <td class="p-3.5 text-right font-medium tabular-nums" :class="left(e) ? 'text-rose-600' : 'text-emerald-600'">
                                 {{ e.opening ? formatFCFA(left(e)) : '—' }}
                             </td>
-                            <td class="p-3.5 pr-6">
+                            <td class="p-3.5">
                                 <span v-if="e.signInSentAt" class="text-[12.5px] text-emerald-700">{{ $t('Sent :date', { date: formatDate(e.signInSentAt.slice(0, 10)) }) }}</span>
                                 <button v-else type="button" class="inline-flex items-center gap-1 text-[12.5px] font-medium text-bf-accent hover:underline" :disabled="sending" @click="sendSignIn([e.tenantId])">
                                     <MessageSquareText class="h-3.5 w-3.5" />{{ $t('Send') }}
                                 </button>
                             </td>
+                            <td class="p-3.5 pr-6 text-right">
+                                <button type="button" class="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-bf-accent" :title="$t('Edit tenant')" :aria-label="$t('Edit :a', { a: String(e.contactName) })" @click="openEdit(e)">
+                                    <Pencil class="h-4 w-4" />
+                                </button>
+                            </td>
                         </tr>
                         <tr v-if="!rows.length">
-                            <td colspan="8" class="p-10 text-center text-slate-500">
+                            <td colspan="9" class="p-10 text-center text-slate-500">
                                 <FileSpreadsheet class="mx-auto mb-2 h-6 w-6 text-slate-300" />
                                 {{ entered.length ? $t('No tenant matches this search.') : $t('No existing tenant entered yet. Add them one by one or import the spreadsheet template.') }}
                             </td>
@@ -247,10 +282,51 @@ const titleOf = (key: keyof ExistingRow) => COLUMNS.find((c) => c[1] === key)?.[
                     <button class="inline-flex h-8 items-center gap-1.5 rounded-full bg-white px-4 text-[12.5px] font-medium text-slate-900 hover:bg-slate-100" :disabled="sending" @click="sendSignIn([...selected])">
                         <MessageSquareText class="h-3.5 w-3.5" />{{ $t('Send sign-in details') }}
                     </button>
+                    <BulkDeleteButton type="tenant" :ids="selected" @done="selected = new Set()" />
                     <button class="grid h-8 w-8 place-items-center rounded-full text-white/60 hover:bg-white/10 hover:text-white" :aria-label="$t('Clear selection')" @click="selected = new Set()">✕</button>
                 </div>
             </div>
         </Teleport>
+
+        <!-- Edit a tenant's details -->
+        <SlideOver :open="!!editing" :title="$t('Edit tenant')" :subtitle="editing ? `${editing.contactName} · ${editing.shopCode}` : ''" @close="editing = null">
+            <form id="existing-tenant-edit" class="space-y-4" @submit.prevent="saveEdit">
+                <div>
+                    <label :class="labelCls">{{ $t('Tenant name') }}</label>
+                    <input v-model="editForm.contactName" :class="inputCls" required />
+                    <p v-if="editErrors.contactName" class="mt-1 text-xs text-rose-600">{{ editErrors.contactName }}</p>
+                </div>
+                <div>
+                    <label :class="labelCls">{{ $t('Company (optional)') }}</label>
+                    <input v-model="editForm.businessName" :class="inputCls" />
+                    <p v-if="editErrors.businessName" class="mt-1 text-xs text-rose-600">{{ editErrors.businessName }}</p>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label :class="labelCls">{{ $t('Phone') }}</label>
+                        <input v-model="editForm.phone" :class="inputCls" inputmode="tel" required />
+                        <p v-if="editErrors.phone" class="mt-1 text-xs text-rose-600">{{ editErrors.phone }}</p>
+                    </div>
+                    <div>
+                        <label :class="labelCls">{{ $t('Language') }}</label>
+                        <select v-model="editForm.language" :class="inputCls">
+                            <option value="fr">Français</option>
+                            <option value="en">English</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label :class="labelCls">{{ $t('Email (optional)') }}</label>
+                    <input v-model="editForm.email" type="email" :class="inputCls" />
+                    <p v-if="editErrors.email" class="mt-1 text-xs text-rose-600">{{ editErrors.email }}</p>
+                </div>
+            </form>
+            <template #footer>
+                <button type="submit" form="existing-tenant-edit" :class="btnPrimary" class="w-full justify-center !rounded-xl" :disabled="editSaving">
+                    <LoaderCircle v-if="editSaving" class="h-4 w-4 animate-spin" />{{ $t('Save changes') }}
+                </button>
+            </template>
+        </SlideOver>
 
         <!-- One existing tenant -->
         <SlideOver :open="formOpen" :title="$t('Add existing tenant')" :subtitle="$t('A tenant who rented this shop before Iponi Immo.')" @close="formOpen = false">

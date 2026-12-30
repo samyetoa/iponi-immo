@@ -44,7 +44,7 @@ class ExistingTenantController extends BoutikFlowController
             ->orderByDesc('l.id')
             ->get([
                 'l.id', 'l.monthly_rent', 'l.billing_cycle', 'l.start_date', 'l.billed_until', 'l.security_deposit', 'l.status',
-                's.code as shop_code', 'z.name as zone', 't.slug as tenant_slug', 't.business_name', 't.contact_name',
+                's.code as shop_code', 'z.name as zone', 't.slug as tenant_slug', 't.business_name', 't.contact_name', 't.category', 't.language', 'u.email',
                 't.sign_in_sent_at', 'u.phone', 'i.slug as inv_slug', 'i.invoice_number', 'i.amount_due', 'i.amount_paid', 'i.due_date',
             ])
             ->unique('id')
@@ -56,6 +56,10 @@ class ExistingTenantController extends BoutikFlowController
                 'businessName' => $r->business_name,
                 'contactName' => $r->contact_name ?: $r->business_name,
                 'phone' => $r->phone ?? '',
+                // For the edit form: a placeholder address (no email given) is shown empty.
+                'email' => $r->email && ! str_ends_with($r->email, '.invalid') ? $r->email : '',
+                'category' => $r->category ?? '',
+                'language' => $r->language ?? 'fr',
                 'monthlyRent' => (int) $r->monthly_rent,
                 'billingCycle' => $r->billing_cycle,
                 'startDate' => $day($r->start_date),

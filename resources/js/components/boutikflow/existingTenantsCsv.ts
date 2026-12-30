@@ -168,6 +168,9 @@ export type Entered = {
     businessName: string;
     contactName: string;
     phone: string;
+    email: string;
+    category: string;
+    language: 'fr' | 'en';
     monthlyRent: number;
     billingCycle: string;
     startDate: string;

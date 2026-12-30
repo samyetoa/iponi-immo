@@ -5,6 +5,7 @@ import { trans } from 'laravel-vue-i18n';
 import { computed, reactive, ref } from 'vue';
 import { emptyRow, errorsByRow, readSpreadsheet, TEMPLATE_URL, type Entered, type ExistingRow, type FreeShop, type TenantChoice } from '../../existingTenantsCsv';
 import { formatDate, TODAY } from '../../shared';
+import { useRecordDelete } from '../../useRecordDelete';
 import { formatFCFA, useBoutikFlowStore } from '../../useBoutikFlowStore';
 import MPage from '../MPage.vue';
 import { useServerPage } from '../serverData';
@@ -85,6 +86,40 @@ const submitForm = () => {
     else delete row.tenantId;
     save([row], () => (adding.value = false), (byRow, all) => (formErrors.value = byRow[0] ?? { shopCode: Object.values(all)[0] ?? '' }));
 };
+
+// ---- Edit or delete one tenant
+const { canDelete, deleting, remove } = useRecordDelete();
+const editing = ref<Entered | null>(null);
+const editForm = reactive({ contactName: '', businessName: '', phone: '', email: '', language: 'fr' as 'fr' | 'en' });
+const editErrors = ref<Record<string, string>>({});
+const editSaving = ref(false);
+const openEdit = (e: Entered) => {
+    Object.assign(editForm, { contactName: e.contactName, businessName: e.businessName, phone: e.phone, email: e.email, language: e.language });
+    editErrors.value = {};
+    adding.value = false;
+    editing.value = e;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+const saveEdit = () => {
+    const e = editing.value;
+    if (!e || editSaving.value) return;
+    editSaving.value = true;
+    router.patch(`/tenants/${e.tenantId}`, { ...editForm, businessName: editForm.businessName.trim(), email: editForm.email.trim() || null, category: e.category || 'Retail' } as never, {
+        preserveScroll: true,
+        preserveState: true,
+        onSuccess: () => {
+            pushToast(trans(':a updated', { a: editForm.contactName }), trans('Tenant details saved'), 'emerald');
+            editing.value = null;
+            void reload();
+        },
+        onError: (err) => {
+            editErrors.value = err;
+            pushToast(trans('Could not save'), Object.values(err)[0] ?? trans('Check the highlighted fields'), 'amber');
+        },
+        onFinish: () => (editSaving.value = false),
+    });
+};
+const deleteTenant = (e: Entered) => remove('tenant', [e.tenantId], e.contactName, () => void reload());
 
 // ---- Spreadsheet (CSV)
 const fileInput = ref<HTMLInputElement | null>(null);
@@ -241,6 +276,42 @@ const label = 'mb-1 block text-[12.5px] font-medium text-[#737373]';
                 </button>
             </form>
 
+            <form v-if="editing" :class="card" class="space-y-3 p-4" @submit.prevent="saveEdit">
+                <div class="flex items-center justify-between">
+                    <p class="text-[16px] font-semibold">{{ $t('Edit tenant') }} · {{ editing.shopCode }}</p>
+                    <button type="button" class="grid size-8 place-items-center rounded-full active:bg-black/10" :aria-label="$t('Cancel')" @click="editing = null"><X :size="18" /></button>
+                </div>
+                <div>
+                    <label :class="label">{{ $t('Tenant name') }}</label>
+                    <input v-model="editForm.contactName" :class="field" required />
+                    <p v-if="editErrors.contactName" class="mt-1 text-[12.5px] text-[#ef4444]">{{ editErrors.contactName }}</p>
+                </div>
+                <div>
+                    <label :class="label">{{ $t('Company (optional)') }}</label>
+                    <input v-model="editForm.businessName" :class="field" />
+                </div>
+                <div>
+                    <label :class="label">{{ $t('Phone') }}</label>
+                    <input v-model="editForm.phone" :class="field" inputmode="tel" required />
+                    <p v-if="editErrors.phone" class="mt-1 text-[12.5px] text-[#ef4444]">{{ editErrors.phone }}</p>
+                </div>
+                <div>
+                    <label :class="label">{{ $t('Email (optional)') }}</label>
+                    <input v-model="editForm.email" type="email" :class="field" />
+                    <p v-if="editErrors.email" class="mt-1 text-[12.5px] text-[#ef4444]">{{ editErrors.email }}</p>
+                </div>
+                <div>
+                    <label :class="label">{{ $t('Language') }}</label>
+                    <select v-model="editForm.language" :class="field">
+                        <option value="fr">Français</option>
+                        <option value="en">English</option>
+                    </select>
+                </div>
+                <button type="submit" class="flex h-12 w-full items-center justify-center rounded-2xl bg-[#0071e3] text-[15px] font-medium text-white disabled:opacity-60" :disabled="editSaving">
+                    {{ $t('Save changes') }}
+                </button>
+            </form>
+
             <p v-if="loading && !data" class="py-10 text-center text-[#737373]">{{ $t('Loading…') }}</p>
             <p v-else-if="error" class="py-10 text-center text-[#ef4444]">{{ error }}</p>
             <div v-else :class="card" class="divide-y divide-[#f0f0f2]">
@@ -257,6 +328,10 @@ const label = 'mb-1 block text-[12.5px] font-medium text-[#737373]';
                             <p v-if="e.signInSentAt" class="text-[12px] text-[#16a34a]">{{ $t('Sign-in sent') }}</p>
                             <button v-else class="text-[12.5px] font-medium text-[#0071e3]" :disabled="sending" @click="sendSignIn([e.tenantId])">{{ $t('Send sign-in') }}</button>
                         </div>
+                    </div>
+                    <div class="mt-2 flex gap-4 text-[13px] font-medium">
+                        <button type="button" class="text-[#0071e3]" @click="openEdit(e)">{{ $t('Edit') }}</button>
+                        <button v-if="canDelete" type="button" class="text-[#ef4444] disabled:opacity-50" :disabled="deleting" @click="deleteTenant(e)">{{ $t('Delete') }}</button>
                     </div>
                 </div>
                 <p v-if="!entered.length" class="px-4 py-10 text-center text-[#737373]">{{ $t('No existing tenant entered yet.') }}</p>
