@@ -181,6 +181,29 @@ class FinanceTest extends TestCase
         $this->assertSame(1, ActivityLog::where('action', 'payment.recorded')->count());
     }
 
+    public function test_the_same_payment_cannot_be_recorded_twice(): void
+    {
+        $invoice = $this->unpaidInvoice('A-02');
+        $url = "/invoices/{$invoice->slug}/payments";
+
+        // A double click: the same amount on the same invoice moments later is refused.
+        $this->actingAs($this->admin)->post($url, ['amount' => 1000, 'paymentMethod' => 'Cash'])->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->post($url, ['amount' => 1000, 'paymentMethod' => 'Cash'])->assertSessionHasErrors('amount');
+        $this->assertSame(1000, $invoice->fresh()->amount_paid - $invoice->amount_paid);
+
+        // A Mobile Money reference pays once: not again on this invoice, nor for another tenant.
+        $this->travel(5)->minutes();
+        $momo = ['amount' => 500, 'paymentMethod' => 'Mobile Money', 'referenceId' => 'MP261230.1234.A5', 'payerPhone' => '+237670000000'];
+        $this->actingAs($this->admin)->post($url, $momo)->assertSessionHasNoErrors();
+        $this->travel(5)->minutes();
+        $this->actingAs($this->admin)->post($url, [...$momo, 'amount' => 700])->assertSessionHasErrors('referenceId');
+        $other = $this->unpaidInvoice('B-02');
+        $this->assertNotSame($invoice->lease->tenant_id, $other->lease->tenant_id);
+        $this->actingAs($this->admin)->post("/invoices/{$other->slug}/payments", $momo)->assertSessionHasErrors('referenceId');
+
+        $this->assertSame(2, ActivityLog::where('action', 'payment.recorded')->count());
+    }
+
     public function test_payment_rules_and_zone_access(): void
     {
         $this->actingAs($this->admin)->post("/invoices/{$this->unpaidInvoice('A-02')->slug}/payments", ['amount' => 0, 'paymentMethod' => 'Gold'])

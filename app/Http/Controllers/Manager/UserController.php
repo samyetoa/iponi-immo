@@ -9,8 +9,8 @@ use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\ActivityLogService;
-use App\Services\PhoneLoginCode;
 use App\Services\Messenger;
+use App\Services\PhoneLoginCode;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -44,7 +44,7 @@ class UserController extends BoutikFlowController
             : [];
 
         $allUsers = $canManage
-            ? User::listed()->with(['role', 'tenant'])->orderBy('id')->get()
+            ? User::listed()->with(['role', 'tenant'])->orderByDesc('id')->get()
             : collect();
         // Tenants are customers, not staff: kept out of the Users list, in their own tab.
         // isTenant() (role name, or a linked tenant record) is the source of truth, not the

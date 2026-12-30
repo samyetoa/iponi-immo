@@ -11,6 +11,7 @@ use App\Models\Lease;
 use App\Models\Payment;
 use App\Models\Receipt;
 use App\Models\Shop;
+use App\Models\User;
 use App\Services\ActivityLogService;
 use App\Services\BillingNotifier;
 use App\Services\StringSanitizationService;
@@ -127,14 +128,14 @@ class InvoiceController extends BoutikFlowController
         // Only an administrator can record the payment as received by another staff member.
         $receiver = $request->user();
         if ($request->user()->isAdministrator() && ! empty($validated['collectorId'])) {
-            $receiver = \App\Models\User::with('role')->whereKey($validated['collectorId'])->where('active', true)
+            $receiver = User::with('role')->whereKey($validated['collectorId'])->where('active', true)
                 ->whereDoesntHave('role', fn ($q) => $q->where('name', 'Tenant'))->first();
             if (! $receiver) {
                 throw ValidationException::withMessages(['collectorId' => __('Choose an active staff member.')]);
             }
         }
 
-        $result = DB::transaction(function () use ($validated, $invoice, $request, $receiver) {
+        $result = DB::transaction(function () use ($validated, $invoice, $receiver) {
             // Lock the invoice so two payments cannot both use the same balance.
             $fresh = Invoice::whereKey($invoice->id)->lockForUpdate()->firstOrFail();
             $previous = $fresh->balance();
@@ -145,11 +146,22 @@ class InvoiceController extends BoutikFlowController
 
             $applied = min($previous, (int) $validated['amount']);
             $remaining = $previous - $applied;
-            // A double click or a retry sends the same payment twice: refuse an identical one recorded seconds ago.
+            // A double click, a retry or two staff members recording the same money: refuse an identical
+            // payment on this invoice from the last two minutes, whoever recorded it.
             $repeat = Receipt::where('invoice_id', $fresh->id)->where('amount_paid', $applied)
-                ->whereIn('issued_by', [$request->user()->id, $receiver->id])->where('paid_at', '>=', now()->subSeconds(30))->exists();
+                ->where('paid_at', '>=', now()->subMinutes(2))->exists();
             if ($repeat) {
                 throw ValidationException::withMessages(['amount' => __('This payment was just recorded. Refresh the page before recording another one.')]);
+            }
+            // A transaction reference (Mobile Money, bank) pays only once. One payment spread over the same
+            // tenant's invoices shares its reference, so only this invoice or another tenant counts as reuse.
+            $ref = trim((string) ($validated['referenceId'] ?? ''));
+            if ($ref !== '' && ! preg_match('/^BF-\d{6}$/', $ref)) {
+                $used = Receipt::where('reference_id', $ref)->where('invoice_id', $fresh->id)->exists()
+                    || Payment::where('reference_id', $ref)->where('tenant_id', '!=', $invoice->lease->tenant_id)->exists();
+                if ($used) {
+                    throw ValidationException::withMessages(['referenceId' => __('This reference has already been used for a payment.')]);
+                }
             }
             $method = PaymentMethod::from($validated['paymentMethod']);
             $reference = $validated['referenceId'] ?? 'BF-'.random_int(100000, 999999);

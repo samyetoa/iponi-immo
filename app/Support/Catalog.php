@@ -377,7 +377,7 @@ class Catalog
             ->merge(IssueComment::query()->whereIn('issue_id', Issue::query()->whereIn('shop_id', self::tenantShopIds())->select('id'))->where('internal', false)->pluck('user_id'))
             ->filter()->unique();
 
-        return User::listed()->with('role')->whereIn('id', $ids)->whereDoesntHave('role', fn ($q) => $q->where('name', 'Tenant'))->orderBy('id')->get()
+        return User::listed()->with('role')->whereIn('id', $ids)->whereDoesntHave('role', fn ($q) => $q->where('name', 'Tenant'))->orderByDesc('id')->get()
             ->map(fn (User $u) => [
                 'id' => (string) $u->id, 'name' => $u->name, 'title' => $u->title ?? '', 'email' => '', 'phone' => '',
                 'role' => $u->role->name ?? '', 'active' => $u->active, 'last' => '', 'joined' => '',
@@ -413,7 +413,7 @@ class Catalog
     /** @return list<array<string, mixed>> */
     private static function buildZones(User $user): array
     {
-        $zones = self::visibleZones($user)->orderBy('id')->get();
+        $zones = self::visibleZones($user)->orderByDesc('id')->get();
         self::remember($zones);
 
         return $zones->map(fn (Zone $z) => [
@@ -443,7 +443,7 @@ class Catalog
         $shops = Shop::with('leases')
             ->whereIn('zone_id', self::visibleZones($user)->select('id'))
             ->when(self::$tenant, fn (Builder $q) => $q->whereHas('leases', fn ($l) => $l->where('tenant_id', self::$tenant->id)))
-            ->orderBy('id')->get();
+            ->orderByDesc('id')->get();
         self::attach($shops, 'zone');
         $shops->each(fn (Shop $s) => $s->leases->each(fn (Lease $l) => $l->setRelation('shop', $s)));
         self::attach($shops->flatMap->leases, 'tenant');
@@ -505,7 +505,7 @@ class Catalog
     private static function readCollectors(): array
     {
         return User::listed()->with('role')->where('active', true)->whereDoesntHave('role', fn ($q) => $q->where('name', 'Tenant'))
-            ->orderBy('id')->get()->map(fn (User $u) => UserController::present($u))->all();
+            ->orderByDesc('id')->get()->map(fn (User $u) => UserController::present($u))->all();
     }
 
     /**
@@ -531,7 +531,7 @@ class Catalog
             ->merge(Receipt::whereHas('invoice.lease.shop', fn ($q) => $q->whereIn('zone_id', $zones))->distinct()->pluck('issued_by'))
             ->push($user->id)->filter()->unique();
 
-        return User::listed()->with('role')->whereIn('id', $ids)->orderBy('id')->get()->map(fn (User $u) => [
+        return User::listed()->with('role')->whereIn('id', $ids)->orderByDesc('id')->get()->map(fn (User $u) => [
             ...UserController::present($u),
             ...($u->is($user) ? [] : ['email' => '', 'phone' => '', 'last' => '', 'joined' => '']),
         ])->all();
@@ -554,7 +554,7 @@ class Catalog
         $tenants = Tenant::with('user')
             ->when(self::$tenant, fn (Builder $q) => $q->whereKey(self::$tenant->id))
             ->when(! self::$tenant && ! $user->isAdministrator(), fn (Builder $q) => $q->whereHas('leases.shop', fn ($s) => $s->whereIn('zone_id', self::visibleZones($user)->select('id'))))
-            ->orderBy('id')->get();
+            ->orderByDesc('id')->get();
         self::remember($tenants);
 
         $logins = ActivityLog::where('action', 'auth.login')->whereIn('user_id', $tenants->pluck('user_id'))
@@ -657,7 +657,7 @@ class Catalog
         $leases = Lease::query()->active()
             ->when(self::$tenant, fn (Builder $q) => $q->where('tenant_id', self::$tenant->id))
             ->whereHas('shop', fn ($q) => $q->whereIn('zone_id', self::visibleZones($user)->select('id')))
-            ->orderBy('id')->get();
+            ->orderByDesc('id')->get();
         self::attachLeaseDetails($leases);
 
         return $leases->map(fn (Lease $l) => [
@@ -698,7 +698,7 @@ class Catalog
         $invoices = Invoice::query()
             ->when(self::$tenant, fn (Builder $q) => $q->whereHas('lease', fn ($l) => $l->where('tenant_id', self::$tenant->id)))
             ->whereHas('lease.shop', fn ($q) => $q->whereIn('zone_id', self::visibleZones($user)->select('id')))
-            ->orderBy('id')->toBase()->get();
+            ->orderByDesc('id')->toBase()->get();
         $items = $invoices->isEmpty() ? collect() : InvoiceItem::query()->whereIn('invoice_id', $invoices->pluck('id'))->toBase()->get()->groupBy('invoice_id');
         $leases = self::modelsById(Lease::class, $invoices->pluck('lease_id'));
         self::attachLeaseDetails($leases);

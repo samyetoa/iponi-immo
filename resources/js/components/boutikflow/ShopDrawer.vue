@@ -25,9 +25,12 @@ const lease = computed(() =>
 );
 const unpaid = computed(
     () =>
-        state.invoices.find(
-            (i) => i.shopId === shop.value?.id && i.amountDue > i.amountPaid,
-        ) ?? null,
+        // Lists come newest first: pay the oldest unpaid invoice first.
+        state.invoices
+            .filter(
+                (i) => i.shopId === shop.value?.id && i.amountDue > i.amountPaid,
+            )
+            .at(-1) ?? null,
 );
 </script>
 
