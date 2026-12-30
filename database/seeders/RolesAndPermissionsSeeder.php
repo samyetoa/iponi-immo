@@ -27,7 +27,10 @@ class RolesAndPermissionsSeeder extends Seeder
 
         foreach ($roles as $name => [$description, $color, $permissions]) {
             $role = Role::updateOrCreate(['name' => $name], ['description' => $description, 'color' => $color]);
-            $role->permissions()->sync(Permission::whereIn('name', $permissions)->pluck('id'));
+            // Defaults for a new role only: running this again keeps what administrators chose since.
+            if ($role->wasRecentlyCreated || $name === 'Administrator') {
+                $role->permissions()->sync(Permission::whereIn('name', $permissions)->pluck('id'));
+            }
         }
     }
 }

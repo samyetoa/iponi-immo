@@ -31,7 +31,7 @@ import {
 } from './shared';
 import StatStrip from './StatStrip.vue';
 import { exportOccupancyPdf } from '@/lib/pdf/exports';
-import { isZoneManager } from './access';
+import { can, isZoneManager } from './access';
 import { zones } from './zonesData';
 import ShopDetail from './ShopDetail.vue';
 import {
@@ -257,6 +257,7 @@ const exportCsv = (only = false) => {
                     <Download class="h-4 w-4" />{{ $t('Export') }}
                 </button>
                 <button
+                    v-if="can('View reports')"
                     :class="btnGhost"
                     class="!rounded-xl"
                     @click="openOccupancyPdf"

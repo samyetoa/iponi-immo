@@ -30,6 +30,7 @@ import {
     type RoleRow,
 } from './usersData';
 import type { UserCommission } from './commissionTypes';
+import { useRolePermissions } from './useRolePermissions';
 import { useBoutikFlowStore } from './useBoutikFlowStore';
 
 const props = defineProps<{
@@ -42,6 +43,7 @@ const props = defineProps<{
     commission?: Record<string, UserCommission>;
 }>();
 const { pushToast } = useBoutikFlowStore();
+const { canSwitch, switchPermission } = useRolePermissions();
 
 // Local working copies of the database rows (edits stay in the page until saving is wired to the server).
 const users = reactive<U[]>([]);
@@ -620,10 +622,9 @@ const fmt = (d: string) =>
                                                 class="flex items-center justify-end gap-2"
                                             >
                                                 <button
-                                                    v-if="tab === 'users'"
                                                     class="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-bf-accent"
                                                     :aria-label="`Edit ${u.name}`"
-                                                    :title="$t('Edit user')"
+                                                    :title="tab === 'tenants' ? $t('Edit details or reset password') : $t('Edit user')"
                                                     @click="openEdit(u)"
                                                 >
                                                     <Pencil class="h-4 w-4" />
@@ -686,26 +687,6 @@ const fmt = (d: string) =>
                                                                         )
                                                                     }}
                                                                 </p>
-                                                                <div
-                                                                    class="flex items-center gap-2"
-                                                                >
-                                                                    <button
-                                                                        class="h-8 rounded-xl border border-slate-200 bg-white px-4 text-[12.5px] font-medium text-slate-700 transition hover:bg-slate-50"
-                                                                        @click.stop="
-                                                                            pushToast(
-                                                                                'Reset link sent',
-                                                                                u.email,
-                                                                                'emerald',
-                                                                            )
-                                                                        "
-                                                                    >
-                                                                        {{
-                                                                            $t(
-                                                                                'Send password reset',
-                                                                            )
-                                                                        }}
-                                                                    </button>
-                                                                </div>
                                                             </div>
                                                             <div
                                                                 class="grid grid-cols-1 gap-3 md:grid-cols-3"
@@ -1019,20 +1000,12 @@ const fmt = (d: string) =>
                                         class="p-3.5 text-center"
                                     >
                                         <input
-                                            v-model="r.on[i]"
+                                            :checked="r.on[i]"
                                             type="checkbox"
                                             class="bf-check"
-                                            :disabled="
-                                                r.name === 'Administrator'
-                                            "
+                                            :disabled="!canSwitch(r, i)"
                                             :aria-label="`${r.name}: ${p}`"
-                                            @change="
-                                                pushToast(
-                                                    'Role permissions saved',
-                                                    undefined,
-                                                    'emerald',
-                                                )
-                                            "
+                                            @change="switchPermission(r, i, p)"
                                         />
                                     </td>
                                 </tr>
@@ -1081,7 +1054,7 @@ const fmt = (d: string) =>
             </Teleport>
         </template>
 
-        <UserFormModal :open="formOpen" :user="editing" :roles="staffRoles" :self-id="selfId" @close="formOpen = false" />
+        <UserFormModal :open="formOpen" :user="editing" :roles="staffRoles" :tenant="!!editing && tenantUsers.some((t) => t.id === editing!.id)" :self-id="selfId" @close="formOpen = false" />
     </div>
 </template>
 

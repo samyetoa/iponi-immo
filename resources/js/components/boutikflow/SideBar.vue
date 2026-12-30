@@ -64,7 +64,7 @@ const topLinks = computed<NavLink[]>(() =>
         : [{ label: 'My Dashboard', tab: 'dashboard', icon: LayoutDashboard }],
 );
 
-import { actingUser, initialsOf, isAdmin, isZoneManager } from './access';
+import { actingUser, can, initialsOf, isAdmin, isZoneManager } from './access';
 const sections = computed<NavSection[]>(() =>
     role.value === 'manager'
         ? [
@@ -143,7 +143,7 @@ const sections = computed<NavSection[]>(() =>
               {
                   title: isZoneManager.value ? 'Settings' : 'Reports & Settings',
                   links: [
-                      ...(isZoneManager.value ? [] : [{
+                      ...(isZoneManager.value || !can('View reports') ? [] : [{
                           label: 'Reports',
                           icon: FileChartColumn,
                           children: [
@@ -179,12 +179,11 @@ const sections = computed<NavSection[]>(() =>
                                   ? []
                                   : [{ label: 'General Settings', tab: 'settings' }]),
                               { label: 'My Profile', tab: 'profile' },
+                              ...(can('Manage users') && !isZoneManager.value
+                                  ? [{ label: 'Users & User Roles', tab: 'roles' }]
+                                  : []),
                               ...(isAdmin.value
                                   ? [
-                                        {
-                                            label: 'Users & User Roles',
-                                            tab: 'roles',
-                                        },
                                         {
                                             label: 'Commission Rates',
                                             tab: 'commission-rates',

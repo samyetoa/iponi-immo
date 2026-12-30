@@ -85,7 +85,9 @@ class BoutikFlowRoutingTest extends TestCase
 
     public function test_unknown_report_kind_is_404(): void
     {
-        $this->actingAs(User::factory()->create())->get('/reports/nope')->assertNotFound();
+        $this->actingAs($this->account('manager'))->get('/reports/nope')->assertNotFound();
+        // An account without a role has no "View reports" permission.
+        $this->actingAs(User::factory()->create())->get('/reports/aging')->assertForbidden();
     }
 
     public function test_guests_are_redirected_to_login(): void
@@ -95,7 +97,7 @@ class BoutikFlowRoutingTest extends TestCase
 
     public function test_report_pages_get_the_catalog_from_the_database(): void
     {
-        $this->actingAs(User::factory()->create())->get('/reports/aging')->assertInertia(fn ($p) => $p
+        $this->actingAs($this->account('manager'))->get('/reports/aging')->assertInertia(fn ($p) => $p
             ->component('manager/Report')->where('kind', 'aging')
             ->has('dbZones')->has('dbShops')->has('dbTenants')->has('dbLeases')->has('dbInvoices')->has('dbReceipts'));
     }

@@ -55,6 +55,12 @@ export const isZoneManager = computed(
             .dbActingUser?.role === 'Property Manager',
 );
 
+/** Whether the signed-in user's role has a permission (Users & User Roles > Roles & permissions); the server enforces it. */
+export const can = (permission: string) =>
+    (
+        usePage().props as { dbActingUser?: { permissions?: string[] } | null }
+    ).dbActingUser?.permissions?.includes(permission) ?? false;
+
 /** null = no restriction (admin). Everyone else: the zones the server sent, which it already limits to the account. */
 export const allowedZoneIds = computed<Set<string> | null>(() =>
     isAdmin.value

@@ -220,7 +220,6 @@
     "In progress": "En cours",
     "Inactive": "Inactif",
     "Insights": "Aperçus",
-    "Invite user": "Inviter un utilisateur",
     "Invoice": "Facture",
     "Invoice, tenant, shop, period…": "Facture, locataire, boutique, période…",
     "Invoices, arrears and payment collection": "Factures, arriérés et recouvrement",
@@ -442,7 +441,6 @@
     "Select a zone to see its map and shops.": "Sélectionnez une zone pour voir sa carte et ses boutiques.",
     "Select all": "Tout sélectionner",
     "Select commercial complex": "Sélectionner le complexe commercial",
-    "Send password reset": "Envoyer la réinitialisation du mot de passe",
     "Send reminder": "Envoyer un rappel",
     "Send reminders": "Envoyer des rappels",
     "Send statement": "Envoyer le relevé",
@@ -1227,6 +1225,7 @@
     "Active account": "Compte actif",
     "Inactive users cannot sign in.": "Les utilisateurs inactifs ne peuvent pas se connecter.",
     "User created": "Utilisateur créé",
+    "This permission cannot be changed for this role.": "Cette autorisation ne peut pas être modifiée pour ce rôle.",
     "You cannot change your own role.": "Vous ne pouvez pas modifier votre propre rôle.",
     "Create user": "Create user",
     "Could not save": "Could not save",
@@ -1498,5 +1497,7 @@
     "Add photos": "Ajouter des photos",
     "Remove photo": "Retirer la photo",
     "Cleanliness": "Propreté",
-    "Tenant complaint": "Plainte du locataire"
+    "Tenant complaint": "Plainte du locataire",
+    "Edit details or reset password": "Modifier les informations ou réinitialiser le mot de passe",
+    "A new password is sent to them by SMS, and they choose their own when they sign in.": "Un nouveau mot de passe lui est envoyé par SMS ; la personne choisit le sien à la connexion."
 }

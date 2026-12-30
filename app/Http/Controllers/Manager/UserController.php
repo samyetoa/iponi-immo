@@ -38,6 +38,8 @@ class UserController extends BoutikFlowController
                 'color' => $role->color,
                 // One flag per permission, in the same order as `perms`.
                 'on' => array_map(fn (string $p) => $role->hasPermission($p), $perms),
+                // Same order: which of them the signed-in user may switch.
+                'editable' => array_map(fn (string $p) => $request->user()->isAdministrator() && $role->canChangePermission($p), $perms),
             ])->all()
             : [];
 
@@ -121,6 +123,8 @@ class UserController extends BoutikFlowController
             'password' => ['nullable', 'string', Password::default(), 'max:100'],
         ]);
         $this->authorizeAdministratorChange($request, $user, $data['role'] ?? null);
+        // A tenant who forgot their password: only an administrator gives them a new one.
+        abort_if(filled($data['password'] ?? null) && $user->isTenant() && ! $request->user()->isAdministrator(), 403);
 
         if (isset($data['role']) && $user->isTenant()) {
             return back()->withErrors(['role' => __('A tenant account cannot be given a staff role.')]);
@@ -216,6 +220,36 @@ class UserController extends BoutikFlowController
 
         $user->update(['role_id' => Role::where('name', $data['role'])->value('id')]);
         app(ActivityLogService::class)->record('user.role', "Changed {$user->name}'s role to {$data['role']}", $user, ['role' => $data['role']]);
+
+        return back();
+    }
+
+    /**
+     * Turn one permission of a role on or off, for everyone who has that role (administrators only).
+     */
+    public function setRolePermission(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()->isAdministrator(), 403);
+
+        $data = $request->validate([
+            'role' => ['required', 'string', Rule::exists('roles', 'name')],
+            'permission' => ['required', 'string', Rule::exists('permissions', 'name')],
+            'on' => ['required', 'boolean'],
+        ]);
+        $role = Role::where('name', $data['role'])->firstOrFail();
+        if (! $role->canChangePermission($data['permission'])) {
+            return back()->withErrors(['permission' => __('This permission cannot be changed for this role.')]);
+        }
+
+        $id = Permission::where('name', $data['permission'])->value('id');
+        $on = $request->boolean('on');
+        $changed = $on
+            ? $role->permissions()->syncWithoutDetaching([$id])['attached'] !== []
+            : $role->permissions()->detach($id) > 0;
+        if ($changed) {
+            app(ActivityLogService::class)->record('role.permission', ($on ? 'Gave' : 'Removed')." \"{$data['permission']}\" ".($on ? 'to' : 'from')." the role {$role->name}",
+                $role, ['permission' => $data['permission'], 'on' => $on]);
+        }
 
         return back();
     }

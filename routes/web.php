@@ -40,7 +40,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('agenda', [Manager\AgendaController::class, 'index'])->name('agenda');
         Route::get('activity', [Manager\ActivityController::class, 'index'])->name('activity');
         Route::get('shops', [Manager\ShopController::class, 'index'])->name('shops.index');
-        Route::get('shops/occupancy/pdf', [Manager\ShopController::class, 'occupancyPdf'])->name('shops.occupancy.pdf');
+        Route::get('shops/occupancy/pdf', [Manager\ShopController::class, 'occupancyPdf'])->middleware('permission:View reports')->name('shops.occupancy.pdf');
         Route::post('shops', [Manager\ShopController::class, 'store'])->name('shops.store');
         Route::post('shops/{shop:code}/end-lease', [Manager\LeaseController::class, 'end'])->name('leases.end');
         Route::patch('shops/{shop:code}', [Manager\ShopController::class, 'update'])->name('shops.update');
@@ -51,8 +51,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('tenants', [Manager\TenantController::class, 'index'])->name('tenants.index');
         Route::patch('tenants/{tenant:slug}', [Manager\TenantController::class, 'update'])->name('tenants.update');
         Route::get('zones', [Manager\ZoneController::class, 'index'])->name('zones.index');
-        Route::get('collections', [Manager\CollectionController::class, 'index'])->name('collections.index');
-        Route::get('collections/report/pdf', [Manager\CollectionController::class, 'pdf'])->name('collections.pdf');
+        Route::get('collections', [Manager\CollectionController::class, 'index'])->middleware('permission:View reports')->name('collections.index');
+        Route::get('collections/report/pdf', [Manager\CollectionController::class, 'pdf'])->middleware('permission:View reports')->name('collections.pdf');
         Route::get('reminders', [Manager\ReminderController::class, 'index'])->name('reminders.index');
         Route::post('reminders', [Manager\ReminderController::class, 'store'])->name('reminders.store');
         Route::get('issues', [Manager\IssueController::class, 'index'])->name('issues.index');
@@ -71,14 +71,14 @@ Route::middleware(['auth'])->group(function () {
         Route::get('invoices/{id}/pay', [Manager\InvoiceController::class, 'pay'])->name('invoices.pay');
         Route::get('receipts', [Manager\ReceiptController::class, 'index'])->name('receipts.index');
         Route::get('receipts/{id}', [Manager\ReceiptController::class, 'show'])->name('receipts.show');
-        Route::get('reports/commission', [Manager\CommissionController::class, 'report'])->name('reports.commission');
-        Route::get('reports/commission/{beneficiary}', [Manager\CommissionController::class, 'reportDetail'])->whereNumber('beneficiary')->name('reports.commission.detail');
-        Route::get('reports/{kind}', [Manager\ReportController::class, 'show'])->name('reports.show');
+        Route::get('reports/commission', [Manager\CommissionController::class, 'report'])->middleware('permission:View reports')->name('reports.commission');
+        Route::get('reports/commission/{beneficiary}', [Manager\CommissionController::class, 'reportDetail'])->whereNumber('beneficiary')->middleware('permission:View reports')->name('reports.commission.detail');
+        Route::get('reports/{kind}', [Manager\ReportController::class, 'show'])->middleware('permission:View reports')->name('reports.show');
         Route::get('commissions', [Manager\CommissionController::class, 'index'])->name('commissions');
         Route::post('commissions/pay', [Manager\CommissionController::class, 'payMany'])->name('commissions.pay-many');
         Route::get('commissions/{month}', [Manager\CommissionController::class, 'show'])->where('month', '\d{4}-\d{2}')->name('commissions.show');
         Route::post('commissions/{month}/pay', [Manager\CommissionController::class, 'pay'])->where('month', '\d{4}-\d{2}')->name('commissions.pay');
-        Route::get('stats', [Manager\StatsController::class, 'index'])->name('stats');
+        Route::get('stats', [Manager\StatsController::class, 'index'])->middleware('permission:View reports')->name('stats');
         Route::get('configuration/general', [Manager\SettingsController::class, 'index'])->name('configuration.general');
         Route::patch('configuration/general', [Manager\SettingsController::class, 'update'])->name('configuration.general.update');
         Route::get('configuration/profile', [Manager\ProfileController::class, 'index'])->name('configuration.profile');
@@ -90,6 +90,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('configuration/users/active', [Manager\UserController::class, 'setActive'])->name('configuration.users.active');
         Route::patch('configuration/users/{user}', [Manager\UserController::class, 'update'])->name('configuration.users.update');
         Route::post('configuration/users/{user}/role', [Manager\UserController::class, 'setRole'])->name('configuration.users.role');
+        Route::post('configuration/roles/permissions', [Manager\UserController::class, 'setRolePermission'])->name('configuration.roles.permissions');
         Route::get('configuration/users', [Manager\UserController::class, 'index'])->name('configuration.users');
         // Administrators: tenants who rented before the app, with their old debt as an opening balance.
         Route::get('configuration/existing-tenants', [Manager\ExistingTenantController::class, 'index'])->name('configuration.existing-tenants');

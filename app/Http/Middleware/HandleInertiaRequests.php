@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Http\Controllers\Manager\UserController;
 use App\Models\User;
 use App\Support\Catalog;
+use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -69,7 +70,11 @@ class HandleInertiaRequests extends Middleware
                 'portal' => $request->user() ? ($request->user()->isTenant() ? 'tenant' : 'manager') : null,
             ],
             // Staff only: who is signed in, and the collector history of the zones they can see.
-            'dbActingUser' => fn () => $request->user() && ! $request->user()->isTenant() ? UserController::present($request->user()->loadMissing('role')) : null,
+            'dbActingUser' => fn () => $request->user() && ! $request->user()->isTenant() ? [
+                ...UserController::present($request->user()->loadMissing('role.permissions')),
+                // What their role allows, so the menus only offer what the server accepts.
+                'permissions' => array_values(array_filter(RolesAndPermissionsSeeder::PERMISSIONS, fn (string $p) => $request->user()->hasPermission($p))),
+            ] : null,
             // Administrators only: staff a payment can be recorded for (the "Collected by" field).
             'dbStaff' => fn () => $request->user()?->isAdministrator() ? Catalog::collectors() : null,
             'dbCollectorLog' => fn () => $request->user() && ! $request->user()->isTenant() ? Catalog::collectorLog($request->user()) : null,

@@ -25,6 +25,8 @@ export type RoleRow = {
     desc: string;
     color: string | null;
     on: boolean[];
+    /** Same order: whether the signed-in user may switch it. */
+    editable?: boolean[];
 };
 
 export type AppUser = {

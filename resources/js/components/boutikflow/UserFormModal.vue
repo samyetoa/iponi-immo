@@ -7,7 +7,7 @@ import { btnPrimary, inputCls, labelCls } from './shared';
 import type { AppUser, RoleRow } from './usersData';
 import { useBoutikFlowStore } from './useBoutikFlowStore';
 
-const props = defineProps<{ open: boolean; user: AppUser | null; roles: RoleRow[]; selfId?: string }>();
+const props = defineProps<{ open: boolean; user: AppUser | null; roles: RoleRow[]; selfId?: string; /** A tenant's account: it keeps the Tenant role. */ tenant?: boolean }>();
 const emit = defineEmits<{ close: [] }>();
 const { pushToast } = useBoutikFlowStore();
 
@@ -48,7 +48,8 @@ const generate = () => {
 
 const submit = () => {
     saving.value = true;
-    const body = { ...form, title: form.title || null };
+    const { role, ...details } = form;
+    const body = { ...details, ...(props.tenant ? {} : { role }), title: form.title || null };
     const opts = {
         preserveScroll: true,
         onSuccess: () => {
@@ -97,7 +98,7 @@ const ico = 'pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/
                     <p v-if="errors.phone" class="mt-1 text-xs text-rose-600">{{ errors.phone }}</p>
                 </div>
             </div>
-            <div>
+            <div v-if="!tenant">
                 <label :class="labelCls">{{ $t('Role') }}</label>
                 <div class="relative">
                     <ShieldCheck :class="ico" />
@@ -115,6 +116,7 @@ const ico = 'pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/
                     <button type="button" class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-slate-100 px-3 text-[12.5px] font-medium text-slate-700 transition hover:bg-slate-200" @click="generate"><Wand2 class="h-4 w-4" />{{ $t('Generate') }}</button>
                 </div>
                 <p class="mt-1 text-[11px] text-slate-400">{{ $t('At least 12 characters, with upper and lower case letters, a number and a symbol.') }}</p>
+                <p v-if="user" class="mt-1 text-[11px] text-slate-400">{{ $t('A new password is sent to them by SMS, and they choose their own when they sign in.') }}</p>
                 <p v-if="errors.password" class="mt-1 text-xs text-rose-600">{{ errors.password }}</p>
             </div>
             <label class="flex items-center justify-between gap-4 rounded-xl border border-slate-200 p-3.5">

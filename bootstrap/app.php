@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureAccountActive;
 use App\Http\Middleware\EnsurePasswordChanged;
+use App\Http\Middleware\EnsurePermission;
 use App\Http\Middleware\EnsurePortalAccess;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -24,7 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
-        $middleware->alias(['portal' => EnsurePortalAccess::class]);
+        $middleware->alias(['portal' => EnsurePortalAccess::class, 'permission' => EnsurePermission::class]);
         // Check the portal before looking up the records named in the URL, so a tenant probing manager URLs
         // gets the same answer whether the record exists or not (no 404 to tell which ids are real).
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: EnsurePortalAccess::class);

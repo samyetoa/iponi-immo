@@ -12,7 +12,6 @@ import {
     Search,
     ShieldCheck,
     SlidersHorizontal,
-    UserPlus,
     X,
 } from '@lucide/vue';
 import { router } from '@inertiajs/vue3';
@@ -22,7 +21,8 @@ import MPage from '../MPage.vue';
 import MPager from '../MPager.vue';
 import { openSheet, push } from '../nav';
 import { usrF } from '../userFilters';
-import { isAdmin } from '../../access';
+import { can } from '../../access';
+import { useRolePermissions } from '../../useRolePermissions';
 import {
     perms,
     roles,
@@ -35,6 +35,9 @@ import { loadStaff } from '../staffData';
 
 // Desktop "User and user roles": team members (with role / access / account) and the roles × permissions matrix.
 const { pushToast } = useBoutikFlowStore();
+const { canSwitch, switchPermission } = useRolePermissions();
+// Tenants have no back-office permissions and nobody can be given that role here.
+const staffRoles = computed(() => roles.filter((r) => r.name !== 'Tenant'));
 onMounted(() => void loadStaff());
 const countOf = (role: string) => users.filter((u) => u.role === role).length;
 const fmt = (d: string) =>
@@ -121,8 +124,6 @@ const setActive = (u: U, active: boolean) => {
         },
     );
 };
-const invite = () =>
-    pushToast('Invitation sent', 'An invite link was emailed', 'emerald');
 const exportCsv = () => {
     const csv = [
         ['Name', 'Email', 'Phone', 'Role', 'Status', 'Last active'],
@@ -155,7 +156,7 @@ const sel = useSelectMode();
         <template #trailing>
             <MSelectToggle :sel="sel" />
             <button
-                v-if="isAdmin && tab === 'users'"
+                v-if="can('Manage users') && tab === 'users'"
                 :aria-label="$t('Export')"
                 @click="exportCsv"
             >
@@ -164,7 +165,7 @@ const sel = useSelectMode();
         </template>
 
         <div
-            v-if="!isAdmin"
+            v-if="!can('Manage users')"
             class="grid place-items-center gap-1 px-8 py-20 text-center"
         >
             <p class="text-[16px] font-bold">{{ $t('Administrators only') }}</p>
@@ -178,7 +179,7 @@ const sel = useSelectMode();
                 <button
                     v-for="t in [
                         ['users', 'Users', users.length],
-                        ['roles', 'Roles & permissions', roles.length],
+                        ['roles', 'Roles & permissions', staffRoles.length],
                     ] as const"
                     :key="t[0]"
                     role="tab"
@@ -380,7 +381,7 @@ const sel = useSelectMode();
                                 </h3>
                                 <div class="flex flex-wrap gap-2">
                                     <button
-                                        v-for="r in roles"
+                                        v-for="r in staffRoles"
                                         :key="r.name"
                                         class="inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3.5 text-[13.5px] font-semibold transition"
                                         :class="
@@ -448,19 +449,7 @@ const sel = useSelectMode();
                             >
                                 {{ $t('Open profile') }}
                             </button>
-                            <div class="grid grid-cols-2 gap-2">
-                                <button
-                                    class="m-ripple h-11 rounded-xl bg-white text-[13.5px] font-semibold ring-1 ring-black/10 active:bg-black/5"
-                                    @click="
-                                        pushToast(
-                                            'Reset link sent',
-                                            u.email,
-                                            'emerald',
-                                        )
-                                    "
-                                >
-                                    {{ $t('Send password reset') }}
-                                </button>
+                            <div class="grid gap-2">
                                 <button
                                     class="m-ripple h-11 rounded-xl text-[13.5px] font-semibold"
                                     :class="
@@ -509,7 +498,7 @@ const sel = useSelectMode();
             <!-- ROLES -->
             <section v-else class="flex flex-col gap-2.5 px-4 pt-3">
                 <article
-                    v-for="r in roles"
+                    v-for="r in staffRoles"
                     :key="r.name"
                     :class="cardCls"
                     class="p-4"
@@ -555,20 +544,13 @@ const sel = useSelectMode();
                             <button
                                 role="switch"
                                 :aria-checked="r.on[i]"
-                                :disabled="r.name === 'Administrator'"
+                                :disabled="!canSwitch(r, i)"
                                 class="relative h-7 w-12 shrink-0 rounded-full transition-colors duration-200 disabled:opacity-50"
                                 :class="
                                     r.on[i] ? 'bg-[#0071e3]' : 'bg-[#d4d4d8]'
                                 "
                                 :aria-label="`${r.name}: ${p}`"
-                                @click="
-                                    r.on[i] = !r.on[i];
-                                    pushToast(
-                                        'Role permissions saved',
-                                        undefined,
-                                        'emerald',
-                                    );
-                                "
+                                @click="switchPermission(r, i, p)"
                             >
                                 <i
                                     class="absolute top-0.5 size-6 rounded-full bg-white shadow transition-all duration-200"
@@ -585,18 +567,6 @@ const sel = useSelectMode();
 
         <template v-if="sel.on" #bottom>
             <MSelectBar :sel="sel" type="user" :all-ids="rows.map((x) => x.id)" />
-        </template>
-        <template v-else-if="isAdmin && tab === 'users'" #bottom>
-            <div class="pointer-events-none flex justify-end px-4 pb-4">
-                <button
-                    data-no-ripple
-                    class="pointer-events-auto grid size-14 place-items-center rounded-full bg-[#0071e3] text-white shadow-[0_1px_3px_rgba(0,0,0,.3),0_4px_8px_3px_rgba(0,0,0,.15)] transition-colors active:bg-[#0062c4]"
-                    :aria-label="$t('Invite user')"
-                    @click="invite"
-                >
-                    <UserPlus :size="24" :stroke-width="2.1" />
-                </button>
-            </div>
         </template>
     </MPage>
 </template>

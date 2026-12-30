@@ -11,7 +11,7 @@ import {
 import { trans } from 'laravel-vue-i18n';
 import { computed, ref } from 'vue';
 import AvatarInitialsComponent from './AvatarInitialsComponent.vue';
-import { actingUser, isZoneManager, visibleZones } from './access';
+import { actingUser, can, isZoneManager, visibleZones } from './access';
 import { dateLocale } from '@/lib/dateLocale';
 import { users } from './usersData';
 import type { ApexOptions } from 'apexcharts';
@@ -805,7 +805,7 @@ const complexOptions: { id: ComplexId; label: string }[] = [
                             </p>
                         </div>
                         <button
-                            v-if="!isZoneManager"
+                            v-if="!isZoneManager && can('View reports')"
                             type="button"
                             class="inline-flex items-center gap-1 text-[12px] font-medium text-bf-accent hover:underline"
                             @click="managerTab = 'collections'"

@@ -292,9 +292,28 @@ const savePw = () => {
         return (pwError.value = 'Password must be at least 8 characters.');
     if (pw.next !== pw.confirm)
         return (pwError.value = 'Passwords do not match.');
-    if (!props.user || !props.self) {
-        Object.assign(pw, { current: '', next: '', confirm: '' });
-        pushToast('Password updated', undefined, 'emerald');
+    if (!user.value) return;
+    const done = {
+        preserveScroll: true,
+        onSuccess: () => {
+            Object.assign(pw, { current: '', next: '', confirm: '' });
+            pushToast('Password updated', undefined, 'emerald');
+        },
+        onError: (e: Record<string, string>) => (pwError.value = firstError(e)),
+    };
+    // Someone else's password: they get it by SMS and choose their own when they sign in.
+    if (!props.self) {
+        router.patch(
+            `/configuration/users/${user.value.id}`,
+            {
+                name: user.value.name,
+                title: user.value.title,
+                email: user.value.email,
+                phone: user.value.phone,
+                password: pw.next,
+            },
+            done,
+        );
         return;
     }
     router.put(
@@ -304,14 +323,7 @@ const savePw = () => {
             password: pw.next,
             password_confirmation: pw.confirm,
         },
-        {
-            preserveScroll: true,
-            onSuccess: () => {
-                Object.assign(pw, { current: '', next: '', confirm: '' });
-                pushToast('Password updated', undefined, 'emerald');
-            },
-            onError: (e) => (pwError.value = firstError(e)),
-        },
+        done,
     );
 };
 const setActive = () => {

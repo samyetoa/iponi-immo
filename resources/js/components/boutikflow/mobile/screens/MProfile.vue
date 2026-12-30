@@ -228,13 +228,35 @@ const pw = reactive({ current: '', next: '', confirm: '' });
 const pwError = ref('');
 const savePw = () => {
     pwError.value = '';
-    if (!self.value)
-        return (pwError.value = 'Only the account owner can change this password.');
-    if (!pw.current) return (pwError.value = 'Enter your current password.');
+    if (self.value && !pw.current)
+        return (pwError.value = 'Enter your current password.');
     if (pw.next.length < 8)
         return (pwError.value = 'Password must be at least 8 characters.');
     if (pw.next !== pw.confirm)
         return (pwError.value = 'Passwords do not match.');
+    const done = {
+        preserveScroll: true,
+        onSuccess: () => {
+            Object.assign(pw, { current: '', next: '', confirm: '' });
+            pushToast('Password updated', undefined, 'emerald');
+        },
+        onError: (e: Record<string, string>) => (pwError.value = firstError(e)),
+    };
+    // Someone else's password: they get it by SMS and choose their own when they sign in.
+    if (!self.value) {
+        router.patch(
+            `/configuration/users/${user.value.id}`,
+            {
+                name: user.value.name,
+                title: user.value.title,
+                email: user.value.email,
+                phone: user.value.phone,
+                password: pw.next,
+            },
+            done,
+        );
+        return;
+    }
     router.put(
         '/configuration/profile/password',
         {
@@ -242,14 +264,7 @@ const savePw = () => {
             password: pw.next,
             password_confirmation: pw.confirm,
         },
-        {
-            preserveScroll: true,
-            onSuccess: () => {
-                Object.assign(pw, { current: '', next: '', confirm: '' });
-                pushToast('Password updated', undefined, 'emerald');
-            },
-            onError: (e) => (pwError.value = firstError(e)),
-        },
+        done,
     );
 };
 const toggleActive = () => {

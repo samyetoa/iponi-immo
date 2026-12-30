@@ -30,7 +30,7 @@ import AvatarInitialsComponent from '../../AvatarInitialsComponent.vue';
 import MPage from '../MPage.vue';
 import { openSheet, push, selectTab, vibrate, signOutNow } from '../nav';
 import { useBoutikFlowStore } from '../../useBoutikFlowStore';
-import { actingUser, isAdmin, isZoneManager } from '../../access';
+import { actingUser, can, isAdmin, isZoneManager } from '../../access';
 
 const { state } = useBoutikFlowStore();
 const go = (kind: string) => push('MList', { kind });
@@ -70,17 +70,26 @@ const NOT_FOR_ZONE_MANAGERS = new Set([
     'General settings',
     'Users & user roles',
 ]);
+// Screens that need a permission of the role.
+const NEEDS: Record<string, string> = {
+    Stats: 'View reports',
+    'Rent collection': 'View reports',
+    'Collections by collector': 'View reports',
+    'Arrears ageing': 'View reports',
+    'Tenant statements': 'View reports',
+    'Users & user roles': 'Manage users',
+};
 const groups = computed(() =>
-    isZoneManager.value
-        ? allGroups.value
-              .map((g) => ({
-                  ...g,
-                  items: g.items.filter(
-                      (i) => !NOT_FOR_ZONE_MANAGERS.has(i.title),
-                  ),
-              }))
-              .filter((g) => g.items.length)
-        : allGroups.value,
+    allGroups.value
+        .map((g) => ({
+            ...g,
+            items: g.items.filter(
+                (i) =>
+                    !(isZoneManager.value && NOT_FOR_ZONE_MANAGERS.has(i.title)) &&
+                    (!NEEDS[i.title] || can(NEEDS[i.title])),
+            ),
+        }))
+        .filter((g) => g.items.length),
 );
 const allGroups = computed<{ h: string; items: Item[] }[]>(() => [
     {
