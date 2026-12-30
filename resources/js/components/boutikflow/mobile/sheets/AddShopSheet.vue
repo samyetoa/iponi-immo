@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Banknote, Layers, Ruler, Store } from '@lucide/vue';
 import { reactive } from 'vue';
 import MSegmented from '../MSegmented.vue';
 import { closeSheet } from '../nav';
@@ -46,6 +47,7 @@ function submit() {
         />
         <div class="mx-4 mt-4 overflow-hidden rounded-[14px] bg-white">
             <label class="m-f"
+                ><i class="m-ico bg-[#0071e3]"><Store :size="16" /></i
                 ><span>{{ $t('Code') }}</span
                 ><input
                     v-model="f.code"
@@ -53,14 +55,17 @@ function submit() {
                     autocapitalize="characters"
             /></label>
             <label class="m-f"
+                ><i class="m-ico bg-[#34c759]"><Ruler :size="16" /></i
                 ><span>{{ $t('Area (m²)') }}</span
                 ><input v-model="f.area" inputmode="numeric"
             /></label>
             <label class="m-f"
+                ><i class="m-ico bg-[#ff9500]"><Banknote :size="16" /></i
                 ><span>{{ $t('Rent / month') }}</span
                 ><input v-model="f.rent" inputmode="numeric"
             /></label>
             <label class="m-f"
+                ><i class="m-ico bg-[#af52de]"><Layers :size="16" /></i
                 ><span>{{ $t('Floor') }}</span>
                 <select v-model="f.floor">
                     <option value="Ground floor">
@@ -95,8 +100,17 @@ function submit() {
 .m-f:last-child {
     border: 0;
 }
+.m-ico {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    color: #fff;
+}
 .m-f > span {
-    width: 120px;
+    width: 104px;
     flex-shrink: 0;
 }
 .m-f > input,

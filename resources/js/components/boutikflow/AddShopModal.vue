@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
     Banknote,
+    Building2,
     CircleCheck,
     ShieldCheck,
     CalendarClock,
@@ -190,11 +191,11 @@ const submit = () => {
                     <div>
                         <label :class="labelCls">{{ $t('Block') }}</label>
                         <div class="relative">
-                            <LayoutGrid
+                            <Building2
                                 class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
                             /><input
                                 v-model="form.block"
-                                placeholder="Block A"
+                                :placeholder="$t('Block A')"
                                 :class="inputCls"
                                 class="!pl-9"
                             />
