@@ -3,7 +3,7 @@ import { router } from '@inertiajs/vue3';
 import { Download, FileSpreadsheet, LoaderCircle, MessageSquareText, Pencil, Plus, Search, Upload } from '@lucide/vue';
 import { trans } from 'laravel-vue-i18n';
 import { computed, reactive, ref, watch } from 'vue';
-import { COLUMNS, emptyRow, errorsByRow, readSpreadsheet, TEMPLATE_URL, type Entered, type ExistingRow, type FreeShop, type TenantChoice } from './existingTenantsCsv';
+import { COLUMNS, emptyRow, errorsByRow, readSpreadsheet, rowOf, TEMPLATE_URL, type Entered, type ExistingRow, type FreeShop, type TenantChoice } from './existingTenantsCsv';
 import BulkDeleteButton from './BulkDeleteButton.vue';
 import PaginationComponent from './PaginationComponent.vue';
 import SlideOver from './SlideOver.vue';
@@ -77,15 +77,29 @@ const openForm = () => {
     }
     Object.assign(form, emptyRow(), { debtDueDate: TODAY, shopCode: props.freeShops[0]?.code ?? '' });
     form.monthlyRent = String(props.freeShops[0]?.monthlyRent ?? '');
+    editing.value = null;
     tenantMode.value = 'new';
     formErrors.value = {};
     formOpen.value = true;
 };
+// ---- Edit: the same form, filled with everything recorded
+const editing = ref<Entered | null>(null);
+const openEdit = (e: Entered) => {
+    Object.assign(form, emptyRow(), rowOf(e));
+    delete form.tenantId;
+    editing.value = e;
+    tenantMode.value = 'new';
+    formErrors.value = {};
+    formOpen.value = true;
+};
+const shopOptions = computed(() =>
+    editing.value ? [{ code: editing.value.shopCode, zone: editing.value.zone, monthlyRent: editing.value.monthlyRent }, ...props.freeShops.filter((s) => s.code !== editing.value?.shopCode)] : props.freeShops,
+);
 watch(
     () => form.shopCode,
     (code) => {
         const shop = props.freeShops.find((s) => s.code === code);
-        if (shop && formOpen.value) form.monthlyRent = String(shop.monthlyRent);
+        if (shop && formOpen.value && !editing.value) form.monthlyRent = String(shop.monthlyRent);
     },
 );
 const leftAfter = computed(() => Number(form.oldDebt || 0));
@@ -105,40 +119,28 @@ const save = (rowsToSave: ExistingRow[], onDone: () => void, onErrors: (e: Recor
         onFinish: () => (saving.value = false),
     });
 };
+const saveEdit = (e: Entered) => {
+    saving.value = true;
+    router.patch(`/configuration/existing-tenants/${e.id}`, { ...form } as never, {
+        preserveScroll: true,
+        onSuccess: () => {
+            pushToast(trans(':a updated', { a: form.contactName }), trans('Tenant details saved'), 'emerald');
+            formOpen.value = false;
+        },
+        onError: (err) => {
+            formErrors.value = err;
+            pushToast(trans('Nothing was saved'), trans('Correct the highlighted fields and try again.'), 'amber');
+        },
+        onFinish: () => (saving.value = false),
+    });
+};
 const submitForm = () => {
+    if (editing.value) return saveEdit(editing.value);
     const row: ExistingRow = { ...form };
     if (tenantMode.value === 'existing') {
         row.businessName = row.contactName = row.phone = row.email = '';
     } else delete row.tenantId;
     save([row], () => (formOpen.value = false), (byRow, all) => (formErrors.value = byRow[0] ?? { shopCode: Object.values(all)[0] ?? '' }));
-};
-
-// ---- Edit a tenant's details (name, company, phone, email, language)
-const editing = ref<Entered | null>(null);
-const editForm = reactive({ contactName: '', businessName: '', phone: '', email: '', language: 'fr' as 'fr' | 'en' });
-const editErrors = ref<Record<string, string>>({});
-const editSaving = ref(false);
-const openEdit = (e: Entered) => {
-    Object.assign(editForm, { contactName: e.contactName, businessName: e.businessName, phone: e.phone, email: e.email, language: e.language });
-    editErrors.value = {};
-    editing.value = e;
-};
-const saveEdit = () => {
-    const e = editing.value;
-    if (!e || editSaving.value) return;
-    editSaving.value = true;
-    router.patch(`/tenants/${e.tenantId}`, { ...editForm, businessName: editForm.businessName.trim(), email: editForm.email.trim() || null, category: e.category || 'Retail' } as never, {
-        preserveScroll: true,
-        onSuccess: () => {
-            pushToast(trans(':a updated', { a: editForm.contactName }), trans('Tenant details saved'), 'emerald');
-            editing.value = null;
-        },
-        onError: (err) => {
-            editErrors.value = err;
-            pushToast(trans('Could not save'), Object.values(err)[0] ?? trans('Check the highlighted fields'), 'amber');
-        },
-        onFinish: () => (editSaving.value = false),
-    });
 };
 
 // ---- Spreadsheet import
@@ -176,7 +178,7 @@ const readFile = async (event: Event) => {
 const importTotal = computed(() => imported.value.reduce((a, r) => a + (Number(String(r.oldDebt).replace(/\D/g, '')) || 0), 0));
 const submitImport = () =>
     save(imported.value, () => (importOpen.value = false), (byRow) => (importErrors.value = byRow));
-const PREVIEW: (keyof ExistingRow)[] = ['shopCode', 'contactName', 'phone', 'monthlyRent', 'startDate', 'paidUpTo', 'oldDebt', 'caution'];
+const PREVIEW: (keyof ExistingRow)[] = ['shopCode', 'contactName', 'phone', 'monthlyRent', 'paidUpTo', 'oldDebt', 'caution'];
 const titleOf = (key: keyof ExistingRow) => COLUMNS.find((c) => c[1] === key)?.[0] ?? key;
 </script>
 
@@ -224,7 +226,7 @@ const titleOf = (key: keyof ExistingRow) => COLUMNS.find((c) => c[1] === key)?.[
                             <th class="p-3.5 text-left">{{ $t('Shop') }}</th>
                             <th class="p-3.5 text-left">{{ $t('Tenant') }}</th>
                             <th class="p-3.5 text-right">{{ $t('Monthly rent') }}</th>
-                            <th class="p-3.5 text-left">{{ $t('Paid up to') }}</th>
+                            <th class="p-3.5 text-left">{{ $t('End of lease') }}</th>
                             <th class="p-3.5 text-right">{{ $t('Opening balance') }}</th>
                             <th class="p-3.5 text-right">{{ $t('Still owed') }}</th>
                             <th class="p-3.5 text-left">{{ $t('Sign-in') }}</th>
@@ -288,58 +290,18 @@ const titleOf = (key: keyof ExistingRow) => COLUMNS.find((c) => c[1] === key)?.[
             </div>
         </Teleport>
 
-        <!-- Edit a tenant's details -->
-        <SlideOver :open="!!editing" :title="$t('Edit tenant')" :subtitle="editing ? `${editing.contactName} · ${editing.shopCode}` : ''" @close="editing = null">
-            <form id="existing-tenant-edit" class="space-y-4" @submit.prevent="saveEdit">
-                <div>
-                    <label :class="labelCls">{{ $t('Tenant name') }}</label>
-                    <input v-model="editForm.contactName" :class="inputCls" required />
-                    <p v-if="editErrors.contactName" class="mt-1 text-xs text-rose-600">{{ editErrors.contactName }}</p>
-                </div>
-                <div>
-                    <label :class="labelCls">{{ $t('Company (optional)') }}</label>
-                    <input v-model="editForm.businessName" :class="inputCls" />
-                    <p v-if="editErrors.businessName" class="mt-1 text-xs text-rose-600">{{ editErrors.businessName }}</p>
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label :class="labelCls">{{ $t('Phone') }}</label>
-                        <input v-model="editForm.phone" :class="inputCls" inputmode="tel" required />
-                        <p v-if="editErrors.phone" class="mt-1 text-xs text-rose-600">{{ editErrors.phone }}</p>
-                    </div>
-                    <div>
-                        <label :class="labelCls">{{ $t('Language') }}</label>
-                        <select v-model="editForm.language" :class="inputCls">
-                            <option value="fr">Français</option>
-                            <option value="en">English</option>
-                        </select>
-                    </div>
-                </div>
-                <div>
-                    <label :class="labelCls">{{ $t('Email (optional)') }}</label>
-                    <input v-model="editForm.email" type="email" :class="inputCls" />
-                    <p v-if="editErrors.email" class="mt-1 text-xs text-rose-600">{{ editErrors.email }}</p>
-                </div>
-            </form>
-            <template #footer>
-                <button type="submit" form="existing-tenant-edit" :class="btnPrimary" class="w-full justify-center !rounded-xl" :disabled="editSaving">
-                    <LoaderCircle v-if="editSaving" class="h-4 w-4 animate-spin" />{{ $t('Save changes') }}
-                </button>
-            </template>
-        </SlideOver>
-
         <!-- One existing tenant -->
-        <SlideOver :open="formOpen" :title="$t('Add existing tenant')" :subtitle="$t('A tenant who rented this shop before Iponi Immo.')" @close="formOpen = false">
+        <SlideOver :open="formOpen" :title="editing ? $t('Edit tenant') : $t('Add existing tenant')" :subtitle="editing ? `${editing.contactName} · ${editing.shopCode}` : $t('A tenant who rented this shop before Iponi Immo.')" @close="formOpen = false">
             <form id="existing-tenant" class="space-y-5" @submit.prevent="submitForm">
                 <div>
                     <label :class="labelCls">{{ $t('Shop') }}</label>
                     <select v-model="form.shopCode" :class="inputCls" required>
-                        <option v-for="s in freeShops" :key="s.code" :value="s.code">{{ s.code }}{{ s.zone ? ` · ${s.zone}` : '' }}</option>
+                        <option v-for="s in shopOptions" :key="s.code" :value="s.code">{{ s.code }}{{ s.zone ? ` · ${s.zone}` : '' }}</option>
                     </select>
                     <p v-if="formErrors.shopCode" class="mt-1 text-xs text-rose-600">{{ formErrors.shopCode }}</p>
                 </div>
 
-                <div class="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 text-[13px] font-medium">
+                <div v-if="!editing" class="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 text-[13px] font-medium">
                     <button type="button" class="rounded-lg py-1.5" :class="tenantMode === 'new' ? 'bg-white shadow-sm' : 'text-slate-500'" @click="tenantMode = 'new'">{{ $t('Not in the app yet') }}</button>
                     <button type="button" class="rounded-lg py-1.5" :class="tenantMode === 'existing' ? 'bg-white shadow-sm' : 'text-slate-500'" @click="tenantMode = 'existing'">{{ $t('Tenant already in the app') }}</button>
                 </div>
@@ -378,6 +340,11 @@ const titleOf = (key: keyof ExistingRow) => COLUMNS.find((c) => c[1] === key)?.[
                             </select>
                         </div>
                     </div>
+                    <div v-if="editing">
+                        <label :class="labelCls">{{ $t('Email (optional)') }}</label>
+                        <input v-model="form.email" type="email" :class="inputCls" />
+                        <p v-if="formErrors.email" class="mt-1 text-xs text-rose-600">{{ formErrors.email }}</p>
+                    </div>
                 </template>
 
                 <div class="grid grid-cols-2 gap-3">
@@ -393,21 +360,15 @@ const titleOf = (key: keyof ExistingRow) => COLUMNS.find((c) => c[1] === key)?.[
                             <option value="Quarterly">{{ $t('Quarterly') }}</option>
                             <option value="Yearly">{{ $t('Yearly') }}</option>
                         </select>
+                        <p v-if="formErrors.billingCycle" class="mt-1 text-xs text-rose-600">{{ formErrors.billingCycle }}</p>
                     </div>
                 </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label :class="labelCls">{{ $t('Real start date') }}</label>
-                        <input v-model="form.startDate" type="date" :max="TODAY" :class="inputCls" required />
-                        <p v-if="formErrors.startDate" class="mt-1 text-xs text-rose-600">{{ formErrors.startDate }}</p>
-                    </div>
-                    <div>
-                        <label :class="labelCls">{{ $t('Paid up to (month)') }}</label>
+                <div>
+                        <label :class="labelCls">{{ $t('End of lease (month)') }}</label>
                         <input v-model="form.paidUpTo" type="month" :class="inputCls" required />
                         <p v-if="formErrors.paidUpTo" class="mt-1 text-xs text-rose-600">{{ formErrors.paidUpTo }}</p>
-                    </div>
                 </div>
-                <p class="-mt-2 text-[12px] text-slate-500">{{ $t('The app bills from the month after "paid up to". Months before it are never billed.') }} {{ $t('Paid in advance? Choose the last month already paid, even a future one: the app bills nothing until then.') }}</p>
+                <p class="-mt-2 text-[12px] text-slate-500">{{ $t('Rent counts as paid until the end of lease: the app bills from the month after. Only the old debt is owed before that.') }}</p>
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
@@ -436,14 +397,17 @@ const titleOf = (key: keyof ExistingRow) => COLUMNS.find((c) => c[1] === key)?.[
                         <input v-model="form.activity" :class="inputCls" maxlength="150" />
                     </div>
                 </div>
-                <p class="rounded-xl bg-slate-50 p-3 text-[12px] text-slate-500">
+                <p v-if="editing" class="rounded-xl bg-slate-50 p-3 text-[12px] text-slate-500">
+                    {{ $t('Changing the shop, rent or dates issues the unpaid rent invoices again with the new terms.') }}
+                </p>
+                <p v-else class="rounded-xl bg-slate-50 p-3 text-[12px] text-slate-500">
                     {{ leftAfter ? $t('An opening balance invoice of :a will be created. It is followed, reminded and paid like any invoice.', { a: formatFCFA(leftAfter) }) : $t('No debt: no invoice is created now.') }}
                     {{ $t('The caution was paid before the app, so it is not invoiced.') }}
                 </p>
             </form>
             <template #footer>
                 <button type="submit" form="existing-tenant" :disabled="saving" :class="btnPrimary" class="w-full !rounded-xl disabled:opacity-45">
-                    <LoaderCircle v-if="saving" class="h-4 w-4 animate-spin" />{{ $t('Save existing tenant') }}
+                    <LoaderCircle v-if="saving" class="h-4 w-4 animate-spin" />{{ editing ? $t('Save changes') : $t('Save existing tenant') }}
                 </button>
             </template>
         </SlideOver>

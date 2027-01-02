@@ -32,8 +32,7 @@ export const COLUMNS: [string, keyof ExistingRow][] = [
     ['Activity', 'activity'],
     ['Monthly rent', 'monthlyRent'],
     ['Billing cycle', 'billingCycle'],
-    ['Start date', 'startDate'],
-    ['Paid up to (month)', 'paidUpTo'],
+    ['End of lease (month)', 'paidUpTo'],
     ['Old debt', 'oldDebt'],
     ['Debt due date', 'debtDueDate'],
     ['Note', 'note'],
@@ -59,8 +58,28 @@ export const emptyRow = (): ExistingRow => ({
 });
 
 
+/** The form's fields filled with what is recorded for an existing tenant, to correct it. */
+export const rowOf = (e: Entered): ExistingRow => ({
+    shopCode: e.shopCode,
+    businessName: e.businessName,
+    contactName: e.contactName,
+    phone: e.phone,
+    email: e.email,
+    language: e.language,
+    activity: e.activity,
+    monthlyRent: String(e.monthlyRent),
+    billingCycle: e.billingCycle,
+    // Not asked for: left as recorded.
+    startDate: '',
+    paidUpTo: e.paidUpTo.slice(0, 7),
+    oldDebt: String(e.opening?.due ?? 0),
+    debtDueDate: e.opening?.dueDate ?? '',
+    note: e.note,
+    caution: String(e.caution),
+});
+
 /** Titles used by templates downloaded earlier. */
-const OLD_TITLES: Partial<Record<keyof ExistingRow, string>> = { contactName: 'Contact person', businessName: 'Business name' };
+const OLD_TITLES: Partial<Record<keyof ExistingRow, string>> = { contactName: 'Contact person', businessName: 'Business name', paidUpTo: 'Paid up to (month)' };
 
 /** Read a CSV file's text into rows. Columns are found by their title, so their order does not matter. */
 export function parseCsv(text: string): ExistingRow[] {
@@ -171,6 +190,8 @@ export type Entered = {
     email: string;
     category: string;
     language: 'fr' | 'en';
+    activity: string;
+    note: string;
     monthlyRent: number;
     billingCycle: string;
     startDate: string;

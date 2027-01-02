@@ -175,4 +175,51 @@ class ExistingTenantsTest extends TestCase
                 ->where('entered.0.opening.due', 60000)
                 ->has('freeShops', 2));
     }
+
+    public function test_only_the_end_of_lease_and_the_debt_are_needed(): void
+    {
+        $this->actingAs($this->admin)->post('/configuration/existing-tenants', ['rows' => [$this->row(['startDate' => '', 'paidUpTo' => '2027-06'])]])
+            ->assertSessionHasNoErrors();
+
+        $lease = Lease::firstOrFail();
+        $this->assertSame(['2026-12-01', '2027-06-30'], [$lease->start_date->toDateString(), $lease->billed_until->toDateString()]);
+        $this->assertSame(60000, (int) Invoice::sole()->amount_due);
+
+        $this->actingAs($this->admin)->patch("/configuration/existing-tenants/{$lease->id}", $this->row(['startDate' => '', 'paidUpTo' => '2026-09']))
+            ->assertSessionHasNoErrors();
+        $this->assertSame('2026-09-01', $lease->refresh()->start_date->toDateString());
+    }
+
+    public function test_everything_recorded_for_an_existing_tenant_can_be_edited(): void
+    {
+        $this->actingAs($this->admin)->post('/configuration/existing-tenants', ['rows' => [$this->row()]])->assertSessionHasNoErrors();
+        $lease = Lease::firstOrFail();
+
+        $this->actingAs($this->admin)->patch("/configuration/existing-tenants/{$lease->id}", $this->row([
+            'shopCode' => 'A-002', 'contactName' => 'Marie Ngono', 'phone' => '677 00 11 22', 'email' => 'marie@example.com',
+            'monthlyRent' => '25000', 'paidUpTo' => '2027-03', 'oldDebt' => '45000', 'caution' => '50000',
+            'activity' => 'Shoes', 'note' => 'Corrected',
+        ]))->assertSessionHasNoErrors();
+
+        $lease->refresh();
+        $this->assertSame(['A-002', 25000, '2027-03-31', 50000, 'Shoes'], [
+            $lease->shop->code, $lease->monthly_rent, $lease->billed_until->toDateString(), (int) $lease->security_deposit, $lease->activity,
+        ]);
+        $this->assertSame(['Marie Ngono', '+237677001122', 'marie@example.com'], [
+            $lease->tenant->contact_name, $lease->tenant->user->phone, $lease->tenant->user->email,
+        ]);
+        $opening = Invoice::where('lease_id', $lease->id)->sole();
+        $this->assertSame(45000, (int) $opening->amount_due);
+        $this->assertStringEndsWith(': Corrected', $opening->items()->sole()->description);
+        $this->assertSame(ShopStatus::Available, Shop::where('code', 'A-001')->firstOrFail()->status);
+
+        // A debt recorded by mistake can be removed, but not one with money on it.
+        $opening->update(['amount_paid' => 10000]);
+        $this->actingAs($this->admin)->patch("/configuration/existing-tenants/{$lease->id}", $this->row(['shopCode' => 'A-002', 'oldDebt' => '0']))
+            ->assertSessionHasErrors('oldDebt');
+        $opening->update(['amount_paid' => 0]);
+        $this->actingAs($this->admin)->patch("/configuration/existing-tenants/{$lease->id}", $this->row(['shopCode' => 'A-002', 'oldDebt' => '0']))
+            ->assertSessionHasNoErrors();
+        $this->assertSame(0, Invoice::where('lease_id', $lease->id)->where('kind', 'opening')->count());
+    }
 }

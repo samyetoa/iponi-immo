@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Manager;
 
 use App\Enums\LeaseStatus;
 use App\Http\Controllers\BoutikFlowController;
+use App\Models\Lease;
 use App\Models\Tenant;
 use App\Services\ActivityLogService;
 use App\Services\ExistingTenantImporter;
@@ -43,7 +44,7 @@ class ExistingTenantController extends BoutikFlowController
             ->whereNotNull('l.billed_until')
             ->orderByDesc('l.id')
             ->get([
-                'l.id', 'l.monthly_rent', 'l.billing_cycle', 'l.start_date', 'l.billed_until', 'l.security_deposit', 'l.status',
+                'l.id', 'l.monthly_rent', 'l.billing_cycle', 'l.start_date', 'l.billed_until', 'l.security_deposit', 'l.status', 'l.activity',
                 's.code as shop_code', 'z.name as zone', 't.slug as tenant_slug', 't.business_name', 't.contact_name', 't.category', 't.language', 'u.email',
                 't.sign_in_sent_at', 'u.phone', 'i.slug as inv_slug', 'i.invoice_number', 'i.amount_due', 'i.amount_paid', 'i.due_date',
             ])
@@ -65,6 +66,7 @@ class ExistingTenantController extends BoutikFlowController
                 'startDate' => $day($r->start_date),
                 'paidUpTo' => $day($r->billed_until),
                 'caution' => (int) $r->security_deposit,
+                'activity' => $r->activity ?? '',
                 'active' => $r->status === LeaseStatus::Active->value,
                 'opening' => $r->inv_slug !== null ? [
                     'invoiceId' => $r->inv_slug, 'number' => $r->invoice_number, 'due' => (int) $r->amount_due,
@@ -72,6 +74,12 @@ class ExistingTenantController extends BoutikFlowController
                 ] : null,
                 'signInSentAt' => $r->sign_in_sent_at ? Carbon::parse($r->sign_in_sent_at)->toIso8601String() : null,
             ])->values();
+
+        // The note typed on the old debt is kept at the end of the opening invoice's line.
+        $notes = DB::table('invoice_items as it')->join('invoices as i', 'i.id', '=', 'it.invoice_id')
+            ->where('i.kind', 'opening')->pluck('it.description', 'i.slug')
+            ->map(fn (string $d) => Str::contains($d, '(before Iponi Immo): ') ? Str::after($d, '(before Iponi Immo): ') : '');
+        $entered = $entered->map(fn (array $e) => $e + ['note' => $notes[$e['opening']['invoiceId'] ?? ''] ?? '']);
 
         $freeShops = $this->freeShops();
 
@@ -96,6 +104,16 @@ class ExistingTenantController extends BoutikFlowController
 
         $leases = $importer->import($request->input('rows'), $request->user());
         Inertia::flash('existingTenants', ['saved' => count($leases)]);
+
+        return back();
+    }
+
+    /** Correct anything recorded for one existing tenant. */
+    public function update(Request $request, ExistingTenantImporter $importer, Lease $lease): RedirectResponse
+    {
+        $this->authorizeAdmin($request);
+        abort_if($lease->billed_until === null, 404);
+        $importer->update($lease, $request->all(), $request->user());
 
         return back();
     }

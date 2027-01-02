@@ -3,7 +3,7 @@ import { router } from '@inertiajs/vue3';
 import { Download, MessageSquareText, Plus, Upload, X } from '@lucide/vue';
 import { trans } from 'laravel-vue-i18n';
 import { computed, reactive, ref } from 'vue';
-import { emptyRow, errorsByRow, readSpreadsheet, TEMPLATE_URL, type Entered, type ExistingRow, type FreeShop, type TenantChoice } from '../../existingTenantsCsv';
+import { emptyRow, errorsByRow, readSpreadsheet, rowOf, TEMPLATE_URL, type Entered, type ExistingRow, type FreeShop, type TenantChoice } from '../../existingTenantsCsv';
 import { formatDate, TODAY } from '../../shared';
 import { useRecordDelete } from '../../useRecordDelete';
 import { formatFCFA, useBoutikFlowStore } from '../../useBoutikFlowStore';
@@ -72,15 +72,17 @@ const startAdding = () => {
         return;
     }
     Object.assign(form, emptyRow(), { debtDueDate: TODAY, shopCode: shop?.code ?? '', monthlyRent: String(shop?.monthlyRent ?? '') });
+    editing.value = null;
     tenantMode.value = 'new';
     formErrors.value = {};
     adding.value = true;
 };
 const pickShop = () => {
     const shop = data.value?.freeShops.find((s) => s.code === form.shopCode);
-    if (shop) form.monthlyRent = String(shop.monthlyRent);
+    if (shop && !editing.value) form.monthlyRent = String(shop.monthlyRent);
 };
 const submitForm = () => {
+    if (editing.value) return saveEdit(editing.value);
     const row: ExistingRow = { ...form };
     if (tenantMode.value === 'existing') row.businessName = row.contactName = row.phone = row.email = '';
     else delete row.tenantId;
@@ -90,33 +92,35 @@ const submitForm = () => {
 // ---- Edit or delete one tenant
 const { canDelete, deleting, remove } = useRecordDelete();
 const editing = ref<Entered | null>(null);
-const editForm = reactive({ contactName: '', businessName: '', phone: '', email: '', language: 'fr' as 'fr' | 'en' });
-const editErrors = ref<Record<string, string>>({});
-const editSaving = ref(false);
 const openEdit = (e: Entered) => {
-    Object.assign(editForm, { contactName: e.contactName, businessName: e.businessName, phone: e.phone, email: e.email, language: e.language });
-    editErrors.value = {};
-    adding.value = false;
+    Object.assign(form, emptyRow(), rowOf(e));
+    delete form.tenantId;
     editing.value = e;
+    tenantMode.value = 'new';
+    formErrors.value = {};
+    adding.value = true;
     window.scrollTo({ top: 0, behavior: 'smooth' });
 };
-const saveEdit = () => {
+const shopOptions = computed(() => {
+    const free = data.value?.freeShops ?? [];
     const e = editing.value;
-    if (!e || editSaving.value) return;
-    editSaving.value = true;
-    router.patch(`/tenants/${e.tenantId}`, { ...editForm, businessName: editForm.businessName.trim(), email: editForm.email.trim() || null, category: e.category || 'Retail' } as never, {
+    return e ? [{ code: e.shopCode, zone: e.zone, monthlyRent: e.monthlyRent }, ...free.filter((s) => s.code !== e.shopCode)] : free;
+});
+const saveEdit = (e: Entered) => {
+    saving.value = true;
+    router.patch(`/configuration/existing-tenants/${e.id}`, { ...form } as never, {
         preserveScroll: true,
         preserveState: true,
         onSuccess: () => {
-            pushToast(trans(':a updated', { a: editForm.contactName }), trans('Tenant details saved'), 'emerald');
-            editing.value = null;
+            pushToast(trans(':a updated', { a: form.contactName }), trans('Tenant details saved'), 'emerald');
+            adding.value = false;
             void reload();
         },
         onError: (err) => {
-            editErrors.value = err;
-            pushToast(trans('Could not save'), Object.values(err)[0] ?? trans('Check the highlighted fields'), 'amber');
+            formErrors.value = err;
+            pushToast(trans('Nothing was saved'), trans('Correct the highlighted fields and try again.'), 'amber');
         },
-        onFinish: () => (editSaving.value = false),
+        onFinish: () => (saving.value = false),
     });
 };
 const deleteTenant = (e: Entered) => remove('tenant', [e.tenantId], e.contactName, () => void reload());
@@ -186,7 +190,7 @@ const label = 'mb-1 block text-[12.5px] font-medium text-[#737373]';
                 <p class="text-[12.5px] text-[#737373]">{{ $t('Nothing is saved until you confirm; if one row is wrong, nothing is saved.') }}</p>
                 <div v-for="(r, i) in imported" :key="i" class="rounded-xl p-3" :class="importErrors[i] ? 'bg-[#fef2f2]' : 'bg-[#f5f5f7]'">
                     <p class="text-[14px] font-medium">{{ r.shopCode || '?' }} · {{ r.contactName || r.phone || '?' }}</p>
-                    <p class="text-[12.5px] text-[#737373]">{{ $t('Paid up to') }} {{ r.paidUpTo || '?' }} · {{ $t('Old debt') }} {{ r.oldDebt || 0 }}</p>
+                    <p class="text-[12.5px] text-[#737373]">{{ $t('End of lease') }} {{ r.paidUpTo || '?' }} · {{ $t('Old debt') }} {{ r.oldDebt || 0 }}</p>
                     <p v-for="(m, k) in importErrors[i]" :key="k" class="text-[12.5px] text-[#ef4444]">{{ $tr(m) }}</p>
                 </div>
                 <button class="m-ripple h-12 w-full rounded-2xl bg-[#0071e3] text-[15px] font-medium text-white disabled:opacity-40" :disabled="saving" @click="submitImport">
@@ -197,17 +201,17 @@ const label = 'mb-1 block text-[12.5px] font-medium text-[#737373]';
             <!-- One tenant -->
             <form v-if="adding" :class="card" class="space-y-3 p-4" @submit.prevent="submitForm">
                 <div class="flex items-center justify-between">
-                    <p class="text-[15px] font-semibold">{{ $t('Add existing tenant') }}</p>
+                    <p class="text-[15px] font-semibold">{{ editing ? `${$t('Edit tenant')} · ${editing.shopCode}` : $t('Add existing tenant') }}</p>
                     <button type="button" class="grid size-8 place-items-center rounded-full active:bg-black/10" :aria-label="$t('Cancel')" @click="adding = false"><X :size="18" /></button>
                 </div>
                 <div>
                     <label :class="label">{{ $t('Shop') }}</label>
                     <select v-model="form.shopCode" :class="field" required @change="pickShop">
-                        <option v-for="s in data?.freeShops" :key="s.code" :value="s.code">{{ s.code }}{{ s.zone ? ` · ${s.zone}` : '' }}</option>
+                        <option v-for="s in shopOptions" :key="s.code" :value="s.code">{{ s.code }}{{ s.zone ? ` · ${s.zone}` : '' }}</option>
                     </select>
                     <p v-if="formErrors.shopCode" class="mt-1 text-[12.5px] text-[#ef4444]">{{ formErrors.shopCode }}</p>
                 </div>
-                <div class="grid grid-cols-2 gap-1 rounded-xl bg-[#f0f0f2] p-1 text-[13px] font-medium">
+                <div v-if="!editing" class="grid grid-cols-2 gap-1 rounded-xl bg-[#f0f0f2] p-1 text-[13px] font-medium">
                     <button type="button" class="h-9 rounded-lg" :class="tenantMode === 'new' ? 'bg-white shadow-sm' : 'text-[#737373]'" @click="tenantMode = 'new'">{{ $t('Not in the app yet') }}</button>
                     <button type="button" class="h-9 rounded-lg" :class="tenantMode === 'existing' ? 'bg-white shadow-sm' : 'text-[#737373]'" @click="tenantMode = 'existing'">{{ $t('Already in the app') }}</button>
                 </div>
@@ -233,6 +237,20 @@ const label = 'mb-1 block text-[12.5px] font-medium text-[#737373]';
                         <input v-model="form.phone" :class="field" inputmode="tel" placeholder="6XX XX XX XX" required />
                         <p v-if="formErrors.phone" class="mt-1 text-[12.5px] text-[#ef4444]">{{ formErrors.phone }}</p>
                     </div>
+                    <template v-if="editing">
+                        <div>
+                            <label :class="label">{{ $t('Email (optional)') }}</label>
+                            <input v-model="form.email" type="email" :class="field" />
+                            <p v-if="formErrors.email" class="mt-1 text-[12.5px] text-[#ef4444]">{{ formErrors.email }}</p>
+                        </div>
+                        <div>
+                            <label :class="label">{{ $t('Language') }}</label>
+                            <select v-model="form.language" :class="field">
+                                <option value="fr">Français</option>
+                                <option value="en">English</option>
+                            </select>
+                        </div>
+                    </template>
                 </template>
                 <div class="grid grid-cols-2 gap-2">
                     <div>
@@ -246,20 +264,17 @@ const label = 'mb-1 block text-[12.5px] font-medium text-[#737373]';
                             <option value="Quarterly">{{ $t('Quarterly') }}</option>
                             <option value="Yearly">{{ $t('Yearly') }}</option>
                         </select>
+                        <p v-if="formErrors.billingCycle" class="mt-1 text-[12.5px] text-[#ef4444]">{{ formErrors.billingCycle }}</p>
                     </div>
                     <div>
-                        <label :class="label">{{ $t('Real start date') }}</label>
-                        <input v-model="form.startDate" type="date" :max="TODAY" :class="field" required />
-                        <p v-if="formErrors.startDate" class="mt-1 text-[12.5px] text-[#ef4444]">{{ formErrors.startDate }}</p>
-                    </div>
-                    <div>
-                        <label :class="label">{{ $t('Paid up to') }}</label>
+                        <label :class="label">{{ $t('End of lease') }}</label>
                         <input v-model="form.paidUpTo" type="month" :class="field" required />
                         <p v-if="formErrors.paidUpTo" class="mt-1 text-[12.5px] text-[#ef4444]">{{ formErrors.paidUpTo }}</p>
                     </div>
                     <div>
                         <label :class="label">{{ $t('Old debt') }}</label>
                         <input v-model="form.oldDebt" type="number" inputmode="numeric" min="0" :class="field" />
+                        <p v-if="formErrors.oldDebt" class="mt-1 text-[12.5px] text-[#ef4444]">{{ formErrors.oldDebt }}</p>
                     </div>
                     <div>
                         <label :class="label">{{ $t('Debt due date') }}</label>
@@ -269,46 +284,21 @@ const label = 'mb-1 block text-[12.5px] font-medium text-[#737373]';
                         <label :class="label">{{ $t('Caution already held') }}</label>
                         <input v-model="form.caution" type="number" inputmode="numeric" min="0" :class="field" />
                     </div>
+                    <template v-if="editing">
+                        <div class="col-span-2">
+                            <label :class="label">{{ $t('Note on the debt (optional)') }}</label>
+                            <input v-model="form.note" :class="field" maxlength="200" />
+                        </div>
+                        <div class="col-span-2">
+                            <label :class="label">{{ $t('Activity') }}</label>
+                            <input v-model="form.activity" :class="field" maxlength="150" />
+                        </div>
+                    </template>
                 </div>
-                <p class="text-[12.5px] text-[#737373]">{{ $t('The app bills from the month after "paid up to". Months before it are never billed.') }} {{ $t('Paid in advance? Choose the last month already paid, even a future one: the app bills nothing until then.') }}</p>
+                <p class="text-[12.5px] text-[#737373]">{{ $t('Rent counts as paid until the end of lease: the app bills from the month after. Only the old debt is owed before that.') }}</p>
+                <p v-if="editing" class="text-[12.5px] text-[#737373]">{{ $t('Changing the shop, rent or dates issues the unpaid rent invoices again with the new terms.') }}</p>
                 <button type="submit" class="m-ripple h-12 w-full rounded-2xl bg-[#0071e3] text-[15px] font-medium text-white disabled:opacity-40" :disabled="saving">
-                    {{ $t('Save existing tenant') }}
-                </button>
-            </form>
-
-            <form v-if="editing" :class="card" class="space-y-3 p-4" @submit.prevent="saveEdit">
-                <div class="flex items-center justify-between">
-                    <p class="text-[16px] font-semibold">{{ $t('Edit tenant') }} · {{ editing.shopCode }}</p>
-                    <button type="button" class="grid size-8 place-items-center rounded-full active:bg-black/10" :aria-label="$t('Cancel')" @click="editing = null"><X :size="18" /></button>
-                </div>
-                <div>
-                    <label :class="label">{{ $t('Tenant name') }}</label>
-                    <input v-model="editForm.contactName" :class="field" required />
-                    <p v-if="editErrors.contactName" class="mt-1 text-[12.5px] text-[#ef4444]">{{ editErrors.contactName }}</p>
-                </div>
-                <div>
-                    <label :class="label">{{ $t('Company (optional)') }}</label>
-                    <input v-model="editForm.businessName" :class="field" />
-                </div>
-                <div>
-                    <label :class="label">{{ $t('Phone') }}</label>
-                    <input v-model="editForm.phone" :class="field" inputmode="tel" required />
-                    <p v-if="editErrors.phone" class="mt-1 text-[12.5px] text-[#ef4444]">{{ editErrors.phone }}</p>
-                </div>
-                <div>
-                    <label :class="label">{{ $t('Email (optional)') }}</label>
-                    <input v-model="editForm.email" type="email" :class="field" />
-                    <p v-if="editErrors.email" class="mt-1 text-[12.5px] text-[#ef4444]">{{ editErrors.email }}</p>
-                </div>
-                <div>
-                    <label :class="label">{{ $t('Language') }}</label>
-                    <select v-model="editForm.language" :class="field">
-                        <option value="fr">Français</option>
-                        <option value="en">English</option>
-                    </select>
-                </div>
-                <button type="submit" class="flex h-12 w-full items-center justify-center rounded-2xl bg-[#0071e3] text-[15px] font-medium text-white disabled:opacity-60" :disabled="editSaving">
-                    {{ $t('Save changes') }}
+                    {{ editing ? $t('Save changes') : $t('Save existing tenant') }}
                 </button>
             </form>
 
@@ -319,7 +309,7 @@ const label = 'mb-1 block text-[12.5px] font-medium text-[#737373]';
                     <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0">
                             <p class="truncate text-[15px] font-medium">{{ e.shopCode }} · {{ e.contactName }}</p>
-                            <p class="text-[12.5px] text-[#737373]">{{ formatFCFA(e.monthlyRent) }} · {{ $t('Paid up to') }} {{ formatDate(e.paidUpTo) }}</p>
+                            <p class="text-[12.5px] text-[#737373]">{{ formatFCFA(e.monthlyRent) }} · {{ $t('End of lease') }} {{ formatDate(e.paidUpTo) }}</p>
                         </div>
                         <div class="shrink-0 text-right">
                             <p class="text-[15px] font-bold tabular-nums" :class="e.opening && e.opening.due > e.opening.paid ? 'text-[#ef4444]' : 'text-[#16a34a]'">

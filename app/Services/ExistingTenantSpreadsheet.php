@@ -16,7 +16,7 @@ class ExistingTenantSpreadsheet
     /** Column titles, in order. The page finds columns by these titles (see existingTenantsCsv.ts). */
     public const COLUMNS = [
         'Shop code', 'Zone', 'Tenant name', 'Company (optional)', 'Phone', 'Email', 'Language (fr/en)', 'Activity', 'Monthly rent',
-        'Billing cycle', 'Start date', 'Paid up to (month)', 'Old debt', 'Debt due date', 'Note', 'Caution held',
+        'Billing cycle', 'End of lease (month)', 'Old debt', 'Debt due date', 'Note', 'Caution held',
     ];
 
     private const HELP = [
@@ -30,8 +30,7 @@ class ExistingTenantSpreadsheet
         ['Activity', 'What they sell. Optional.', 'Ce qu\'ils vendent. Facultatif.'],
         ['Monthly rent', 'Rent per month in FCFA, e.g. 20000.', 'Loyer mensuel en FCFA, ex. 20000.'],
         ['Billing cycle', 'Monthly, Quarterly, Semi-annual or Annual (Mensuel, Trimestriel, Semestriel, Annuel).', 'Mensuel, Trimestriel, Semestriel ou Annuel.'],
-        ['Start date', 'When they started renting, e.g. 01/03/2023.', 'Début de la location, ex. 01/03/2023.'],
-        ['Paid up to (month)', 'Last month already settled, e.g. 12/2026. Billing starts the month after.', 'Dernier mois réglé, ex. 12/2026. La facturation commence le mois suivant.'],
+        ['End of lease (month)', 'Month the lease ends, e.g. 06/2027: rent counts as paid until then. Billing starts the month after.', 'Mois de fin du bail, ex. 06/2027 : le loyer est considéré payé jusque-là. La facturation commence le mois suivant.'],
         ['Old debt', 'Money still owed from before Iponi Immo, in FCFA. 0 if nothing.', 'Somme encore due d\'avant Iponi Immo, en FCFA. 0 si rien.'],
         ['Debt due date', 'When the old debt must be paid, e.g. 31/01/2027. Empty: today.', 'Date limite de la dette, ex. 31/01/2027. Vide : aujourd\'hui.'],
         ['Note', 'What the old debt is for. Optional.', 'Ce que couvre la dette. Facultatif.'],
@@ -47,17 +46,17 @@ class ExistingTenantSpreadsheet
     {
         $rows = [self::COLUMNS];
         foreach ($freeShops as $shop) {
-            $rows[] = [$shop['code'], (string) ($shop['zone'] ?? ''), '', '', '', '', 'fr', '', (string) $shop['monthlyRent'], 'Monthly', '', '', '0', '', '', '0'];
+            $rows[] = [$shop['code'], (string) ($shop['zone'] ?? ''), '', '', '', '', 'fr', '', (string) $shop['monthlyRent'], 'Monthly', '', '0', '', '', '0'];
         }
         if (! $freeShops) {
             $rows[] = ['A-001', 'Marché Central', 'Marie Ngo', 'Boutique Mballa', '677 98 76 54', '', 'fr', 'Vêtements', '20000', 'Monthly',
-                '01/03/2023', '12/2026', '60000', '31/01/2027', 'Loyers août–oct. 2026 impayés', '40000'];
+                '12/2026', '60000', '31/01/2027', 'Loyers août–oct. 2026 impayés', '40000'];
         }
 
         $help = [['Column', 'What to enter', 'Que saisir'], ...self::HELP];
 
         return $this->zip([
-            'Existing tenants' => $this->sheet($rows, [12, 22, 26, 22, 18, 24, 12, 18, 14, 14, 14, 16, 12, 14, 30, 13], frozen: true),
+            'Existing tenants' => $this->sheet($rows, [12, 22, 26, 22, 18, 24, 12, 18, 14, 14, 20, 12, 14, 30, 13], frozen: true),
             'Help' => $this->sheet($help, [20, 70, 70]),
         ]);
     }

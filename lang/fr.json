@@ -1,4 +1,12 @@
 {
+    "End of lease": "Fin du bail",
+    "End of lease (month)": "Fin du bail (mois)",
+    "Enter the month the lease ends.": "Indiquez le mois de fin du bail.",
+    "The end of lease cannot be before the start date.": "La fin du bail ne peut pas être avant la date de début.",
+    "Rent counts as paid until the end of lease: the app bills from the month after. Only the old debt is owed before that.": "Le loyer est considéré payé jusqu'à la fin du bail : l'application facture à partir du mois suivant. Avant cela, seule l'ancienne dette est due.",
+    "Money was already received on this debt: it cannot be lower than :a FCFA.": "De l'argent a déjà été reçu sur cette dette : elle ne peut pas être inférieure à :a FCFA.",
+    "A rent invoice was already paid, so this cannot change.": "Une facture de loyer a déjà été payée : ce champ ne peut plus changer.",
+    "Changing the shop, rent or dates issues the unpaid rent invoices again with the new terms.": "Changer la boutique, le loyer ou les dates réémet les factures de loyer impayées aux nouvelles conditions.",
     "Dashboard": "Tableau de bord",
     "Agenda": "Agenda",
     "Activity Log": "Journal d'activité",

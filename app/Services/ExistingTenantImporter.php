@@ -5,8 +5,10 @@ namespace App\Services;
 use App\Enums\BillingCycle;
 use App\Enums\InvoiceStatus;
 use App\Enums\LeaseStatus;
+use App\Enums\ShopStatus;
 use App\Models\Invoice;
 use App\Models\Lease;
+use App\Models\Receipt;
 use App\Models\Role;
 use App\Models\Shop;
 use App\Models\Tenant;
@@ -20,7 +22,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * Enters tenants who rented before Iponi Immo: their shop, subscription and what they still owe.
  *
- * Nothing is billed for the past: billing starts the day after "paid up to". A debt becomes ONE invoice of kind
+ * Nothing is billed for the past: billing starts the month after the lease ends ("paidUpTo"). A debt becomes ONE invoice of kind
  * "opening" (the opening balance), followed, reminded and paid like any invoice. No SMS is sent; sign-in details
  * are texted later from the Existing tenants page.
  *
@@ -49,6 +51,184 @@ class ExistingTenantImporter
             }
 
             return $leases;
+        });
+    }
+
+    /**
+     * Correct anything recorded for an existing tenant: their details, shop, subscription and old debt.
+     *
+     * Money already received is never lost: the old debt cannot go below what was paid on it, and once an invoice
+     * billed by the app has been paid, the billing dates and cycle are fixed. Unpaid app invoices that follow the
+     * last paid one are issued again from the corrected terms.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    public function update(Lease $lease, array $row, User $by): void
+    {
+        DB::transaction(function () use ($lease, $row, $by) {
+            $lease = Lease::with(['shop', 'tenant.user'])->whereKey($lease->id)->lockForUpdate()->firstOrFail();
+            $tenant = $lease->tenant;
+            $user = $tenant->user;
+            $oldShop = $lease->shop;
+            $errors = [];
+            $fail = function (string $field, string $message) use (&$errors) {
+                $errors[$field][] = $message;
+            };
+            $text = fn (string $key, int $max = 150) => Str::limit(trim(strip_tags((string) ($row[$key] ?? ''))), $max, '');
+
+            $code = strtoupper($text('shopCode', 30));
+            $shop = Shop::whereRaw("upper(replace(code, ' ', '')) = ?", [str_replace(' ', '', $code)])->lockForUpdate()->first();
+            if (! $shop) {
+                $fail('shopCode', __('Shop :code was not found.', ['code' => $code ?: '?']));
+            } elseif ($shop->id !== $oldShop->id && $lease->status === LeaseStatus::Active && $shop->currentLease()->exists()) {
+                $fail('shopCode', __('Shop :code already has an active subscription.', ['code' => $shop->code]));
+            }
+
+            $name = $text('contactName', 120);
+            if ($name === '') {
+                $fail('contactName', __('Enter the tenant name.'));
+            }
+            $phone = PhoneLoginCode::normalizePhone($text('phone', 30));
+            if ($user) {
+                if (strlen(preg_replace('/\D/', '', $phone)) < 11) {
+                    $fail('phone', __('Enter a valid phone number.'));
+                } elseif (User::where('phone', $phone)->whereKeyNot($user->id)->exists()) {
+                    $fail('phone', __('This phone number is already used by another account.'));
+                }
+            }
+            $email = $text('email', 150);
+            if ($user && $email !== '' && (! filter_var($email, FILTER_VALIDATE_EMAIL) || User::where('email', $email)->whereKeyNot($user->id)->exists())) {
+                $fail('email', __('This email is not valid or is already used.'));
+            }
+
+            $rent = self::amount($row['monthlyRent'] ?? null);
+            if ($rent === null || $rent < 1) {
+                $fail('monthlyRent', __('Enter the monthly rent.'));
+            }
+            $debt = self::amount($row['oldDebt'] ?? 0) ?? -1;
+            if ($debt < 0) {
+                $fail('oldDebt', __('Enter the old debt as a number (0 if none).'));
+            }
+            $caution = self::amount($row['caution'] ?? 0) ?? -1;
+            if ($caution < 0) {
+                $fail('caution', __('Enter the caution as a number (0 if none).'));
+            }
+            $cycle = self::cycle($text('billingCycle', 20));
+            if (! $cycle) {
+                $fail('billingCycle', __('Billing cycle must be Monthly, Quarterly or Yearly.'));
+            }
+            $paidUpTo = self::month($text('paidUpTo', 20));
+            if (! $paidUpTo) {
+                $fail('paidUpTo', __('Enter the month the lease ends.'));
+            }
+            $typed = $text('startDate', 20);
+            $start = $typed !== '' ? self::date($typed) : $lease->start_date->copy();
+            if ($typed === '' && $paidUpTo) {
+                $start = $start->min($paidUpTo->copy()->startOfMonth());
+            }
+            if ($typed !== '' && (! $start || $start->gt(now()->startOfDay()))) {
+                $fail('startDate', __('Enter the real start date (not in the future).'));
+            }
+
+            $opening = $lease->invoices()->where('kind', 'opening')->first();
+            $due = $text('debtDueDate', 20) === '' ? ($opening?->due_date ?? now()->startOfDay()) : self::date($text('debtDueDate', 20));
+            if (! $due) {
+                $fail('debtDueDate', __('Enter a valid due date for the old debt.'));
+            }
+            $hasMoney = fn (Invoice $i) => $i->amount_paid > 0 || Receipt::where('invoice_id', $i->id)->exists();
+            if ($opening && $debt >= 0 && $hasMoney($opening) && ($debt === 0 || $debt < $opening->amount_paid)) {
+                $fail('oldDebt', __('Money was already received on this debt: it cannot be lower than :a FCFA.', ['a' => number_format(max(1, $opening->amount_paid), 0, '.', ' ')]));
+            }
+
+            $billed = $lease->invoices()->where(fn ($q) => $q->whereNull('kind')->orWhere('kind', '!=', 'opening'))->orderBy('period_start')->get();
+            $lastPaid = $billed->filter($hasMoney)->last();
+            if ($lastPaid) {
+                $locked = __('A rent invoice was already paid, so this cannot change.');
+                if ($cycle && $cycle !== $lease->billing_cycle) {
+                    $fail('billingCycle', $locked);
+                }
+                if ($typed !== '' && $start && ! $start->isSameDay($lease->start_date)) {
+                    $fail('startDate', $locked);
+                }
+                if ($paidUpTo && ! $paidUpTo->isSameDay($lease->billed_until)) {
+                    $fail('paidUpTo', $locked);
+                }
+            }
+
+            if ($errors !== []) {
+                throw ValidationException::withMessages($errors);
+            }
+
+            $rebill = $rent !== (int) $lease->monthly_rent || $cycle !== $lease->billing_cycle || $shop->id !== $oldShop->id
+                || ! $start->isSameDay($lease->start_date) || ! $paidUpTo->isSameDay($lease->billed_until);
+
+            if ($rebill) {
+                $billed->filter(fn (Invoice $i) => ! $lastPaid || $i->period_start->gt($lastPaid->period_end))
+                    ->each(fn (Invoice $i) => $i->delete());
+            }
+
+            // The end date set on entry follows "paid up to"; one changed since (a renewal) is kept.
+            $end = $lease->end_date->isSameDay($lease->billed_until->copy()->addYears(2)) ? $paidUpTo->copy()->addYears(2) : $lease->end_date;
+            if ($tenant->joined_date && Carbon::parse($tenant->joined_date)->isSameDay($lease->start_date)) {
+                $tenant->joined_date = $start;
+            }
+            $tenant->fill(['business_name' => $text('businessName', 120), 'contact_name' => $name, 'language' => $text('language', 5) === 'en' ? 'en' : 'fr'])->save();
+            if ($user) {
+                $placeholder = str_ends_with((string) $user->email, User::NO_EMAIL_DOMAIN)
+                    ? $user->email : 'tenant-'.Str::lower(Str::random(10)).'@boutikflow.invalid';
+                $user->update(['name' => $name, 'phone' => $phone, 'email' => $email !== '' ? $email : $placeholder]);
+            }
+
+            $lease->update([
+                'shop_id' => $shop->id, 'activity' => $text('activity') ?: null, 'monthly_rent' => $rent, 'billing_cycle' => $cycle,
+                'start_date' => $start, 'end_date' => $end, 'billed_until' => $paidUpTo, 'security_deposit' => $caution,
+            ]);
+            if ($lease->status === LeaseStatus::Active) {
+                $shop->update(['monthly_rent' => $rent]);
+            }
+
+            if ($debt === 0) {
+                $opening?->delete();
+            } else {
+                $paid = (int) ($opening?->amount_paid ?? 0);
+                $values = [
+                    'period_start' => $start->copy()->startOfMonth(), 'period_end' => $paidUpTo, 'due_date' => $due,
+                    'amount_due' => $debt,
+                    'status' => match (true) {
+                        $paid >= $debt => InvoiceStatus::Paid,
+                        $due->lte(now()->startOfDay()) => InvoiceStatus::Overdue,
+                        $paid > 0 => InvoiceStatus::Partial,
+                        default => InvoiceStatus::DueSoon,
+                    },
+                ];
+                if ($opening) {
+                    $opening->update($values);
+                } else {
+                    $number = Sequence::invoiceNumber();
+                    $opening = Invoice::create($values + [
+                        'slug' => 'inv-'.Str::after($number, 'INV-'), 'invoice_number' => $number, 'lease_id' => $lease->id,
+                        'kind' => 'opening', 'period_label' => self::LABEL, 'amount_paid' => 0, 'created_by' => $by->id,
+                    ]);
+                }
+                $note = $text('note', 200);
+                $opening->items()->delete();
+                $opening->items()->create([
+                    'description' => "Opening balance — Shop {$shop->code} (before Iponi Immo)".($note !== '' ? ": {$note}" : ''),
+                    'amount' => $debt,
+                ]);
+            }
+
+            if ($rebill && $lease->status === LeaseStatus::Active) {
+                $this->billing->generateFor($lease);
+            }
+            $this->billing->syncShopStatus($shop);
+            if ($shop->id !== $oldShop->id && ! $oldShop->currentLease()->exists()) {
+                $oldShop->update(['status' => ShopStatus::Available]);
+            }
+            $this->activity->record('lease.corrected', "Edited existing tenant {$tenant->displayName()} in shop {$shop->code}", $lease, [
+                'shop' => $shop->code, 'tenant' => $tenant->displayName(), 'monthly_rent' => $rent,
+                'paid_up_to' => $paidUpTo->toDateString(), 'opening_balance' => $debt, 'caution' => $caution,
+            ], $by);
         });
     }
 
@@ -134,15 +314,18 @@ class ExistingTenantImporter
             if (! $cycle) {
                 $fail('billingCycle', __('Billing cycle must be Monthly, Quarterly or Yearly.'));
             }
-            $start = self::date($text('startDate', 20));
-            if (! $start || $start->gt($today)) {
-                $fail('startDate', __('Enter the real start date (not in the future).'));
-            }
+            // "paidUpTo" is the end of the lease: rent counts as paid until then.
             $paidUpTo = self::month($text('paidUpTo', 20));
             if (! $paidUpTo) {
-                $fail('paidUpTo', __('Enter the month the tenant has paid up to.'));
-            } elseif ($start && $paidUpTo->lt($start->copy()->startOfMonth()->subDay())) {
-                $fail('paidUpTo', __('"Paid up to" cannot be before the start date.'));
+                $fail('paidUpTo', __('Enter the month the lease ends.'));
+            }
+            // When the tenant moved in is rarely known: without it, this month (or the end of lease if earlier).
+            $typed = $text('startDate', 20);
+            $start = $typed === '' ? $paidUpTo?->copy()->startOfMonth()->min($today->copy()->startOfMonth()) : self::date($typed);
+            if ($typed !== '' && (! $start || $start->gt($today))) {
+                $fail('startDate', __('Enter the real start date (not in the future).'));
+            } elseif ($typed !== '' && $paidUpTo && $paidUpTo->lt($start->copy()->startOfMonth()->subDay())) {
+                $fail('paidUpTo', __('The end of lease cannot be before the start date.'));
             }
             $due = $text('debtDueDate', 20) === '' ? $today->copy() : self::date($text('debtDueDate', 20));
             if (! $due) {
