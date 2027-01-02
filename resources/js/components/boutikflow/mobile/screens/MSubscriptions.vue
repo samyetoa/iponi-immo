@@ -19,7 +19,7 @@ import MSegmented from '../MSegmented.vue';
 import { openSheet, push, vibrate } from '../nav';
 import { complexF, cycleF } from '../subscriptionFilters';
 import { COLORS } from '../ui';
-import { daysBetween, formatDate, leaseProgress, TODAY } from '../../shared';
+import { daysBetween, formatDate, formatStart, leaseProgress, TODAY } from '../../shared';
 import { formatFCFA, useBoutikFlowStore } from '../../useBoutikFlowStore';
 
 const { filteredLeases, getTenantById } = useBoutikFlowStore();
@@ -363,7 +363,7 @@ const expandSelected = (id: string) =>
                                     <span
                                         class="block truncate text-[12px] text-[#737373] tabular-nums"
                                         >{{ l.complexName }} ·
-                                        {{ formatDate(l.startDate) }} →
+                                        {{ formatStart(l.startDate, l.startUnknown) }} →
                                         {{ formatDate(l.endDate) }}</span
                                     >
                                 </span>

@@ -256,15 +256,6 @@ const label = 'mb-1 block text-[12.5px] font-medium text-[#737373]';
                         <input v-model="form.monthlyRent" type="number" inputmode="numeric" min="1" :class="field" required />
                     </div>
                     <div>
-                        <label :class="label">{{ $t('Billing cycle') }}</label>
-                        <select v-model="form.billingCycle" :class="field">
-                            <option value="Monthly">{{ $t('Monthly') }}</option>
-                            <option value="Quarterly">{{ $t('Quarterly') }}</option>
-                            <option value="Yearly">{{ $t('Yearly') }}</option>
-                        </select>
-                        <p v-if="formErrors.billingCycle" class="mt-1 text-[12.5px] text-[#ef4444]">{{ formErrors.billingCycle }}</p>
-                    </div>
-                    <div>
                         <label :class="label">{{ $t('End of lease') }}</label>
                         <input v-model="form.paidUpTo" type="month" :class="field" required />
                         <p v-if="formErrors.paidUpTo" class="mt-1 text-[12.5px] text-[#ef4444]">{{ formErrors.paidUpTo }}</p>
@@ -274,6 +265,19 @@ const label = 'mb-1 block text-[12.5px] font-medium text-[#737373]';
                         <input v-model="form.oldDebt" type="number" inputmode="numeric" min="0" :class="field" />
                         <p v-if="formErrors.oldDebt" class="mt-1 text-[12.5px] text-[#ef4444]">{{ formErrors.oldDebt }}</p>
                     </div>
+                </div>
+                <p class="text-[12.5px] text-[#737373]">{{ $t('Enter what the tenant owes today, and until when rent is paid. If the lease has already ended, the debt covers everything up to the end of this month.') }}</p>
+                <details class="space-y-3" :open="!!(formErrors.billingCycle)">
+                    <summary class="cursor-pointer text-[13px] font-medium text-[#0071e3]">{{ $t('More details') }}</summary>
+                    <div>
+                        <label :class="label">{{ $t('Billing cycle') }}</label>
+                        <select v-model="form.billingCycle" :class="field">
+                            <option value="Monthly">{{ $t('Monthly') }}</option>
+                            <option value="Quarterly">{{ $t('Quarterly') }}</option>
+                            <option value="Yearly">{{ $t('Yearly') }}</option>
+                        </select>
+                        <p v-if="formErrors.billingCycle" class="mt-1 text-[12.5px] text-[#ef4444]">{{ formErrors.billingCycle }}</p>
+                    </div>
                     <div>
                         <label :class="label">{{ $t('Debt due date') }}</label>
                         <input v-model="form.debtDueDate" type="date" :class="field" />
@@ -282,7 +286,6 @@ const label = 'mb-1 block text-[12.5px] font-medium text-[#737373]';
                         <label :class="label">{{ $t('Caution already held') }}</label>
                         <input v-model="form.caution" type="number" inputmode="numeric" min="0" :class="field" />
                     </div>
-                    <template v-if="editing">
                         <div class="col-span-2">
                             <label :class="label">{{ $t('Note on the debt (optional)') }}</label>
                             <input v-model="form.note" :class="field" maxlength="200" />
@@ -291,9 +294,7 @@ const label = 'mb-1 block text-[12.5px] font-medium text-[#737373]';
                             <label :class="label">{{ $t('Activity') }}</label>
                             <input v-model="form.activity" :class="field" maxlength="150" />
                         </div>
-                    </template>
-                </div>
-                <p class="text-[12.5px] text-[#737373]">{{ $t('Rent counts as paid until the end of lease: the app bills from the month after. Only the old debt is owed before that.') }}</p>
+                </details>
                 <p v-if="editing" class="text-[12.5px] text-[#737373]">{{ $t('Changing the shop, rent or dates issues the unpaid rent invoices again with the new terms.') }}</p>
                 <button type="submit" class="m-ripple h-12 w-full rounded-2xl bg-[#0071e3] text-[15px] font-medium text-white disabled:opacity-40" :disabled="saving">
                     {{ editing ? $t('Save changes') : $t('Save existing tenant') }}

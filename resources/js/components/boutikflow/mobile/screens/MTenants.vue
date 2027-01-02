@@ -271,8 +271,7 @@ const sel = useSelectMode();
                                 figures(t.id).balance > 0
                                     ? `${$t(t.category)} · `
                                     : ''
-                            }}{{ $t('Since') }}
-                            {{ formatDate(t.joinedDate) }}</span
+                            }}{{ t.joinedUnknown ? $t('Before Iponi Immo') : `${$t('Since')} ${formatDate(t.joinedDate)}` }}</span
                         >
                     </span>
                 </button>

@@ -5,18 +5,22 @@ namespace App\Http\Controllers\Manager;
 use App\Http\Controllers\BoutikFlowController;
 use App\Models\CommissionBeneficiary;
 use App\Models\CommissionPayment;
-use Throwable;
+use App\Models\Invoice;
 use App\Models\Lease;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Messenger;
 use App\Support\Catalog;
+use App\Support\Sequence;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Response;
+use Throwable;
 
 /**
  * Management commission owed to the administrator(s) who run the properties.
@@ -157,8 +161,8 @@ class CommissionController extends BoutikFlowController
 
         $created = CommissionPayment::create([
             'month' => $month,
-            'batch' => (string) \Illuminate\Support\Str::uuid(),
-            'reference' => \App\Support\Sequence::commissionNumber(),
+            'batch' => (string) Str::uuid(),
+            'reference' => Sequence::commissionNumber(),
             'amount' => $data['amount'],
             'due' => $s['commission'],
             'rent_total' => $s['rentTotal'],
@@ -277,14 +281,14 @@ class CommissionController extends BoutikFlowController
             $lines[] = [$line, $s];
         }
 
-        $batch = (string) \Illuminate\Support\Str::uuid();
+        $batch = (string) Str::uuid();
         $refs = [];
         DB::transaction(function () use ($lines, $request, $batch, &$refs) {
             foreach ($lines as [$line, $s]) {
                 $refs[$line['month']] = ($created = CommissionPayment::create([
                     'month' => $line['month'],
                     'batch' => $batch,
-                    'reference' => \App\Support\Sequence::commissionNumber(),
+                    'reference' => Sequence::commissionNumber(),
                     'amount' => $line['amount'],
                     'due' => $s['commission'],
                     'rent_total' => $s['rentTotal'],
@@ -320,7 +324,7 @@ class CommissionController extends BoutikFlowController
         }
 
         // Beneficiaries are staff: told by SMS, never by email (Messenger).
-        $messenger = app(\App\Services\Messenger::class);
+        $messenger = app(Messenger::class);
         $money = fn (int $n) => number_format($n, 0, ',', ' ').' FCFA';
         foreach ($by as $userId => $row) {
             usort($row['lines'], fn ($a, $b) => strcmp($a['month'], $b['month']));
@@ -378,12 +382,14 @@ class CommissionController extends BoutikFlowController
                 'rent' => (int) $l->monthly_rent,
                 'rate' => $rate,
                 // Commission is only earned on rent that has actually been paid, month by month (caution is refundable, so it never counts).
-                'paidByMonth' => $l->invoices->groupBy(fn (\App\Models\Invoice $i) => $i->due_date->format('Y-m'))
-                    ->map(fn (Collection $g) => (int) $g->sum(fn (\App\Models\Invoice $i) => min((int) $i->amount_paid, max(0, (int) $i->amount_due - $i->cautionAmount()))))->all(),
+                'paidByMonth' => $l->invoices->groupBy(fn (Invoice $i) => $i->due_date->format('Y-m'))
+                    ->map(fn (Collection $g) => (int) $g->sum(fn (Invoice $i) => min((int) $i->amount_paid, max(0, (int) $i->amount_due - $i->cautionAmount()))))->all(),
                 'commission' => (int) round($l->monthly_rent * $rate / 100),
                 'start' => $l->start_date->toDateString(),
+                'startUnknown' => $l->startUnknown(),
                 'end' => $l->end_date->toDateString(),
-                'until' => ($l->ended_at ?? $l->end_date)->toDateString(),
+                // A tenant from before the app stays past the typed end of lease until the subscription is ended.
+                'until' => ($l->ended_at ?? ($l->billed_until ? $l->end_date->copy()->max(now()->addYears(2)) : $l->end_date))->toDateString(),
                 'status' => $l->status instanceof \BackedEnum ? $l->status->value : (string) $l->status,
             ];
         })->values()->all()));

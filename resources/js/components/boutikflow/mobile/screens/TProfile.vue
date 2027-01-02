@@ -23,7 +23,7 @@ import MPage from '../MPage.vue';
 import MPager from '../MPager.vue';
 import { saveTenantPassword, saveTenantProfile } from '../../tenantActions';
 import { openSheet, signOutNow } from '../nav';
-import { formatDate } from '../../shared';
+import { formatDate, formatStart } from '../../shared';
 import { reports } from '../../shopLogs';
 import { formatFCFA, useBoutikFlowStore } from '../../useBoutikFlowStore';
 
@@ -313,7 +313,7 @@ const tile =
                             {{ $t('Member since :a', { a: '' }) }}
                         </dt>
                         <dd class="font-medium tabular-nums">
-                            {{ formatDate(t.joinedDate) }}
+                            {{ formatStart(t.joinedDate, t.joinedUnknown) }}
                         </dd>
                     </div>
                 </dl>

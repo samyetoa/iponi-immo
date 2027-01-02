@@ -5,7 +5,7 @@ import {
     btnGhost,
     card,
     daysBetween,
-    formatDate,
+    formatDate, formatStart,
     invoiceBadge,
     leaseProgress,
     TODAY,
@@ -108,7 +108,7 @@ const EYEBROW =
             </div>
             <p class="mt-1.5 text-[13px] text-slate-500">
                 {{ lease.complexName }} · {{ $t(lease.billingCycle) }} ·
-                {{ formatDate(lease.startDate) }} →
+                {{ formatStart(lease.startDate, lease.startUnknown) }} →
                 {{ formatDate(lease.endDate) }}
             </p>
         </section>
@@ -229,7 +229,7 @@ const EYEBROW =
                         <div class="flex justify-between">
                             <dt class="text-slate-500">{{ $t('Start') }}</dt>
                             <dd class="font-medium tabular-nums">
-                                {{ formatDate(lease.startDate) }}
+                                {{ formatStart(lease.startDate, lease.startUnknown) }}
                             </dd>
                         </div>
                         <div class="flex justify-between">

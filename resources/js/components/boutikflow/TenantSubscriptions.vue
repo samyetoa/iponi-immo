@@ -7,7 +7,7 @@ import TenantSubscriptionDetail from './TenantSubscriptionDetail.vue';
 import {
     card,
     daysBetween,
-    formatDate,
+    formatDate, formatStart,
     inputCls,
     leaseProgress,
     TODAY,
@@ -219,7 +219,7 @@ const left = (end: string) => {
                                     class="mt-1.5 flex justify-between text-[11px] text-slate-400 tabular-nums"
                                 >
                                     <span
-                                        >{{ formatDate(l.startDate) }} →
+                                        >{{ formatStart(l.startDate, l.startUnknown) }} →
                                         {{ formatDate(l.endDate) }}</span
                                     ><span>{{ $tr(left(l.endDate)) }}</span>
                                 </p>

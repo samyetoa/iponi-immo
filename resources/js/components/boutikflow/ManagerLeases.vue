@@ -21,7 +21,7 @@ import {
     btnPrimary,
     card,
     daysBetween,
-    formatDate,
+    formatDate, formatStart,
     inputCls,
     leaseProgress,
 } from './shared';
@@ -670,9 +670,7 @@ const exportCsv = (only = false) => {
                                                                 ><span
                                                                     class="mt-1 block text-[11px] text-slate-500 tabular-nums"
                                                                     >{{
-                                                                        formatDate(
-                                                                            l.startDate,
-                                                                        )
+                                                                        formatStart(l.startDate, l.startUnknown)
                                                                     }}
                                                                     →
                                                                     {{

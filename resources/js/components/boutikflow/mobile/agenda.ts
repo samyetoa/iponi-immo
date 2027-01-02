@@ -90,7 +90,7 @@ export function useAgendaEvents() {
                 action: 'Open Shop',
                 go: { type: 'shop', id: l.shopId },
             });
-            out.push({
+            if (!l.startUnknown) out.push({
                 id: `ls-${l.id}`,
                 date: l.startDate,
                 kind: 'lease_start',

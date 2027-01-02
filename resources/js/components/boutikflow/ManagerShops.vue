@@ -25,7 +25,7 @@ import {
     TODAY,
     card,
     daysBetween,
-    formatDate,
+    formatDate, formatStart,
     inputCls,
     leaseProgress,
     shopStatusStyle,
@@ -1054,7 +1054,7 @@ const exportCsv = (only = false) => {
     </div>
     <template v-if="leaseOf(s)">
         <div class="h-1.5 overflow-hidden rounded-full bg-slate-100"><div class="h-full rounded-full bg-bf-accent" :style="{ width: leaseProgress(leaseOf(s)!) + '%' }" /></div>
-        <div class="mt-1.5 flex justify-between text-[11px] text-slate-400 tabular-nums"><span>{{ formatDate(leaseOf(s)!.startDate) }}</span><span>{{ formatDate(leaseOf(s)!.endDate) }}</span></div>
+        <div class="mt-1.5 flex justify-between text-[11px] text-slate-400 tabular-nums"><span>{{ formatStart(leaseOf(s)!.startDate, leaseOf(s)!.startUnknown) }}</span><span>{{ formatDate(leaseOf(s)!.endDate) }}</span></div>
         <dl class="mt-3 space-y-2 text-[12.5px]">
             <div v-if="leaseOf(s)!.activity" class="flex justify-between gap-3"><dt class="text-slate-500">{{ $t('Activity') }}</dt><dd class="text-right font-medium">{{ leaseOf(s)!.activity }}</dd></div>
             <div class="flex justify-between"><dt class="text-slate-500">{{ $t('Billing cycle') }}</dt><dd class="font-medium">{{ $t(leaseOf(s)!.billingCycle) }}</dd></div>

@@ -34,7 +34,7 @@ import {
 import {
     TODAY,
     daysBetween,
-    formatDate,
+    formatDate, formatStart,
     leaseProgress,
     shopStatusStyle,
 } from '../../shared';
@@ -99,6 +99,7 @@ type Occupant = {
     contact: string;
     tenantId: string | null;
     from: string;
+    startUnknown?: boolean;
     to: string | null;
     rent: number;
     reason: string;
@@ -114,6 +115,7 @@ const occupants = computed<Occupant[]>(() => {
             contact: tenant.value.contactName,
             tenantId: tenant.value.id,
             from: lease.value.startDate,
+            startUnknown: lease.value.startUnknown,
             to: null,
             rent: lease.value.monthlyRent,
             reason: 'Current occupant',
@@ -689,7 +691,7 @@ const H = 'text-[11.5px] font-semibold tracking-wide text-[#737373] uppercase';
                                     {{ o.name }}
                                 </p>
                                 <p class="text-[12px] text-[#737373]">
-                                    {{ formatDate(o.from) }} →
+                                    {{ formatStart(o.from, o.startUnknown) }} →
                                     {{
                                         o.to ? formatDate(o.to) : $t('Today')
                                     }}
@@ -1061,7 +1063,7 @@ const H = 'text-[11.5px] font-semibold tracking-wide text-[#737373] uppercase';
                 <section v-if="lease" :class="card" class="p-4">
                     <h2 :class="H">{{ $t('Lease') }}</h2>
                     <p class="mt-2 text-[14px] font-semibold">
-                        {{ formatDate(lease.startDate) }} →
+                        {{ formatStart(lease.startDate, lease.startUnknown) }} →
                         {{ formatDate(lease.endDate) }}
                     </p>
                     <div

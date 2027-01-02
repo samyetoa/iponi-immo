@@ -4,7 +4,7 @@ import { computed, ref } from 'vue';
 import {
     btnGhost,
     card,
-    formatDate,
+    formatDate, formatStart,
     invoiceBadge,
     leaseProgress,
     shopStatusStyle,
@@ -368,7 +368,7 @@ const goIssue = () => {
                         <div class="flex justify-between">
                             <dt class="text-slate-500">{{ $t('Start') }}</dt>
                             <dd class="font-medium tabular-nums">
-                                {{ formatDate(lease.startDate) }}
+                                {{ formatStart(lease.startDate, lease.startUnknown) }}
                             </dd>
                         </div>
                         <div class="flex justify-between">

@@ -722,9 +722,7 @@ const METHOD_COLOR: Record<string, string> = {
                         >
                         <span>{{ currentTenant.phone }}</span>
                         <span>{{
-                            $t('Member since :a', {
-                                a: String(formatDate(currentTenant.joinedDate)),
-                            })
+                            currentTenant.joinedUnknown ? $t('Before Iponi Immo') : $t('Member since :a', { a: String(formatDate(currentTenant.joinedDate)) })
                         }}</span>
                     </p>
                 </div>

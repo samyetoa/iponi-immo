@@ -31,6 +31,7 @@ export type CommissionLease = {
     zone: string;
     zoneOverride: boolean;
     tenant: string;
+    startUnknown?: boolean;
     rent: number;
     rate: number;
     commission: number;

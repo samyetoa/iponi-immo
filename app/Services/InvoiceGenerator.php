@@ -149,7 +149,8 @@ class InvoiceGenerator
             }
             $months = $locked->billing_cycle->months();
 
-            if ($start->gt($locked->end_date)) {
+            // A tenant from before the app stays until the subscription is ended: the typed end of lease does not stop billing.
+            if ($locked->billed_until === null && $start->gt($locked->end_date)) {
                 return null;
             }
 

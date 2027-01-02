@@ -6,7 +6,7 @@ import MPage from '../MPage.vue';
 import MPager from '../MPager.vue';
 import { push, vibrate } from '../nav';
 import { compactFCFA } from '../ui';
-import { TODAY, daysBetween, formatDate, leaseProgress } from '../../shared';
+import { TODAY, daysBetween, formatDate, formatStart, leaseProgress } from '../../shared';
 import { formatFCFA, useBoutikFlowStore } from '../../useBoutikFlowStore';
 
 const { tenantLeases } = useBoutikFlowStore();
@@ -170,7 +170,7 @@ const left = (end: string) => {
                     <span
                         class="mt-1 flex justify-between text-[11.5px] text-[#737373] tabular-nums"
                         ><span
-                            >{{ formatDate(l.startDate) }} →
+                            >{{ formatStart(l.startDate, l.startUnknown) }} →
                             {{ formatDate(l.endDate) }}</span
                         ><span>{{ $tr(left(l.endDate)) }}</span></span
                     >

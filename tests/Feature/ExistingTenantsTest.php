@@ -190,6 +190,29 @@ class ExistingTenantsTest extends TestCase
         $this->assertSame('2026-09-01', $lease->refresh()->start_date->toDateString());
     }
 
+    public function test_a_lease_already_ended_is_not_billed_backwards_and_keeps_its_end_date(): void
+    {
+        $this->actingAs($this->admin)->post('/configuration/existing-tenants', ['rows' => [$this->row(['startDate' => '', 'paidUpTo' => '2026-09'])]])
+            ->assertSessionHasNoErrors();
+
+        $lease = Lease::firstOrFail();
+        $this->assertSame(['2026-09-30', '2026-12-31'], [$lease->end_date->toDateString(), $lease->billed_until->toDateString()]);
+        $this->assertTrue($lease->startUnknown());
+        $this->assertTrue($lease->tenant->joinedUnknown());
+
+        // Billing goes on after the end of lease, from next month only.
+        Carbon::setTestNow('2027-02-15');
+        app(InvoiceGenerator::class)->run();
+        $this->assertSame(['2027-01-01', '2027-02-01'], Invoice::whereNull('kind')->orWhere('kind', '!=', 'opening')
+            ->orderBy('period_start')->get()->map(fn (Invoice $i) => $i->period_start->toDateString())->all());
+
+        // Saving again with the same end of lease moves nothing.
+        $this->actingAs($this->admin)->patch("/configuration/existing-tenants/{$lease->id}", $this->row(['startDate' => '', 'paidUpTo' => '2026-09']))
+            ->assertSessionHasNoErrors();
+        $this->assertSame('2026-12-31', $lease->refresh()->billed_until->toDateString());
+        $this->assertTrue($lease->startUnknown());
+    }
+
     public function test_everything_recorded_for_an_existing_tenant_can_be_edited(): void
     {
         $this->actingAs($this->admin)->post('/configuration/existing-tenants', ['rows' => [$this->row()]])->assertSessionHasNoErrors();

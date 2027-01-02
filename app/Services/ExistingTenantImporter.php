@@ -14,6 +14,7 @@ use App\Models\Shop;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\Sequence;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -117,14 +118,18 @@ class ExistingTenantImporter
             if (! $cycle) {
                 $fail('billingCycle', __('Billing cycle must be Monthly, Quarterly or Yearly.'));
             }
-            $paidUpTo = self::month($text('paidUpTo', 20));
-            if (! $paidUpTo) {
+            $end = self::month($text('paidUpTo', 20));
+            if (! $end) {
                 $fail('paidUpTo', __('Enter the month the lease ends.'));
             }
+            // An unchanged end of lease leaves billing where it was; a corrected one moves it.
+            $sameEnd = $end && $end->isSameDay($lease->recordedEnd());
+            $paidUpTo = $sameEnd || ! $end ? $lease->billed_until->copy() : self::paidThrough($end);
             $typed = $text('startDate', 20);
             $start = $typed !== '' ? self::date($typed) : $lease->start_date->copy();
-            if ($typed === '' && $paidUpTo) {
-                $start = $start->min($paidUpTo->copy()->startOfMonth());
+            if ($typed === '' && $end) {
+                $stand = $lease->created_at->copy()->startOfDay()->startOfMonth();
+                $start = $lease->startUnknown() ? $stand->min($end->copy()->startOfMonth()) : $start->min($end->copy()->startOfMonth());
             }
             if ($typed !== '' && (! $start || $start->gt(now()->startOfDay()))) {
                 $fail('startDate', __('Enter the real start date (not in the future).'));
@@ -150,7 +155,7 @@ class ExistingTenantImporter
                 if ($typed !== '' && $start && ! $start->isSameDay($lease->start_date)) {
                     $fail('startDate', $locked);
                 }
-                if ($paidUpTo && ! $paidUpTo->isSameDay($lease->billed_until)) {
+                if ($end && ! $sameEnd) {
                     $fail('paidUpTo', $locked);
                 }
             }
@@ -167,8 +172,6 @@ class ExistingTenantImporter
                     ->each(fn (Invoice $i) => $i->delete());
             }
 
-            // The end date set on entry follows "paid up to"; one changed since (a renewal) is kept.
-            $end = $lease->end_date->isSameDay($lease->billed_until->copy()->addYears(2)) ? $paidUpTo->copy()->addYears(2) : $lease->end_date;
             if ($tenant->joined_date && Carbon::parse($tenant->joined_date)->isSameDay($lease->start_date)) {
                 $tenant->joined_date = $start;
             }
@@ -315,16 +318,16 @@ class ExistingTenantImporter
                 $fail('billingCycle', __('Billing cycle must be Monthly, Quarterly or Yearly.'));
             }
             // "paidUpTo" is the end of the lease: rent counts as paid until then.
-            $paidUpTo = self::month($text('paidUpTo', 20));
-            if (! $paidUpTo) {
+            $end = self::month($text('paidUpTo', 20));
+            if (! $end) {
                 $fail('paidUpTo', __('Enter the month the lease ends.'));
             }
             // When the tenant moved in is rarely known: without it, this month (or the end of lease if earlier).
             $typed = $text('startDate', 20);
-            $start = $typed === '' ? $paidUpTo?->copy()->startOfMonth()->min($today->copy()->startOfMonth()) : self::date($typed);
+            $start = $typed === '' ? $end?->copy()->startOfMonth()->min($today->copy()->startOfMonth()) : self::date($typed);
             if ($typed !== '' && (! $start || $start->gt($today))) {
                 $fail('startDate', __('Enter the real start date (not in the future).'));
-            } elseif ($typed !== '' && $paidUpTo && $paidUpTo->lt($start->copy()->startOfMonth()->subDay())) {
+            } elseif ($typed !== '' && $end && $end->lt($start->copy()->startOfMonth()->subDay())) {
                 $fail('paidUpTo', __('The end of lease cannot be before the start date.'));
             }
             $due = $text('debtDueDate', 20) === '' ? $today->copy() : self::date($text('debtDueDate', 20));
@@ -337,7 +340,7 @@ class ExistingTenantImporter
                 'shop' => $shop, 'tenant' => $tenant, 'phone' => $phone,
                 'businessName' => $text('businessName'), 'contactName' => $text('contactName'), 'email' => $text('email', 150),
                 'language' => $language, 'activity' => $text('activity') ?: null, 'rent' => $rent, 'cycle' => $cycle,
-                'start' => $start, 'paidUpTo' => $paidUpTo, 'debt' => max(0, $debt), 'due' => $due,
+                'start' => $start, 'end' => $end, 'paidUpTo' => $end ? self::paidThrough($end) : null, 'debt' => max(0, $debt), 'due' => $due,
                 'note' => $text('note', 200), 'caution' => max(0, $caution),
             ];
         }
@@ -384,8 +387,7 @@ class ExistingTenantImporter
         $lease = Lease::create([
             'shop_id' => $shop->id, 'tenant_id' => $tenant->id, 'activity' => $plan['activity'],
             'monthly_rent' => $plan['rent'], 'billing_cycle' => $plan['cycle'], 'start_date' => $plan['start'],
-            // The real end is unknown: two years from the app's first bill, as for a new rental.
-            'end_date' => $plan['paidUpTo']->copy()->addYears(2), 'billed_until' => $plan['paidUpTo'],
+            'end_date' => $plan['end'], 'billed_until' => $plan['paidUpTo'],
             'security_deposit' => $plan['caution'], 'status' => LeaseStatus::Active,
         ]);
         $shop->update(['monthly_rent' => $plan['rent']]);
@@ -412,6 +414,15 @@ class ExistingTenantImporter
         ], $by);
 
         return $lease;
+    }
+
+    /**
+     * Rent counts as paid until the end of lease. If that is already past, what was owed is in the old debt, so the
+     * app starts billing next month: never back-dated invoices.
+     */
+    private static function paidThrough(CarbonInterface $end): CarbonInterface
+    {
+        return $end->copy()->max(now()->endOfMonth()->startOfDay());
     }
 
     /** "60 000", "60.000", "60000 FCFA" → 60000; empty → 0; text → null. */

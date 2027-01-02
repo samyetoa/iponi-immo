@@ -31,7 +31,7 @@ import {
     btnGhost,
     card,
     daysBetween,
-    formatDate,
+    formatDate, formatStart,
     leaseProgress,
 } from './shared';
 import { reminderLog, type Level } from './reminders';
@@ -300,6 +300,7 @@ type Ev = {
 const history = computed(() => {
     const ev: Ev[] = [];
     leases.value.forEach((l) => {
+        if (!l.startUnknown) {
         ev.push({
             at: l.startDate,
             text: trans('Lease started · Shop :a', { a: String(l.shopCode) }),
@@ -314,6 +315,7 @@ const history = computed(() => {
             color: '#34C759',
             icon: KeyRound,
         });
+        }
         const n = daysBetween(TODAY, l.endDate);
         ev.push({
             at: l.endDate,
@@ -765,7 +767,7 @@ const openTenant = () => {
                         <div
                             class="mt-1.5 flex justify-between text-[11px] text-slate-400"
                         >
-                            <span>{{ formatDate(l.startDate) }}</span
+                            <span>{{ formatStart(l.startDate, l.startUnknown) }}</span
                             ><span
                                 class="rounded-full px-2 py-0.5 font-medium"
                                 :class="renewalTone(l.endDate)"

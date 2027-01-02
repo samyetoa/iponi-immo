@@ -75,7 +75,7 @@ const timeline = computed(() => {
             icon: Banknote,
         }),
     );
-    leases.value.forEach((l) =>
+    leases.value.filter((l) => !l.startUnknown).forEach((l) =>
         ev.push({
             at: l.startDate,
             text: trans('Lease started on :a', { a: String(l.shopCode) }),
@@ -237,7 +237,7 @@ const H = 'text-[11.5px] font-semibold tracking-wide text-[#737373] uppercase';
 
             <MReportHero
                 :label="$t('Outstanding')"
-                :pill="$t('Since :a', { a: String(formatDate(t.joinedDate)) })"
+                :pill="t.joinedUnknown ? $t('Before Iponi Immo') : $t('Since :a', { a: String(formatDate(t.joinedDate)) })"
                 :value="formatFCFA(Math.max(0, balance))"
                 :context="
                     $t(':a% of billed amount collected', { a: String(pct) })

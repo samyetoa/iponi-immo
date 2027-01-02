@@ -351,6 +351,23 @@ const titleOf = (key: keyof ExistingRow) => COLUMNS.find((c) => c[1] === key)?.[
                         <input v-model="form.monthlyRent" type="number" min="1" :class="inputCls" class="tabular-nums" required />
                         <p v-if="formErrors.monthlyRent" class="mt-1 text-xs text-rose-600">{{ formErrors.monthlyRent }}</p>
                     </div>
+                </div>
+                <div>
+                        <label :class="labelCls">{{ $t('End of lease (month)') }}</label>
+                        <input v-model="form.paidUpTo" type="month" :class="inputCls" required />
+                        <p v-if="formErrors.paidUpTo" class="mt-1 text-xs text-rose-600">{{ formErrors.paidUpTo }}</p>
+                </div>
+                <p class="-mt-2 text-[12px] text-slate-500">{{ $t('Enter what the tenant owes today, and until when rent is paid. If the lease has already ended, the debt covers everything up to the end of this month.') }}</p>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label :class="labelCls">{{ $t('Old debt') }} (FCFA)</label>
+                        <input v-model="form.oldDebt" type="number" min="0" :class="inputCls" class="tabular-nums" />
+                        <p v-if="formErrors.oldDebt" class="mt-1 text-xs text-rose-600">{{ formErrors.oldDebt }}</p>
+                    </div>
+                </div>
+                <details class="space-y-3" :open="!!(formErrors.billingCycle || formErrors.debtDueDate || formErrors.caution)">
+                    <summary class="cursor-pointer text-[13px] font-medium text-bf-accent">{{ $t('More details') }}</summary>
                     <div>
                         <label :class="labelCls">{{ $t('Billing cycle') }}</label>
                         <select v-model="form.billingCycle" :class="inputCls">
@@ -360,31 +377,15 @@ const titleOf = (key: keyof ExistingRow) => COLUMNS.find((c) => c[1] === key)?.[
                         </select>
                         <p v-if="formErrors.billingCycle" class="mt-1 text-xs text-rose-600">{{ formErrors.billingCycle }}</p>
                     </div>
-                </div>
-                <div>
-                        <label :class="labelCls">{{ $t('End of lease (month)') }}</label>
-                        <input v-model="form.paidUpTo" type="month" :class="inputCls" required />
-                        <p v-if="formErrors.paidUpTo" class="mt-1 text-xs text-rose-600">{{ formErrors.paidUpTo }}</p>
-                </div>
-                <p class="-mt-2 text-[12px] text-slate-500">{{ $t('Rent counts as paid until the end of lease: the app bills from the month after. Only the old debt is owed before that.') }}</p>
-
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label :class="labelCls">{{ $t('Old debt') }} (FCFA)</label>
-                        <input v-model="form.oldDebt" type="number" min="0" :class="inputCls" class="tabular-nums" />
-                        <p v-if="formErrors.oldDebt" class="mt-1 text-xs text-rose-600">{{ formErrors.oldDebt }}</p>
-                    </div>
                     <div>
                         <label :class="labelCls">{{ $t('Debt due date') }}</label>
                         <input v-model="form.debtDueDate" type="date" :class="inputCls" :disabled="!leftAfter" />
                         <p v-if="formErrors.debtDueDate" class="mt-1 text-xs text-rose-600">{{ formErrors.debtDueDate }}</p>
                     </div>
-                </div>
                 <div>
                     <label :class="labelCls">{{ $t('Note on the debt (optional)') }}</label>
                     <input v-model="form.note" :class="inputCls" maxlength="200" :placeholder="$t('e.g. Rent Aug–Oct 2026 unpaid')" :disabled="!leftAfter" />
                 </div>
-                <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label :class="labelCls">{{ $t('Caution already held') }} (FCFA)</label>
                         <input v-model="form.caution" type="number" min="0" :class="inputCls" class="tabular-nums" />
@@ -394,7 +395,7 @@ const titleOf = (key: keyof ExistingRow) => COLUMNS.find((c) => c[1] === key)?.[
                         <label :class="labelCls">{{ $t('Activity') }}</label>
                         <input v-model="form.activity" :class="inputCls" maxlength="150" />
                     </div>
-                </div>
+                </details>
                 <p v-if="editing" class="rounded-xl bg-slate-50 p-3 text-[12px] text-slate-500">
                     {{ $t('Changing the shop, rent or dates issues the unpaid rent invoices again with the new terms.') }}
                 </p>

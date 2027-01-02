@@ -30,7 +30,7 @@ class ExistingTenantSpreadsheet
         ['Activity', 'What they sell. Optional.', 'Ce qu\'ils vendent. Facultatif.'],
         ['Monthly rent', 'Rent per month in FCFA, e.g. 20000.', 'Loyer mensuel en FCFA, ex. 20000.'],
         ['Billing cycle', 'Monthly, Quarterly, Semi-annual or Annual (Mensuel, Trimestriel, Semestriel, Annuel).', 'Mensuel, Trimestriel, Semestriel ou Annuel.'],
-        ['End of lease (month)', 'Month the lease ends, e.g. 06/2027: rent counts as paid until then. Billing starts the month after.', 'Mois de fin du bail, ex. 06/2027 : le loyer est considéré payé jusque-là. La facturation commence le mois suivant.'],
+        ['End of lease (month)', 'Month the lease ends, e.g. 06/2027: rent counts as paid until then. If it is past, put everything owed up to this month in Old debt.', 'Mois de fin du bail, ex. 06/2027 : le loyer est considéré payé jusque-là. Si elle est passée, mettez tout ce qui est dû jusqu\'à ce mois dans Old debt.'],
         ['Old debt', 'Money still owed from before Iponi Immo, in FCFA. 0 if nothing.', 'Somme encore due d\'avant Iponi Immo, en FCFA. 0 si rien.'],
         ['Debt due date', 'When the old debt must be paid, e.g. 31/01/2027. Empty: today.', 'Date limite de la dette, ex. 31/01/2027. Vide : aujourd\'hui.'],
         ['Note', 'What the old debt is for. Optional.', 'Ce que couvre la dette. Facultatif.'],

@@ -52,9 +52,11 @@ interface Ten {
     email: string;
     phone: string;
     joinedDate: string;
+    joinedUnknown?: boolean;
 }
 interface Lse {
     id: string;
+    startUnknown?: boolean;
     shopId: string;
     shopCode: string;
     complexName: string;
@@ -96,7 +98,7 @@ const fmtDate = (s: string, withTime = false) => {
 };
 const balance = (i: Inv) => Math.max(0, i.amountDue - i.amountPaid);
 const sinceOf = (t?: Ten) =>
-    t ? `${t.category ? t.category + ' · ' : ''}${trans('Customer since :date', { date: t.joinedDate ? `${t.joinedDate.slice(5, 7)}/${t.joinedDate.slice(0, 4)}` : '-' })}` : null;
+    t ? `${t.category ? t.category + ' · ' : ''}${t.joinedUnknown ? trans('Before Iponi Immo') : trans('Customer since :date', { date: t.joinedDate ? `${t.joinedDate.slice(5, 7)}/${t.joinedDate.slice(0, 4)}` : '-' })}` : null;
 
 const paymentsSection = (d: AppData, inv: Inv, m: (n: number) => string): Section => {
     const list = d.receipts
@@ -258,7 +260,7 @@ export const leaseSpec = (d: AppData, lease: Lse, app: { currency: string; grace
         title: trans('SUBSCRIPTION'),
         number: trans('Shop :a', { a: lease.shopCode }),
         meta: [
-            [trans('Start date'), fmtDate(lease.startDate)],
+            [trans('Start date'), lease.startUnknown ? trans('Before Iponi Immo') : fmtDate(lease.startDate)],
             [trans('End date'), fmtDate(lease.endDate)],
             [trans('Billing cycle'), trans(lease.billingCycle)],
         ],

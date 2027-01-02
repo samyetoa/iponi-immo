@@ -59,4 +59,11 @@ class Tenant extends Model
     {
         return $this->hasManyThrough(Invoice::class, Lease::class);
     }
+
+    /** Whether "joined" is only the stand-in start date of a subscription from before the app. */
+    public function joinedUnknown(): bool
+    {
+        return $this->joined_date !== null
+            && $this->leases->contains(fn (Lease $l) => $l->startUnknown() && $l->start_date->isSameDay($this->joined_date));
+    }
 }

@@ -13,7 +13,7 @@ import {
     type CommissionPaymentRow,
     type CommissionZone,
 } from './commissionTypes';
-import { btnGhost, btnPrimary, card, formatDate, inputCls, labelCls } from './shared';
+import { btnGhost, btnPrimary, card, formatDate, formatStart, inputCls, labelCls } from './shared';
 import AvatarInitialsComponent from './AvatarInitialsComponent.vue';
 import SlideOver from './SlideOver.vue';
 import PaginationComponent from './PaginationComponent.vue';
@@ -278,15 +278,15 @@ const progress = computed(() =>
                                                                 <p class="mb-3 text-[10px] font-medium tracking-[0.18em] text-slate-400 uppercase">{{ $t('Contract') }}</p>
                                                                 <dl class="space-y-2 text-[12.5px]">
                                                                     <div class="flex justify-between gap-3"><dt class="text-slate-500">{{ $t('Zone') }}</dt><dd class="truncate font-medium">{{ r.zone }}</dd></div>
-                                                                    <div class="flex justify-between gap-3"><dt class="text-slate-500">{{ $t('Starts') }}</dt><dd class="font-medium tabular-nums">{{ formatDate(r.start) }}</dd></div>
+                                                                    <div class="flex justify-between gap-3"><dt class="text-slate-500">{{ $t('Starts') }}</dt><dd class="font-medium tabular-nums">{{ formatStart(r.start, r.startUnknown) }}</dd></div>
                                                                     <div class="flex justify-between gap-3"><dt class="text-slate-500">{{ $t('Ends') }}</dt><dd class="font-medium tabular-nums">{{ formatDate(r.end) }}</dd></div>
-                                                                    <div class="flex justify-between gap-3"><dt class="text-slate-500">{{ $t('Length') }}</dt><dd class="font-medium tabular-nums">{{ $t(':a months', { a: String(monthsBetween(r.start, r.end)) }) }}</dd></div>
+                                                                    <div class="flex justify-between gap-3"><dt class="text-slate-500">{{ $t('Length') }}</dt><dd class="font-medium tabular-nums">{{ r.startUnknown ? '—' : $t(':a months', { a: String(monthsBetween(r.start, r.end)) }) }}</dd></div>
                                                                 </dl>
                                                             </div>
                                                             <div class="rounded-xl border border-slate-100 bg-white p-4">
                                                                 <p class="mb-3 text-[10px] font-medium tracking-[0.18em] text-slate-400 uppercase">{{ $t('This month') }}</p>
                                                                 <dl class="space-y-2 text-[12.5px]">
-                                                                    <div class="flex justify-between gap-3"><dt class="text-slate-500">{{ $t('Month of contract') }}</dt><dd class="font-medium tabular-nums">{{ nth(r) }} / {{ monthsBetween(r.start, r.end) }}</dd></div>
+                                                                    <div class="flex justify-between gap-3"><dt class="text-slate-500">{{ $t('Month of contract') }}</dt><dd class="font-medium tabular-nums">{{ r.startUnknown ? '—' : `${nth(r)} / ${monthsBetween(r.start, r.end)}` }}</dd></div>
                                                                     <div class="flex justify-between gap-3"><dt class="text-slate-500">{{ $t('Status') }}</dt><dd class="font-medium">{{ $t(r.status) }}</dd></div>
                                                                     <div class="flex justify-between gap-3"><dt class="text-slate-500">{{ $t('Agreed rent') }}</dt><dd class="font-medium tabular-nums">{{ formatFCFA(r.rent) }}</dd></div>
                                                                 </dl>

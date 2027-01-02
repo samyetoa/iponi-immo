@@ -65,6 +65,7 @@ export interface Tenant {
     /** Language notifications (SMS, email, in-app) are sent to this tenant in. */
     language: 'en' | 'fr';
     joinedDate: string;
+    joinedUnknown?: boolean;
     avatarInitials: string;
     accentColor: string;
     /** Last sign-in of the tenant's account (ISO date-time). */
@@ -106,6 +107,8 @@ export interface Lease {
     monthlyRent: number;
     billingCycle: BillingCycle;
     startDate: string;
+    /** From before the app: nobody typed a start date. */
+    startUnknown?: boolean;
     endDate: string;
     securityDeposit: number;
     /** Business run in the shop. */

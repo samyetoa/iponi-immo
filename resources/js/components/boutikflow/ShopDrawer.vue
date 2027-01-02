@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import {
     btnPrimary,
-    formatDate,
+    formatDate, formatStart,
     invoiceBadge,
     shopStatusStyle,
 } from './shared';
@@ -105,7 +105,7 @@ const unpaid = computed(
                     </div>
                     <p class="mt-3 text-xs text-slate-500 tabular-nums">
                         {{ $t(lease.billingCycle) }} ·
-                        {{ formatDate(lease.startDate) }} →
+                        {{ formatStart(lease.startDate, lease.startUnknown) }} →
                         {{ formatDate(lease.endDate) }} · {{ $t('Deposit') }}
                         {{ formatFCFA(lease.securityDeposit) }}
                     </p>

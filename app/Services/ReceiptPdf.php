@@ -46,7 +46,7 @@ class ReceiptPdf
                 'from' => ['name' => $app['company'], 'lines' => array_values(array_filter([__('Zone: :name', ['name' => $r->zone_name]), __('Received by :name', ['name' => $r->issuer->name ?? __('BoutikFlow Auto-Clearing')])]))],
                 'to' => ['heading' => __('Received from'), 'name' => $r->tenantName(), 'lines' => array_values(array_filter([
                     $tenant?->user?->email, $r->payer_phone ? __('Paid from :phone', ['phone' => $r->payer_phone]) : null,
-                    $tenant ? ($tenant->category ? $tenant->category.' · ' : '').__('Customer since :date', ['date' => $tenant->joined_date?->format('m/Y') ?? '-']) : null,
+                    $tenant ? ($tenant->category ? $tenant->category.' · ' : '').($tenant->joinedUnknown() ? __('Before Iponi Immo') : __('Customer since :date', ['date' => $tenant->joined_date?->format('m/Y') ?? '-'])) : null,
                 ]))],
                 'facts' => [[__('Shop'), $r->shop_code.' - '.$r->zone_name], [__('Payment method'), $method], [__('Reference'), (string) ($r->reference_id ?: '-')], [__('Invoice'), $r->invoice_number]],
                 'columns' => [[__('Description'), 5, 'left'], [__('Invoice'), 2, 'left'], [__('Amount'), 2, 'right']],

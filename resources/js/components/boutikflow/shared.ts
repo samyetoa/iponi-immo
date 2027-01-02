@@ -1,3 +1,4 @@
+import { trans } from 'laravel-vue-i18n';
 import { dateLocale } from '@/lib/dateLocale';
 import type { InvoiceStatus, Lease, ShopStatus } from './types';
 
@@ -73,3 +74,6 @@ export const btnPrimary =
     'inline-flex items-center justify-center gap-2 rounded-full bg-bf-accent px-4 py-2 text-sm font-semibold text-white transition active:scale-[0.97] hover:bg-bf-accent-hover';
 export const btnGhost =
     'inline-flex items-center justify-center gap-2 rounded-full bg-slate-100 px-3.5 py-2 text-sm font-semibold text-slate-900 transition active:scale-[0.97] hover:bg-slate-300/50';
+
+/** A start date, or "Before Iponi Immo" when nobody typed one (a tenant from before the app). */
+export const formatStart = (date: string, unknown?: boolean): string => (unknown ? trans('Before Iponi Immo') : formatDate(date));

@@ -238,7 +238,7 @@ class Catalog
             $user->isAdministrator() => ['admin', self::DEPENDS[$list]],
             default => ['user'.$user->id, [...self::DEPENDS[$list], ...self::ACCESS]],
         };
-        $key = "catalog:v3:{$list}:{$scope}";
+        $key = "catalog:v4:{$list}:{$scope}";
         $stamp = self::stamp(array_values(array_unique($tables)));
 
         $hit = Cache::get($key);
@@ -476,6 +476,7 @@ class Catalog
                     'contact' => $l->tenant->contact_name,
                     'tenantId' => (string) $l->tenant_id,
                     'from' => $l->start_date->toDateString(),
+                    'startUnknown' => $l->startUnknown(),
                     'to' => $l->status === LeaseStatus::Active ? null : ($l->ended_at ?? $l->end_date)->toDateString(),
                     'rent' => $l->monthly_rent,
                     'reason' => $l->status === LeaseStatus::Active ? 'Current occupant' : 'Lease ended',
@@ -552,7 +553,7 @@ class Catalog
     /** @return list<array<string, mixed>> */
     private static function buildTenants(User $user): array
     {
-        $tenants = Tenant::with('user')
+        $tenants = Tenant::with('user', 'leases')
             ->when(self::$tenant, fn (Builder $q) => $q->whereKey(self::$tenant->id))
             ->when(! self::$tenant && ! $user->isAdministrator(), fn (Builder $q) => $q->whereHas('leases.shop', fn ($s) => $s->whereIn('zone_id', self::visibleZones($user)->select('id'))))
             ->orderByDesc('id')->get();
@@ -571,6 +572,7 @@ class Catalog
             'category' => $t->category ?? '',
             'language' => $t->language,
             'joinedDate' => $t->joined_date->toDateString(),
+            'joinedUnknown' => $t->joinedUnknown(),
             'avatarInitials' => self::initials($t->displayName()),
             'accentColor' => $t->accent_color,
             'lastSeen' => $t->user->last_seen_at?->toIso8601String(),
@@ -671,6 +673,7 @@ class Catalog
             'monthlyRent' => $l->monthly_rent,
             'billingCycle' => $l->billing_cycle instanceof \BackedEnum ? $l->billing_cycle->value : $l->billing_cycle,
             'startDate' => $l->start_date->toDateString(),
+            'startUnknown' => $l->startUnknown(),
             'endDate' => $l->end_date->toDateString(),
             'securityDeposit' => $l->security_deposit,
             'activity' => $l->activity,

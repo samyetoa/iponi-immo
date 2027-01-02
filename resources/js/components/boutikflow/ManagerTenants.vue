@@ -37,7 +37,7 @@ import {
     btnGhost,
     btnPrimary,
     card,
-    formatDate,
+    formatDate, formatStart,
     inputCls,
     invoiceBadge,
     leaseProgress,
@@ -268,7 +268,7 @@ const timeline = computed(() => {
             icon: Banknote,
         }),
     );
-    tLeases.value.forEach((l) =>
+    tLeases.value.filter((l) => !l.startUnknown).forEach((l) =>
         ev.push({
             at: l.startDate,
             text: trans('Lease started on :a', { a: String(l.shopCode) }),
@@ -442,9 +442,7 @@ const payChartOptions = computed<ApexOptions>(() =>
                     >
                     <span>{{ tenant.phone }}</span>
                     <span>{{
-                        $t('Customer since :a', {
-                            a: String(formatDate(tenant.joinedDate)),
-                        })
+                        tenant.joinedUnknown ? $t('Before Iponi Immo') : $t('Customer since :a', { a: String(formatDate(tenant.joinedDate)) })
                     }}</span>
                 </p>
             </div>
@@ -1213,7 +1211,7 @@ const payChartOptions = computed<ApexOptions>(() =>
                                 }}
                             </td>
                             <td class="p-3.5 text-slate-500 tabular-nums">
-                                {{ formatDate(t.joinedDate) }}
+                                {{ formatStart(t.joinedDate, t.joinedUnknown) }}
                             </td>
                             <td class="p-3.5 pr-6" @click.stop>
                                 <div

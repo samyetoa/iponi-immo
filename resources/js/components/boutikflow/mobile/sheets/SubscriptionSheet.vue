@@ -4,7 +4,7 @@ import { ChevronLeft } from '@lucide/vue';
 import { computed } from 'vue';
 import MAvatar from '../MAvatar.vue';
 import { closeSheet, push } from '../nav';
-import { daysBetween, formatDate, leaseProgress, TODAY } from '../../shared';
+import { daysBetween, formatDate, formatStart, leaseProgress, TODAY } from '../../shared';
 import { COLORS } from '../ui';
 import { formatFCFA, useBoutikFlowStore } from '../../useBoutikFlowStore';
 
@@ -131,7 +131,7 @@ const openShop = (id: string) => {
                         />
                     </div>
                     <p class="mt-1 text-[11.5px] text-[#737373] tabular-nums">
-                        {{ formatDate(l.startDate) }} →
+                        {{ formatStart(l.startDate, l.startUnknown) }} →
                         {{ formatDate(l.endDate) }} · {{ $t('Deposit') }}
                         {{ formatFCFA(l.securityDeposit) }}
                     </p>

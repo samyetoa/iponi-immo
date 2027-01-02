@@ -39,7 +39,9 @@ class InvoicePdf
 
         return DocumentPdf::render([[
             'doc' => 'invoice', 'title' => __('INVOICE'), 'number' => $invoice->invoice_number,
-            'badge' => [mb_strtoupper(__($status)), match ($status) { 'Paid' => 'green', 'Partial', 'Due Soon' => 'amber', default => 'red' }],
+            'badge' => [mb_strtoupper(__($status)), match ($status) {
+                'Paid' => 'green', 'Partial', 'Due Soon' => 'amber', default => 'red'
+            }],
             'meta' => array_values(array_filter([
                 [__('Issue date'), $invoice->created_at?->format('d/m/Y')],
                 [__('Due date'), $invoice->due_date->format('d/m/Y')],
@@ -49,10 +51,10 @@ class InvoicePdf
             'from' => ['name' => $app['company'], 'lines' => array_values(array_filter([__('Zone: :name', ['name' => $shop->zone->name]), $invoice->creator ? __('Issued by :name', ['name' => $invoice->creator->name]) : __('Issued automatically')]))],
             'to' => ['heading' => __('Bill to'), 'name' => $tenant->displayName(), 'lines' => array_values(array_filter([
                 $tenant->user?->email, $tenant->user?->phone,
-                ($tenant->category ? $tenant->category.' · ' : '').__('Customer since :date', ['date' => $tenant->joined_date?->format('m/Y') ?? '-']),
+                ($tenant->category ? $tenant->category.' · ' : '').($tenant->joinedUnknown() ? __('Before Iponi Immo') : __('Customer since :date', ['date' => $tenant->joined_date?->format('m/Y') ?? '-'])),
             ]))],
             'facts' => [
-                [__('Shop'), $shop->code], [__('Lease term'), $lease->start_date->format('d/m/y').' - '.$lease->end_date->format('d/m/y')],
+                [__('Shop'), $shop->code], [__('Lease term'), $lease->startLabel('d/m/y').' - '.$lease->end_date->format('d/m/y')],
                 [__('Surface'), $shop->area_sqm.' m2'], [__('Billing cycle'), __(ucfirst((string) ($lease->billing_cycle->value ?? $lease->billing_cycle)))], [__('Monthly rent'), $m($lease->monthly_rent)],
             ],
             'columns' => [[__('#'), 0.5, 'left'], [__('Description'), 5, 'left'], [__('Qty'), 0.8, 'right'], [__('Unit price'), 2, 'right'], [__('Amount'), 2, 'right']],

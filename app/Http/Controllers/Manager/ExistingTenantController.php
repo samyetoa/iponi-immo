@@ -44,7 +44,7 @@ class ExistingTenantController extends BoutikFlowController
             ->whereNotNull('l.billed_until')
             ->orderByDesc('l.id')
             ->get([
-                'l.id', 'l.monthly_rent', 'l.billing_cycle', 'l.start_date', 'l.billed_until', 'l.security_deposit', 'l.status', 'l.activity',
+                'l.id', 'l.monthly_rent', 'l.billing_cycle', 'l.start_date', 'l.end_date', 'l.billed_until', 'l.security_deposit', 'l.status', 'l.activity',
                 's.code as shop_code', 'z.name as zone', 't.slug as tenant_slug', 't.business_name', 't.contact_name', 't.category', 't.language', 'u.email',
                 't.sign_in_sent_at', 'u.phone', 'i.slug as inv_slug', 'i.invoice_number', 'i.amount_due', 'i.amount_paid', 'i.due_date',
             ])
@@ -64,7 +64,8 @@ class ExistingTenantController extends BoutikFlowController
                 'monthlyRent' => (int) $r->monthly_rent,
                 'billingCycle' => $r->billing_cycle,
                 'startDate' => $day($r->start_date),
-                'paidUpTo' => $day($r->billed_until),
+                // The end of lease as typed (see Lease::recordedEnd()).
+                'paidUpTo' => Carbon::parse($r->end_date)->isSameDay(Carbon::parse($r->billed_until)->addYears(2)) ? $day($r->billed_until) : $day($r->end_date),
                 'caution' => (int) $r->security_deposit,
                 'activity' => $r->activity ?? '',
                 'active' => $r->status === LeaseStatus::Active->value,

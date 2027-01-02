@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\BillingCycle;
 use App\Enums\LeaseStatus;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -58,6 +59,32 @@ class Lease extends Model
     public function invoices(): HasMany
     {
         return $this->hasMany(Invoice::class);
+    }
+
+    /**
+     * The end of lease as typed in. Subscriptions entered before this was kept apart had their end date set
+     * two years after "billed until": for those, "billed until" is what was typed.
+     */
+    public function recordedEnd(): CarbonInterface
+    {
+        return $this->billed_until && $this->end_date->isSameDay($this->billed_until->copy()->addYears(2))
+            ? $this->billed_until : $this->end_date;
+    }
+
+    /**
+     * A tenant from before the app whose move-in date nobody typed: the start date is only a stand-in
+     * (the month of entry, or of the end of lease if earlier) and must not be shown as a fact.
+     */
+    public function startUnknown(): bool
+    {
+        return $this->billed_until !== null && $this->created_at !== null
+            && $this->start_date->isSameDay($this->created_at->copy()->startOfMonth()->min($this->recordedEnd()->copy()->startOfMonth()));
+    }
+
+    /** The start date to show to people. */
+    public function startLabel(string $format = 'd/m/Y'): string
+    {
+        return $this->startUnknown() ? __('Before Iponi Immo') : $this->start_date->format($format);
     }
 
     /** Amount billed per invoice: monthly rent times the months of the billing cycle. */

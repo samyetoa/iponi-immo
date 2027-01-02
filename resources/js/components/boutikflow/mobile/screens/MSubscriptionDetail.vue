@@ -29,7 +29,7 @@ import ReceiptRow from '../ReceiptRow.vue';
 import { openSheet, push } from '../nav';
 import { COLORS } from '../ui';
 import { reminderLog } from '../../reminders';
-import { daysBetween, formatDate, leaseProgress, TODAY } from '../../shared';
+import { daysBetween, formatDate, formatStart, leaseProgress, TODAY } from '../../shared';
 import {
     billingSettings,
     formatFCFA,
@@ -192,6 +192,7 @@ type Ev = {
 const history = computed(() => {
     const ev: Ev[] = [];
     leases.value.forEach((l) => {
+        if (!l.startUnknown) {
         ev.push({
             at: l.startDate,
             text: trans('Lease started · Shop :a', { a: String(l.shopCode) }),
@@ -206,6 +207,7 @@ const history = computed(() => {
             color: '#34C759',
             icon: KeyRound,
         });
+        }
         const n = daysBetween(TODAY, l.endDate);
         ev.push({
             at: l.endDate,
@@ -575,7 +577,7 @@ const h =
                     <span
                         class="mt-1 flex items-center justify-between text-[10.5px] text-[#a3a3a3] tabular-nums"
                     >
-                        <span>{{ formatDate(l.startDate) }}</span>
+                        <span>{{ formatStart(l.startDate, l.startUnknown) }}</span>
                         <span
                             class="font-semibold"
                             :style="{ color: renewalColor(l.endDate) }"

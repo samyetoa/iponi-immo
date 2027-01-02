@@ -38,7 +38,7 @@ export function useActivityEvents() {
                 receiptId: r.id,
             }),
         );
-        state.leases.forEach((l) =>
+        state.leases.filter((l) => !l.startUnknown).forEach((l) =>
             out.push({
                 at: l.startDate,
                 kind: 'lease',

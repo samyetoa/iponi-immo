@@ -199,7 +199,7 @@ class BillingNotifier
 
         $this->inTenantLocale($tenant, function () use ($invoice, $lease, $shop, $tenant, $months, $caution) {
             $this->inApp($tenant->user, 'lease', __('Subscription registered · shop :shop', ['shop' => $shop->code]),
-                __('Rent :rent FCFA per month · from :start to :end', ['rent' => $this->money($lease->monthly_rent), 'start' => $lease->start_date->format('d/m/Y'), 'end' => $lease->end_date->format('d/m/Y')]),
+                __('Rent :rent FCFA per month · from :start to :end', ['rent' => $this->money($lease->monthly_rent), 'start' => $lease->startLabel(), 'end' => $lease->end_date->format('d/m/Y')]),
                 'green', 'lease-'.$lease->id);
 
             if (! $this->byEmail($tenant)) {
@@ -212,7 +212,7 @@ class BillingNotifier
                     'name' => $tenant->displayName(), 'shop' => $shop->code, 'zone' => $shop->zone->name,
                     'area' => $shop->area_sqm, 'rent' => $this->money($lease->monthly_rent).' FCFA',
                     'cycle' => strtolower(is_object($lease->billing_cycle) ? $lease->billing_cycle->value : (string) $lease->billing_cycle),
-                    'start' => $lease->start_date->format('d/m/Y'), 'end' => $lease->end_date->format('d/m/Y'),
+                    'start' => $lease->startLabel(), 'end' => $lease->end_date->format('d/m/Y'),
                     'deposit' => $this->money($lease->security_deposit).' FCFA', 'caution' => $caution, 'cautionAmount' => $this->money($caution).' FCFA',
                     'cautionMonths' => $lease->monthly_rent > 0 ? round($caution / $lease->monthly_rent, 1) + 0 : 0,
                     'rentAmount' => $this->money($invoice->amount_due - $caution).' FCFA', 'upfront' => $this->money($invoice->amount_due).' FCFA',
@@ -236,10 +236,10 @@ class BillingNotifier
         $this->staffInApp([$lease->shop], 'lease', __('New subscription · :tenant', ['tenant' => $tenant->displayName()]),
             __('Shop :shop · :rent FCFA per month · from :start to :end', [
                 'shop' => $lease->shop->code, 'rent' => $this->money($lease->monthly_rent),
-                'start' => $lease->start_date->format('d/m/Y'), 'end' => $lease->end_date->format('d/m/Y'),
+                'start' => $lease->startLabel(), 'end' => $lease->end_date->format('d/m/Y'),
             ]), 'green', 'staff-lease-'.$lease->id);
 
-        $about = ['tenant' => $tenant->displayName(), 'shop' => $lease->shop->code, 'rent' => $this->money($lease->monthly_rent), 'start' => $lease->start_date->format('d/m/Y')];
+        $about = ['tenant' => $tenant->displayName(), 'shop' => $lease->shop->code, 'rent' => $this->money($lease->monthly_rent), 'start' => $lease->startLabel()];
         $this->textAdministrators(($newTenant
             ? __('Iponi Immo: new tenant :tenant created, subscribed to shop :shop at :rent FCFA per month from :start.', $about)
             : __('Iponi Immo: new subscription for :tenant, shop :shop at :rent FCFA per month from :start.', $about))
@@ -253,7 +253,7 @@ class BillingNotifier
 
         return $this->inTenantLocale($tenant, fn () => $this->send($tenant, __('Iponi Immo: your subscription for shop :shop is registered. Rent :rent FCFA per month, from :start to :end, deposit :deposit FCFA. First invoice :invoice: :amount FCFA, due :due.', [
             'shop' => $lease->shop->code, 'rent' => $this->money($lease->monthly_rent),
-            'start' => $lease->start_date->format('d/m/Y'), 'end' => $lease->end_date->format('d/m/Y'),
+            'start' => $lease->startLabel(), 'end' => $lease->end_date->format('d/m/Y'),
             'deposit' => $this->money($lease->security_deposit), 'invoice' => $invoice->invoice_number,
             'amount' => $this->money($invoice->amount_due), 'due' => $invoice->due_date->format('d/m/Y'),
         ])));

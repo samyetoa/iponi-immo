@@ -30,7 +30,7 @@ import {
     btnPrimary,
     card,
     daysBetween,
-    formatDate,
+    formatDate, formatStart,
     invoiceBadge,
     shopStatusStyle,
 } from './shared';
@@ -111,6 +111,7 @@ type Occupant = {
     contact: string;
     tenantId: string | null;
     from: string;
+    startUnknown?: boolean;
     to: string | null;
     rent: number;
     reason: string;
@@ -131,6 +132,7 @@ const occupants = computed<Occupant[]>(() => {
             contact: tenant.value.contactName,
             tenantId: tenant.value.id,
             from: lease.value.startDate,
+            startUnknown: lease.value.startUnknown,
             to: null,
             rent: lease.value.monthlyRent,
             reason: 'Current occupant',
@@ -787,7 +789,7 @@ const openTenant = (id: string | null) => {
                                                 >{{ o.name }}</span
                                             ><span
                                                 class="block truncate text-[11.5px] text-slate-400"
-                                                >{{ formatDate(o.from) }} →
+                                                >{{ formatStart(o.from, o.startUnknown) }} →
                                                 {{
                                                     o.to
                                                         ? formatDate(o.to)
