@@ -53,15 +53,21 @@ class PhoneLoginCode
     /** @throws TooManyCodes when the hourly number of SMS for this account is used up */
     public function issue(User $user): void
     {
+        $fixed = $this->fixedCode();
+        if ($fixed !== null) {
+            // Testing: nothing is sent, so there is no SMS cost to limit.
+            $this->remember($user, $fixed);
+
+            return;
+        }
+
         if (RateLimiter::tooManyAttempts($this->sendsKey($user), self::MAX_SENDS_PER_HOUR)) {
             throw new TooManyCodes(RateLimiter::availableIn($this->sendsKey($user)));
         }
         RateLimiter::hit($this->sendsKey($user), 3600);
 
-        $code = $this->fixedCode() ?? self::randomCode();
-
-        Cache::put($this->key($user), ['hash' => $this->hash($code), 'attempts' => 0], now()->addMinutes(self::TTL_MINUTES));
-        Cache::put($this->sentKey($user), true, now()->addSeconds(self::RESEND_SECONDS));
+        $code = self::randomCode();
+        $this->remember($user, $code);
 
         try {
             // A tenant who gave an email gets the code by email, everyone else by SMS (Messenger).
@@ -78,6 +84,12 @@ class PhoneLoginCode
 
             throw $e;
         }
+    }
+
+    private function remember(User $user, string $code): void
+    {
+        Cache::put($this->key($user), ['hash' => $this->hash($code), 'attempts' => 0], now()->addMinutes(self::TTL_MINUTES));
+        Cache::put($this->sentKey($user), true, now()->addSeconds(self::RESEND_SECONDS));
     }
 
     public function canResend(User $user): bool
@@ -136,12 +148,15 @@ class PhoneLoginCode
         return $entry ? max(0, self::MAX_ATTEMPTS - $entry['attempts']) : 0;
     }
 
-    /** Testing aid: LOGIN_CODE_FIXED is honoured ONLY when APP_ENV=local. Never set it in production. */
+    /**
+     * Testing aid: when LOGIN_CODE_FIXED holds 6 digits, every account signs in with that code and none is sent.
+     * Anyone who knows a password then gets in: remove the variable before real use.
+     */
     private function fixedCode(): ?string
     {
         $fixed = config('services.sms.fixed_code');
 
-        return app()->environment('local') && is_string($fixed) && preg_match('/^\d{'.self::LENGTH.'}$/', $fixed)
+        return is_string($fixed) && preg_match('/^\d{'.self::LENGTH.'}$/', $fixed)
             ? $fixed
             : null;
     }

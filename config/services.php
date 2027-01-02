@@ -17,6 +17,7 @@ return [
     'sms' => [
         // 'log' writes codes to storage/logs/laravel.log. Add a real provider before production.
         'driver' => env('SMS_DRIVER', 'log'),
+        // Testing only: 6 digits used as everyone's sign-in code, with nothing sent. Leave unset for real use.
         'fixed_code' => env('LOGIN_CODE_FIXED'),
     ],
 

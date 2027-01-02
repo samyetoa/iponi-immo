@@ -32,6 +32,7 @@
         <!-- Never text real phones from the tests (the local .env uses Telnyx). -->
         <env name="SMS_DRIVER" value="log"/>
         <env name="TELNYX_API_KEY" value=""/>
+        <env name="LOGIN_CODE_FIXED" value=""/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
