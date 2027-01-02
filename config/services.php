@@ -17,8 +17,9 @@ return [
     'sms' => [
         // 'log' writes codes to storage/logs/laravel.log. Add a real provider before production.
         'driver' => env('SMS_DRIVER', 'log'),
-        // Testing only: 6 digits used as everyone's sign-in code, with nothing sent. Leave unset for real use.
-        'fixed_code' => env('LOGIN_CODE_FIXED'),
+        // For now everyone's sign-in code is 123456 and nothing is sent, until the new SMS provider is connected.
+        // Before real use: set LOGIN_CODE_FIXED=off (or drop the default) to get random codes, sent to the user.
+        'fixed_code' => env('LOGIN_CODE_FIXED', '123456'),
     ],
 
     // Used when SMS_DRIVER=telnyx. TELNYX_FROM: a Telnyx number (+1...) or an alphanumeric sender ID.
