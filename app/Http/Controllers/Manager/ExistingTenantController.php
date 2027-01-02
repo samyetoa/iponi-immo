@@ -184,8 +184,8 @@ class ExistingTenantController extends BoutikFlowController
             ->leftJoin('zones as z', 'z.id', '=', 's.zone_id')
             ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('leases')
                 ->whereColumn('leases.shop_id', 's.id')->where('leases.status', LeaseStatus::Active->value))
-            ->orderBy('s.code')
             ->get(['s.code', 'z.name as zone', 's.monthly_rent'])
+            ->sortBy('code', SORT_NATURAL | SORT_FLAG_CASE)->values()
             ->map(fn ($s) => ['code' => $s->code, 'zone' => $s->zone, 'monthlyRent' => (int) $s->monthly_rent]);
     }
 

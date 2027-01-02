@@ -496,7 +496,8 @@ export function useBoutikFlowStore() {
             leaseId: null,
             amenities: ['Fiber Optic Ready', 'Smart Meter', 'Glass Frontage'],
         };
-        state.shops.unshift(newShop);
+        state.shops.push(newShop);
+        state.shops.sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true, sensitivity: 'base' }));
         persist('post', '/shops', {
             code: newShop.code,
             complexId: newShop.complexId,

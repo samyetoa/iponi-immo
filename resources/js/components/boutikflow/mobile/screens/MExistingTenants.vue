@@ -7,6 +7,7 @@ import { emptyRow, errorsByRow, readSpreadsheet, rowOf, TEMPLATE_URL, type Enter
 import { formatDate, TODAY } from '../../shared';
 import { useRecordDelete } from '../../useRecordDelete';
 import { formatFCFA, useBoutikFlowStore } from '../../useBoutikFlowStore';
+import TenantPicker from '../../TenantPicker.vue';
 import MPage from '../MPage.vue';
 import { useServerPage } from '../serverData';
 
@@ -217,10 +218,7 @@ const label = 'mb-1 block text-[12.5px] font-medium text-[#737373]';
                 </div>
                 <div v-if="tenantMode === 'existing'">
                     <label :class="label">{{ $t('Tenant') }}</label>
-                    <select v-model="form.tenantId" :class="field" required>
-                        <option value="" disabled>{{ $t('Choose a tenant') }}</option>
-                        <option v-for="t in data?.tenantChoices" :key="t.id" :value="t.id">{{ t.contactName }} · {{ t.phone }}</option>
-                    </select>
+                    <TenantPicker v-model="form.tenantId" :choices="data?.tenantChoices ?? []" :input-class="field" />
                 </div>
                 <template v-else>
                     <div>

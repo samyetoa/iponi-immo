@@ -8,6 +8,7 @@ import BulkDeleteButton from './BulkDeleteButton.vue';
 import PaginationComponent from './PaginationComponent.vue';
 import SlideOver from './SlideOver.vue';
 import StatStrip from './StatStrip.vue';
+import TenantPicker from './TenantPicker.vue';
 import { btnGhost, btnPrimary, card, formatDate, inputCls, labelCls, TODAY } from './shared';
 import { formatFCFA, useBoutikFlowStore } from './useBoutikFlowStore';
 
@@ -307,10 +308,7 @@ const titleOf = (key: keyof ExistingRow) => COLUMNS.find((c) => c[1] === key)?.[
                 </div>
                 <div v-if="tenantMode === 'existing'">
                     <label :class="labelCls">{{ $t('Tenant') }}</label>
-                    <select v-model="form.tenantId" :class="inputCls" required>
-                        <option value="" disabled>{{ $t('Choose a tenant') }}</option>
-                        <option v-for="t in tenantChoices" :key="t.id" :value="t.id">{{ t.contactName }} · {{ t.phone }}</option>
-                    </select>
+                    <TenantPicker v-model="form.tenantId" :choices="tenantChoices" :input-class="inputCls" />
                     <p v-if="formErrors.tenantId" class="mt-1 text-xs text-rose-600">{{ formErrors.tenantId }}</p>
                 </div>
                 <template v-else>

@@ -238,7 +238,7 @@ class Catalog
             $user->isAdministrator() => ['admin', self::DEPENDS[$list]],
             default => ['user'.$user->id, [...self::DEPENDS[$list], ...self::ACCESS]],
         };
-        $key = "catalog:v2:{$list}:{$scope}";
+        $key = "catalog:v3:{$list}:{$scope}";
         $stamp = self::stamp(array_values(array_unique($tables)));
 
         $hit = Cache::get($key);
@@ -443,7 +443,8 @@ class Catalog
         $shops = Shop::with('leases')
             ->whereIn('zone_id', self::visibleZones($user)->select('id'))
             ->when(self::$tenant, fn (Builder $q) => $q->whereHas('leases', fn ($l) => $l->where('tenant_id', self::$tenant->id)))
-            ->orderByDesc('id')->get();
+            // By code, as read by people (A-2 before A-10): codes start with their zone's letter.
+            ->get()->sortBy('code', SORT_NATURAL | SORT_FLAG_CASE)->values();
         self::attach($shops, 'zone');
         $shops->each(fn (Shop $s) => $s->leases->each(fn (Lease $l) => $l->setRelation('shop', $s)));
         self::attach($shops->flatMap->leases, 'tenant');
